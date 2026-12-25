@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>瑞士网格量化交易与风控大盘</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="focus" id="focus"></div>
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><span>PROMETHEUS · 量化</span></div>
+      <nav class="nav">
+        <button><span>总览</span></button><button><span>交易执行</span></button><button class="active"><span>策略分析</span></button><button><span>收益表现</span></button><button><span>策略研发</span></button>
+      </nav>
+    </aside>
+    <main class="main">
+      <div class="top">
+        <div class="status"><span class="dot"></span><span>市场已开盘 · 专线源：Cboe One · 行情延迟：<b id="latency">12ms</b></span></div>
+        <div class="controls">
+          <div class="seg" id="mode"><button data-mode="live" class="active">实盘交易</button><button data-mode="demo">模拟回测</button></div>
+          <select class="chip" id="speed"><option value="0.5">0.5x 慢速</option><option value="1" selected>1x 正常</option><option value="2">2x 快速</option></select>
+          <select class="chip" id="scenario"><option value="risk-on" selected>风险偏好</option><option value="vol-crush">波动骤降</option><option value="panic">恐慌防御</option></select>
+          <button class="chip danger" id="kill">紧急熔断</button>
+          <div class="seg" id="theme"><button data-theme="dark" class="active">深色</button><button data-theme="light">浅色</button></div>
+        </div>
+      </div>
+      <div class="hero">
+        <div class="card"><div class="k">Alpha 动量脉冲</div><div class="v" id="alpha">多头偏向 · 0.78</div><div class="k" id="alpha-sub">预期波动 +1.9% · 预测周期 2h</div></div>
+        <div class="card"><div class="k">策略置信度</div><div class="v" id="conf">78.00%</div></div>
+        <div class="card"><div class="k">风险敞口预算</div><div class="v" id="risk-budget">$42,500.00</div></div>
+        <div class="card"><div class="k">核心执行窗口</div><div class="v">09:30-11:30 盘中</div></div>
+      </div>
+
+      <section class="layout">
+        <article class="card">
+          <div class="k">期权异动与逐笔链</div>
+          <table>
+            <thead><tr><th>时间</th><th>标的代码</th><th>合约详情</th><th>权利金</th><th>扫盘特征</th></tr></thead>
+            <tbody>
+              <tr class="orow" data-strike="160"><td>07:46:01</td><td>SPY</td><td>375 8/18</td><td>$44,751</td><td><span class="badge good">是 (大单)</span></td></tr>
+              <tr class="orow" data-strike="155"><td>07:46:02</td><td>SPY</td><td>370 8/18</td><td>$38,905</td><td><span class="badge">否</span></td></tr>
+              <tr class="orow" data-strike="150"><td>07:46:03</td><td>QQQ</td><td>452 8/25</td><td>$52,204</td><td><span class="badge good">是 (大单)</span></td></tr>
+            </tbody>
+          </table>
+          <div class="flow">
+            <div class="step"><h4>1. 信号捕获</h4><p id="s1">资金流共识多头</p></div>
+            <div class="step"><h4>2. 风控核验</h4><p id="s2">敞口在允许阈值内</p></div>
+            <div class="step"><h4>3. 订单生成</h4><p id="s3">AAPL 买入 200股 @ 221.30</p></div>
+            <div class="step"><h4>4. 撮合成交</h4><p id="s4">等待交易所回执...</p></div>
+          </div>
+        </article>
+        <article class="grid2">
+          <div class="card chart-shell">
+            <div class="k">期权希腊字母敏感度分析 (Option Greeks)</div>
+            <div class="chart chart-interactive">
+              <svg viewBox="0 0 400 200" role="img" aria-label="Option Greeks: Delta and Gamma vs Strike">
+                <title>期权希腊字母 vs 行权价</title>
+                <g stroke="var(--line)"><line x1="30" y1="170" x2="390" y2="170"/><line x1="30" y1="20" x2="30" y2="170"/></g>
+                <g class="axis-text" text-anchor="middle">
+                  <text x="40" y="186">140</text>
+                  <text x="120" y="186">145</text>
+                  <text x="200" y="186">150</text>
+                  <text x="300" y="186">155</text>
+                  <text x="380" y="186">160</text>
+                </g>
+                <g class="axis-text" text-anchor="end">
+                  <text x="26" y="44">1.0</text>
+                  <text x="26" y="96">0.5</text>
+                  <text x="26" y="148">0.0</text>
+                  <text x="26" y="174">−0.5</text>
+                </g>
+                <text class="axis-title" x="210" y="198" text-anchor="middle">行权价 Strike ($)</text>
+                <text class="axis-title" x="-100" y="12" transform="rotate(-90)" text-anchor="middle">敏感度 (Δ / Γ)</text>
+                <polyline fill="none" stroke="#9b79f4" stroke-width="3" points="40,40 120,62 200,92 300,122 380,146"/>
+                <polyline fill="none" stroke="#67d59b" stroke-width="3" points="40,128 120,124 200,118 300,129 380,126"/>
+                <circle class="link-target strike-150" cx="200" cy="92" r="4" fill="#9b79f4"/>
+                <circle class="link-target strike-155" cx="300" cy="122" r="4" fill="#9b79f4"/>
+                <circle class="link-target strike-160" cx="380" cy="146" r="4" fill="#9b79f4"/>
+              </svg>
+            </div>
+            <div class="legend"><span class="lg" style="--lg-c:#9b79f4">Delta (Δ 对冲灵敏度)</span><span class="lg" style="--lg-c:#67d59b">Gamma (Γ 曲率风险)</span></div>
+            <div class="cursor"><span class="vx"></span><span class="hy"></span><span class="lb">x:0 y:0</span></div>
+          </div>
+          <div class="card chart-shell">
+            <div class="k">累计收益曲线 (Cumulative PnL)</div>
+            <div class="chart chart-interactive">
+              <svg viewBox="0 0 400 200" role="img" aria-label="Cumulative PnL by session time">
+                <title>日内各时段累计收益表现</title>
+                <g stroke="var(--line)"><line x1="30" y1="170" x2="390" y2="170"/><line x1="30" y1="20" x2="30" y2="170"/></g>
+                <g class="axis-text" text-anchor="middle">
+                  <text x="30" y="186">09:30</text>
+                  <text x="120" y="186">11:00</text>
+                  <text x="210" y="186">12:30</text>
+                  <text x="300" y="186">14:00</text>
+                  <text x="390" y="186">16:00</text>
+                </g>
+                <g class="axis-text" text-anchor="end">
+                  <text x="26" y="62">$24k</text>
+                  <text x="26" y="100">$16k</text>
+                  <text x="26" y="138">$8k</text>
+                  <text x="26" y="174">$0</text>
+                </g>
+                <text class="axis-title" x="210" y="198" text-anchor="middle">交易时段 (美东)</text>
+                <text class="axis-title" x="-100" y="12" transform="rotate(-90)" text-anchor="middle">账户权益 ($, USD)</text>
+                <polyline id="eq" fill="none" stroke="#47cf93" stroke-width="3" points="30,150 90,142 150,130 210,118 270,95 330,78 390,62"/>
+              </svg>
+            </div>
+            <div class="legend"><span class="lg" style="--lg-c:#47cf93">权益曲线 ($)</span></div>
+            <div class="cursor"><span class="vx"></span><span class="hy"></span><span class="lb">x:0 y:0</span></div>
+          </div>
+          <div class="card">
+            <div class="k">风控驾驶舱 (Risk Cockpit)</div>
+            <div class="risk">
+              <div><div class="k">在险价值 (VaR)</div><div class="v" id="var">$12,450.00</div><div class="bar"><i style="--w:64%"></i></div></div>
+              <div><div class="k">Beta 系数</div><div class="v" id="beta">1.18</div><div class="bar"><i style="--w:58%"></i></div></div>
+              <div><div class="k">风险暴露</div><div class="v" id="expo">68.20%</div><div class="bar"><i style="--w:68%"></i></div></div>
+              <div><div class="k">最大回撤</div><div class="v" id="dd">2.40%</div><div class="bar"><i style="--w:24%"></i></div></div>
+              <div><div class="k">持仓集中度</div><div class="v" id="conc">41.80%</div><div class="bar"><i style="--w:42%"></i></div></div>
+            </div>
+          </div>
+          <div class="card"><div class="k">实时演练状态</div><div class="v" id="story">待命</div></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div class="palette" id="palette">
+    <div class="palette-card">
+      <input id="cmd" value="/" />
+      <button data-cmd="mode demo">回测模式</button>
+      <button data-cmd="scenario panic">恐慌场景</button>
+      <button data-cmd="theme light">浅色主题</button>
+      <button data-cmd="focus chart">全屏图表</button>
+    </div>
+  </div>
+
+  <script>
+    const $ = (s, p = document) => p.querySelector(s);
+    const $$ = (s, p = document) => [...p.querySelectorAll(s)];
+    const focus = $("#focus");
+    let floating = null, placeholder = null, demoTimer = null, stepTimer = null;
+    const n = (v, t) => t === "usd" ? `$${Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}` : t === "pct" ? `${Number(v).toFixed(2)}%` : Number(v).toFixed(2);
+    const clearTimers = () => { if (demoTimer) clearInterval(demoTimer); if (stepTimer) clearTimeout(stepTimer); demoTimer = null; stepTimer = null; };
+
+    const safeGetTheme = () => { try { return localStorage.getItem("od-trading-theme"); } catch { return null; } };
+    const safeSetTheme = (t) => { try { localStorage.setItem("od-trading-theme", t); } catch { } };
+    const setTheme = (t) => { document.documentElement.setAttribute("data-theme", t); safeSetTheme(t); $$("#theme button").forEach(b => b.classList.toggle("active", b.dataset.theme === t)); };
+    const savedTheme = safeGetTheme(); if (savedTheme) setTheme(savedTheme);
+    $$("#theme button").forEach(b => b.onclick = () => setTheme(b.dataset.theme));
+
+    const updateTick = () => {
+      const speed = Number($("#speed").value || 1), scenario = $("#scenario").value;
+      const sf = scenario === "panic" ? -1.4 : scenario === "vol-crush" ? .4 : 1, j = () => (Math.random() - .5);
+      $("#latency").textContent = `${Math.max(8, Math.round(12 + j() * 8 * speed))}ms`;
+      $("#alpha").textContent = `${scenario === "panic" ? "恐慌防御" : "多头偏向"} · ${(0.78 + j() * 0.08 * speed).toFixed(2)}`;
+      $("#alpha-sub").textContent = `预期波动 ${scenario === "panic" ? "-" : "+"}${(1.1 + Math.random() * 1.6).toFixed(1)}% · 周期 2h`;
+      $("#conf").textContent = n(78 + j() * 5 * speed, "pct");
+      $("#risk-budget").textContent = n(42500 + j() * 1800 * speed, "usd");
+      $("#var").textContent = n(12450 + j() * 500 * speed, "usd");
+      $("#expo").textContent = n(68.2 + j() * 2.8 * speed, "pct");
+      const xs = [30,90,150,210,270,330,390], ys = [150,142,130,118,95,78,62].map(v => Math.max(48, Math.min(170, v + j() * 14 * speed * (scenario === "panic" ? 1.6 : 1))));
+      $("#eq").setAttribute("points", xs.map((x,i)=>`${x},${ys[i].toFixed(1)}`).join(" "));
+    };
+
+    const demoStory = () => {
+      const steps = [
+        ["1/5 捕获量化异动脉冲", () => $("#s1").textContent = "资金流共识多头 · 已触发"],
+        ["2/5 多维风控检查通过", () => $("#s2").textContent = "敞口在允许阈值内 · 通过"],
+        ["3/5 算法订单智能路由", () => $("#s3").textContent = "正在路由 AAPL 买入 200股..."],
+        ["4/5 交易所成交确认", () => $("#s4").textContent = "已成交 @ 221.31 · 滑点 -0.2bp"],
+        ["5/5 净值与遥测指标同步更新", updateTick]
+      ];
+      let i = 0; clearTimers();
+      demoTimer = setInterval(updateTick, Math.max(700, 2200 / Number($("#speed").value || 1)));
+      const run = () => { $("#story").textContent = steps[i][0]; steps[i][1](); i = (i + 1) % steps.length; stepTimer = setTimeout(run, 6000 / Number($("#speed").value || 1)); };
+      run();
+    };
+
+    $$("#mode button").forEach(b => b.onclick = () => {
+      $$("#mode button").forEach(x => x.classList.toggle("active", x === b));
+      if (b.dataset.mode === "demo") demoStory(); else { clearTimers(); $("#story").textContent = "待命"; }
+    });
+    $("#speed").onchange = () => $("#mode .active")?.dataset.mode === "demo" && demoStory();
+    $("#scenario").onchange = updateTick;
+    $("#kill").onclick = () => { if (!confirm("确认触发紧急交易熔断？")) return; clearTimers(); $("#s1").textContent = "已熔断停机"; $("#s2").textContent = "交易拦截"; $("#s3").textContent = "挂单全量撤销"; $("#s4").textContent = "敞口强制归零"; $("#story").textContent = "风控熔断已生效"; };
+
+    const clearLink = () => { $$(".orow").forEach(r => r.classList.remove("active")); $$(".link-target").forEach(n => n.classList.remove("active")); };
+    $$(".orow").forEach(r => { r.onmouseenter = () => { clearLink(); r.classList.add("active"); $$(".strike-" + r.dataset.strike).forEach(n => n.classList.add("active")); }; r.onmouseleave = clearLink; });
+
+    $$(".chart-shell").forEach(shell => {
+      const cv = $(".cursor", shell), vx = $(".vx", shell), hy = $(".hy", shell), lb = $(".lb", shell);
+      shell.onmousemove = (e) => { const rect = shell.getBoundingClientRect(), x = ((e.clientX-rect.left)/rect.width)*100, y = ((e.clientY-rect.top)/rect.height)*100; shell.classList.add("active"); vx.style.left = `${x}%`; hy.style.top = `${y}%`; lb.textContent = `x:${x.toFixed(1)} y:${(100-y).toFixed(1)}`; };
+      shell.onmouseleave = () => shell.classList.remove("active");
+      shell.onclick = () => {
+        if (floating === shell) { placeholder.parentNode.insertBefore(shell, placeholder); placeholder.remove(); placeholder = null; floating = null; shell.classList.remove("floating"); shell.style = ""; focus.classList.remove("show"); document.body.style.overflow = ""; return; }
+        if (floating) floating.click();
+        const rect = shell.getBoundingClientRect(); placeholder = document.createElement("div"); placeholder.style.width = rect.width + "px"; placeholder.style.height = rect.height + "px"; shell.parentNode.insertBefore(placeholder, shell);
+        floating = shell; shell.classList.add("floating"); shell.style.top = Math.max(24, (innerHeight - rect.height * 1.25) / 2) + "px"; shell.style.left = Math.max(24, (innerWidth - rect.width * 1.25) / 2) + "px"; shell.style.width = Math.min(innerWidth - 48, rect.width * 1.25) + "px"; shell.style.height = Math.min(innerHeight - 48, rect.height * 1.25) + "px"; document.body.appendChild(shell); focus.classList.add("show"); document.body.style.overflow = "hidden";
+      };
+    });
+    focus.onclick = () => floating && floating.click();
+
+    const palette = $("#palette"), cmd = $("#cmd");
+    const exec = (q) => { q = q.toLowerCase(); if (q.includes("theme dark") || q.includes("深色")) setTheme("dark"); if (q.includes("theme light") || q.includes("浅色")) setTheme("light"); if (q.includes("mode demo") || q.includes("回测")) $('#mode button[data-mode="demo"]').click(); if (q.includes("mode live") || q.includes("实盘")) $('#mode button[data-mode="live"]').click(); if (q.includes("scenario panic") || q.includes("恐慌")) { $("#scenario").value = "panic"; updateTick(); } if (q.includes("focus chart") || q.includes("图表")) $(".chart-shell")?.click(); palette.classList.remove("open"); };
+    document.addEventListener("keydown", (e) => { if (e.key === "/" && !palette.classList.contains("open")) { e.preventDefault(); palette.classList.add("open"); cmd.focus(); cmd.value = "/"; } else if (e.key === "Escape") { palette.classList.remove("open"); if (floating) floating.click(); } });
+    cmd.onkeydown = (e) => e.key === "Enter" && exec(cmd.value);
+    $$("#palette button").forEach(b => b.onclick = () => exec(b.dataset.cmd || ""));
+    palette.onclick = (e) => e.target === palette && palette.classList.remove("open");
+
+    $("#mode button[data-mode='demo']").click();
+  </script>
+  <script defer src="app.js"></script>
+</body>
+</html>

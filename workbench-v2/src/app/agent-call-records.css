@@ -1,0 +1,18 @@
+.agent-call-records { margin: 16px 0; border-top: 1px solid var(--border-color, #e5e7eb); padding-top: 14px; min-width: 0; font-size: 13px; }
+.agent-call-records .workbench-disclosure-title { cursor: pointer; font-weight: 600; line-height: 1.6; }
+.agent-call-records  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title > span { margin-left: 8px; font-weight: 400; color: #6b7280; font-size: 12px; }
+.agent-call-records-body { min-width: 0; padding-top: 8px; }
+.agent-call-records .agent-call-note, .agent-call-records small { color: #6b7280; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.agent-call-entry { padding: 14px 0; }
+.agent-call-entry + .agent-call-entry { border-top: 1px solid #e5e7eb; }
+.agent-call-entry header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.agent-call-entry header strong { overflow-wrap: anywhere; min-width: 0; }
+.agent-call-status { font-size: 12px; color: #4b5563; }
+.agent-call-status.running { color: #0369a1; }
+.agent-call-status.succeeded { color: #15803d; }
+.agent-call-status.failed { color: #b91c1c; }
+.agent-call-status.timed-out, .agent-call-status.interrupted { color: #a16207; }
+.agent-call-message { margin-top: 12px; min-width: 0; }
+.agent-call-message pre { margin: 8px 0 0; padding: 12px; max-height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 1.65; background: #f6f7f9; color: #374151; border-radius: 8px; }
+.agent-call-message ul { padding: 0; margin: 8px 0; list-style: none; }
+.agent-call-message li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 12px; overflow-wrap: anywhere; }

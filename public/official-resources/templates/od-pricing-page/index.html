@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>服务定价与版本套餐对比</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header data-od-id="header">
+      <h1>简单透明的订阅定价，无隐形费用</h1>
+      <p>免费注册体验全部核心功能。按需选购，随团队发展平滑升级。按年计费立享 83 折优惠（立省 2 个月）。</p>
+      <div class="toggle">
+        <button class="active">按月付费</button>
+        <button>按年付费 · 立省 17%</button>
+      </div>
+    </header>
+
+    <section class="tiers" data-od-id="tiers">
+      <div class="tier">
+        <h2>个人专业版</h2>
+        <p class="desc">适合独立开发者与个人专家。</p>
+        <div class="price">¥58 <small>/ 月</small></div>
+        <ul>
+          <li>1 TB 高速云端存储</li>
+          <li>块级毫秒级增量差分</li>
+          <li>支持 3 台设备协同</li>
+          <li>工单与社区支持响应</li>
+        </ul>
+        <button class="cta cta-secondary">选择个人版</button>
+      </div>
+      <div class="tier featured">
+        <span class="featured-pill">团队推荐</span>
+        <h2>团队协作版</h2>
+        <p class="desc">适合 5 至 50 人的研发与产研敏捷团队。</p>
+        <div class="price">¥98 <small>/ 席位 / 月</small></div>
+        <ul>
+          <li>5 TB 团队共享存储资源池</li>
+          <li>精细化 RBAC 角色与目录权限</li>
+          <li>无限设备接入与协同</li>
+          <li>完整操作审计流水与效能大盘</li>
+          <li>工作日 1 小时极速技术支持</li>
+        </ul>
+        <button class="cta cta-primary">立即开通团队版</button>
+      </div>
+      <div class="tier">
+        <h2>企业定制版</h2>
+        <p class="desc">私有化专有云部署与高合规企业。</p>
+        <div class="price">定制咨询</div>
+        <ul>
+          <li>无限弹性存储与独享算力节点</li>
+          <li>企业级 SAML / SCIM 统一单点登录</li>
+          <li>支持自持密钥（KMS / 国密加密）</li>
+          <li>99.99% 金融级可用性 SLA 承诺</li>
+          <li>专属客户成功顾问与 7×24h 驻场</li>
+        </ul>
+        <button class="cta cta-secondary">联系销售咨询</button>
+      </div>
+    </section>
+
+    <section class="compare" data-od-id="compare">
+      <h3>核心功能权益对比</h3>
+      <table>
+        <thead><tr><th>功能特性</th><th>个人专业版</th><th>团队协作版</th><th>企业定制版</th></tr></thead>
+        <tbody>
+          <tr><td>块级增量实时同步</td><td class="has">✓</td><td class="has">✓</td><td class="has">✓</td></tr>
+          <tr><td>端到端双向传输加密</td><td class="has">✓</td><td class="has">✓</td><td class="has">✓</td></tr>
+          <tr><td>精细化跨团队权限共享</td><td class="no">—</td><td class="has">✓</td><td class="has">✓</td></tr>
+          <tr><td>SAML / 企业微信 SSO 互通</td><td class="no">—</td><td class="no">—</td><td class="has">✓</td></tr>
+          <tr><td>完整行为审计轨迹</td><td class="no">—</td><td class="has">✓</td><td class="has">✓</td></tr>
+          <tr><td>服务可用性 SLA 承诺</td><td class="no">—</td><td>99.9%</td><td>99.99%</td></tr>
+          <tr><td>技术支持通道</td><td>标准工单</td><td>专属优先通道</td><td>专属客户顾问 7×24h</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="faq" data-od-id="faq">
+      <h3>常见问题解答</h3>
+      <details><summary>服务支持在月中变更套餐级别吗？</summary><p>完全支持。升级将按剩余天数折算差价即时生效；降级将在下一个计费周期起生效。</p></details>
+      <details><summary>是否提供免费试用？</summary><p>所有付费套餐均享有 14 天完整功能免费试用期，无需绑定支付方式。</p></details>
+      <details><summary>团队版的席位如何计费？</summary><p>系统按当月实际活跃席位结算；离职或闲置席位在关闭后将自动按天返还抵扣额度。</p></details>
+    </section>
+  </div>
+</body>
+</html>

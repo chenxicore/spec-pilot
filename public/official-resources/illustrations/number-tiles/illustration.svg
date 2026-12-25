@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" rx="40" fill="#FFF8F0"/>
+  <circle cx="97" cy="99" r="56" fill="#FFE1B6"/><circle cx="707" cy="495" r="69" fill="#E7DEFF"/>
+  <g transform="translate(203 92)"><rect width="394" height="417" rx="30" fill="#FFF" stroke="#F0DED0" stroke-width="3"/>
+    <g font-family="system-ui,sans-serif" font-size="42" font-weight="800" text-anchor="middle">
+      <rect x="30" y="30" width="98" height="98" rx="20" fill="#FFE1AC"/><text x="79" y="94" fill="#8E5C27">1</text>
+      <rect x="148" y="30" width="98" height="98" rx="20" fill="#DCCEFF"/><text x="197" y="94" fill="#6650A4">2</text>
+      <rect x="266" y="30" width="98" height="98" rx="20" fill="#C7EEDB"/><text x="315" y="94" fill="#35775D">3</text>
+      <rect x="30" y="148" width="98" height="98" rx="20" fill="#FFD0B4"/><text x="79" y="212" fill="#A9502E">4</text>
+      <rect x="148" y="148" width="98" height="98" rx="20" fill="#C6EAF2"/><text x="197" y="212" fill="#286978">5</text>
+      <rect x="266" y="148" width="98" height="98" rx="20" fill="#F4D2EA"/><text x="315" y="212" fill="#8A3F75">6</text>
+      <rect x="30" y="266" width="98" height="98" rx="20" fill="#E1D8FF"/><text x="79" y="330" fill="#6650A4">7</text>
+      <rect x="148" y="266" width="98" height="98" rx="20" fill="#FFE7AC"/><text x="197" y="330" fill="#8E5C27">8</text>
+      <rect x="266" y="266" width="98" height="98" rx="20" fill="#BFE8D7"/><text x="315" y="330" fill="#35775D">9</text>
+    </g>
+  </g>
+  <path d="m108 344 9 18 20 3-15 14 4 20-18-10-18 10 4-20-15-14 20-3 9-18Z" fill="#F3B63E"/>
+</svg>

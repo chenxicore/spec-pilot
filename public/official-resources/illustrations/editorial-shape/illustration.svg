@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600" fill="none">
+  <defs><linearGradient id="coral" x1="258" y1="133" x2="625" y2="494" gradientUnits="userSpaceOnUse"><stop stop-color="#FFB38F"/><stop offset="1" stop-color="#C95F45"/></linearGradient><filter id="shadow"><feDropShadow dx="0" dy="22" stdDeviation="25" flood-color="#5D3329" flood-opacity=".18"/></filter></defs>
+  <rect width="900" height="600" rx="40" fill="#F7EFE4"/>
+  <path d="M90 126h274M90 156h190M90 472h334" stroke="#7A5144" stroke-opacity=".32" stroke-width="4"/>
+  <circle cx="676" cy="144" r="84" fill="#E8D4BC"/>
+  <g filter="url(#shadow)"><path d="M318 121c103-54 230-5 273 107 47 123-26 280-161 299-117 17-223-71-231-193-6-93 34-170 119-213Z" fill="url(#coral)"/></g>
+  <path d="M370 168c64-28 139 4 163 67 27 70-18 158-94 165-72 7-131-51-129-119 2-52 20-91 60-113Z" fill="#F8EBDD" fill-opacity=".84"/>
+  <path d="M231 420c89-53 190-53 279-1 84 49 166 48 244-4" stroke="#54372F" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="219" cy="422" r="15" fill="#F3B04E"/><circle cx="764" cy="414" r="15" fill="#6B7DCA"/>
+</svg>

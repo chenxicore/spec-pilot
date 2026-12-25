@@ -1,0 +1,24 @@
+# ~/.config/systemd/user/specpilot-host.service
+# Install the built CLI at ~/.local/bin/specpilot; adjust PATH for Node >=22.13 and provider tools.
+# Replace box.ts.net to your machine's full tailnet DNS name.
+# tailscale serve --bg http://127.0.0.1:4318  (HTTPS: https://box.ts.net/pair)
+# Only trust a local proxy which overwrites forwarded headers. Do not enable Funnel.
+# systemctl --user daemon-reload && systemctl --user enable --now specpilot-host
+# loginctl enable-linger "$USER"   # keep the user manager running after logout
+# For CLI management use --data-dir "$HOME/.local/share/specpilot-host".
+[Unit]
+Description=SpecPilot remote host
+After=network.target
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/specpilot serve --remote --host 127.0.0.1 --port 4318 --allowed-host box.ts.net --trusted-proxy 127.0.0.1 --data-dir %h/.local/share/specpilot-host
+UMask=0077
+KillMode=mixed
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

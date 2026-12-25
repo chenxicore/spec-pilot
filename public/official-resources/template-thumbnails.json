@@ -1,0 +1,457 @@
+{
+  "generatedAt": "2026-10-26T08:25:43.890Z",
+  "entries": {
+    "official_template_marketing_home": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/marketing-home/thumbnail.png",
+      "thumbnailSha256": "b0ebaa543af9fd37c5198ebabab7b696e7fa0495edc5c675fa3410e2f59aa7cb",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "ede4a4699ff26b7311c9ab5f73add75486fa3529f16ddfd6f1ec9205be421517"
+        },
+        {
+          "path": "index.html",
+          "sha256": "c93a06a1753cb29a0649fff471d2ff655519f51385665f45708a7315c63db88f"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "858db7de690ce02289a8a210dc3924f47d91e44cab720cc074d0dfa057d9ed1e"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "89a2f8c71a7fd7a641a6e382d421999e00302f903e1d7ac634a914d80c061a11"
+        }
+      ]
+    },
+    "official_template_saas_dashboard": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/saas-dashboard/thumbnail.png",
+      "thumbnailSha256": "947d97c4e241906d071e5a63a97b73ef41437317c18bb988503e451bd9a12207",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "b97afd6b45ee3ca9c86db1af2dd0e8a4f6ad397ca70989b20885154d75b3f1b1"
+        },
+        {
+          "path": "index.html",
+          "sha256": "98cca76284737edc057e732cef790aa2d709be5fa452c5431755e570963eebd8"
+        },
+        {
+          "path": "shell.css",
+          "sha256": "e3986318b5986764739a6868093a34a7e1f35b89eec3dbc43650e00beda14a42"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "9929b01aa205e32f3abe6fbcfc970ad5e685148f923c76eced0283a5cd6a04f2"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "549f2404fffd2d612277f337660b75e6fe33992dbef5db5ad2c93cf0c86c94ad"
+        }
+      ]
+    },
+    "official_template_emerald_slate_workbench": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/emerald-slate-workbench/thumbnail.png",
+      "thumbnailSha256": "69ad2792edaa048d7c4e87c196750e1402ec9577fcc77c7812041edd092ebd9d",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "53b398060d1cd6c0256256689f126024544d6410b4bec98dd70a934c9f51781e"
+        },
+        {
+          "path": "index.html",
+          "sha256": "552c42eefc33be6ec96993f1ad7657b6a19e0a574398d606a1827f4510baff0b"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "3878abbc922baf05adcbbfa591accf7a7931f786e25058c6c63a028f3d94da43"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "45fc84d414a5648f6c91fb36c727aa4cdb0893a5539b16edb6fcf2af926292c0"
+        }
+      ]
+    },
+    "official_template_crud_workflow": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/crud-workflow/thumbnail.png",
+      "thumbnailSha256": "7b8f007fc8c448db3a504dd1126c2e095cfab4e727b0877d9483e08d3730c3c4",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "d5cc148064af4dc288c02bd56000261b45f52fc083064e0f2aa560d7f1afd186"
+        },
+        {
+          "path": "create.html",
+          "sha256": "36ae7f491bb853eca4acec66020ca944db02c3d8109f201404d0253fd92cce92"
+        },
+        {
+          "path": "detail.html",
+          "sha256": "3811b2f762514dc8858adbfc0468931052364904ab09eabf20e821c87c7df90d"
+        },
+        {
+          "path": "index.html",
+          "sha256": "6b0c4c9ac5468dd8ecdca3188695d22d731503aa3fdce414c5a45b8196092fc7"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "99d392a3dd3fc5ee9cadb94d925be784aa65862d2047e0aefb19e69a3111ca9b"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "8b0774fb607f941f53e9dd867094f5fb266bc044efe158c11d196b00fef0a034"
+        }
+      ]
+    },
+    "official_template_od_github_dashboard": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-github-dashboard/thumbnail.png",
+      "thumbnailSha256": "88a4ca3290a6d4adb971968f2c032a68b14a9a69343d8749f72a93f0fa0fcbad",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "4079eaf30d551d00fb6cdb50272b57f0958a03346a18937802e6f5afea3040ad"
+        },
+        {
+          "path": "index.html",
+          "sha256": "163771214f5daaa03bc47d3a2ddd32f598e8792b6ffe95b43f7b3c69cd87c2da"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "e47edb1d65b58cae14a3e9e61194728a8600a3ad3d364f7984eeaf8dd708bd22"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "b85d3d1ba5bcae138712032fdf99748551940e8dcfb45eecf22a763a0497bfca"
+        }
+      ]
+    },
+    "official_template_od_live_dashboard": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-live-dashboard/thumbnail.png",
+      "thumbnailSha256": "edcee7d1c99e494c20df42a2314167c89e211bc08db0dca89d702638af70af10",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "be054670b08a9fb1debce3551e1c05ad559dece7ae712d2b1ef9440735b65fa5"
+        },
+        {
+          "path": "index.html",
+          "sha256": "95efb1164606d408a5f276b7c43ad9504f8ba75f1a4044c2db84a5305c5e1604"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "d8a7afaaf9f83f3633c92544af9e4fe973e08c2296a825e037385b84cdbb9ab9"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "95088fcd362b29d064c4c7a68907f8ac03ef9a722ca00257958ddd0c31a0edd3"
+        }
+      ]
+    },
+    "official_template_od_pulse_dashboard": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-pulse-dashboard/thumbnail.png",
+      "thumbnailSha256": "1d41248b161c7269aca7356cabca067636a984aaa86ec0507cab6fa5cfb3b743",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "7a6039ebbfe1a709cb39b71a27666095046bfb93873d5327f247206c87c29dde"
+        },
+        {
+          "path": "index.html",
+          "sha256": "10f03c00400fc6776676cb160d361ea5df46fd5006a7e29f908cc9a642eb05e0"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "36f46bac849b9ac491e4b222f27ad6cb2188c487685d02da31ff6f564699b6e6"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "6205e1ec0ba5e7cc96cfaf91290327bc38e5b6dfc760cad29d421bfe7c2d80c9"
+        }
+      ]
+    },
+    "official_template_od_trading_dashboard": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-trading-dashboard/thumbnail.png",
+      "thumbnailSha256": "d978adf486365e98145aa8cc681c4f87d44d721eac33d49358ff766379b68d9b",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "a729259c23513d8da3a0e66294141e174d609377d11e14dbcf304035f6b3e4d6"
+        },
+        {
+          "path": "index.html",
+          "sha256": "9f45de185e62828835d3f232c4968dc5bfd2b959d5c5e979a92f55e41cf705f7"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "17f7901cbbde88ec7bd156ab65aa955b721adb650be315a7957c1bf7fe2e2d67"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "37b947a44f162073433860cc0a5c066422aaaceede30594f3744b266c8391081"
+        }
+      ]
+    },
+    "official_template_od_docs_page": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-docs-page/thumbnail.png",
+      "thumbnailSha256": "2cf2ada97c1e76b14d6d4451ca55183cd4e03cc9fbdfbfad34a8e89b12c4fcb6",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "2756d97f03c80d341701dcc0a82a786b9b3ab9cb8337fda3b066848657ec98fe"
+        },
+        {
+          "path": "index.html",
+          "sha256": "3655743a4b88e64c39fd98a20c950f68968c7fc2be9046eaf88f753c2deeef47"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "1c94f88ab239f9b3d7b74a6347239ad9ea62c08434cea42a420746f8d7e5acd8"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "70419f80cc8154f62675ecb41b04019541a77f767bd05cec1aa84a4be9527f57"
+        }
+      ]
+    },
+    "official_template_od_orbit_notion": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-orbit-notion/thumbnail.png",
+      "thumbnailSha256": "c74a2ffc8265279c220a9720443ab36d47797c2a905ee4bd9e18e780735b5d99",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "a10e5d7c9d9fdf6da8e95be850261aca363bb157e2a6e46ee02e88b158483b12"
+        },
+        {
+          "path": "index.html",
+          "sha256": "5a02f3f74b287e332eda72ecf192982d2cda97a4c963c5f5733c0d0a33b53af6"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "d880cb327ec4d8388be59293912b5c986eeb0084b0627e52cb5b597103242a60"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "525f11e1dc57166eacab69543406a045b6b4fcc4da728735bfe5f3201654755c"
+        }
+      ]
+    },
+    "official_template_od_pricing_page": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-pricing-page/thumbnail.png",
+      "thumbnailSha256": "9dd9aca0b277abd01a466b929381f49a1c34fd85c087af7587ec86573ae318ec",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "4951ba8f5376769822dd7dae9292a8bdaa78184b052e0611c1a69e73abb68dfc"
+        },
+        {
+          "path": "index.html",
+          "sha256": "0c84538ca9aaa1d2abe258e398fae280eabec5002337d59c11bc3f0befc14276"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "92545553f91ecf265e7dff879bdd25e1d4cc03cbef35195cfbd7a157747c8918"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "08d712932a4fd53d2f6dcd493a5e1eb4176b28f295f71c47d62202fb728f45bf"
+        }
+      ]
+    },
+    "official_template_od_editorial_showcase": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-editorial-showcase/thumbnail.png",
+      "thumbnailSha256": "99955629231b759fa2ea5f89fbc42e8f3c1b3e1b7531f15e852f3c8a1f297afa",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "3ba5eed57699a878b4af6ace84c815cebb27e6c3f54a0e9f3165a65261ff58c4"
+        },
+        {
+          "path": "index.html",
+          "sha256": "7bd2ffaf97d4fb06cbb9ead35d3df3eb2ac87f5500c897f95be9dd1d6492d891"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "e10f470ca147091ad4286c8ecb648de982dafaa40fe4d7e08d073366cee2fadb"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "b01e62fb6fcb469b09658072078753e9ffa719748bc05309ff2f27e295cc05bb"
+        }
+      ]
+    },
+    "official_template_od_mobile_app": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-mobile-app/thumbnail.png",
+      "thumbnailSha256": "128d25936863cb503b2f08ff54883948af7d6e1105a4f9a6dcadf263cbc4c49b",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "12a9829d587ffa90c87ef65c8b11a3f4ff5b3bb21a8313c1e0ff432331495f8b"
+        },
+        {
+          "path": "index.html",
+          "sha256": "fc449bede878f3e85b1ca863f7acb7c50505bad3ec7798f103cbb2e80d6892a4"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "0e63a44999fcaf46b4f3ea33b3658f92a19745d71d92e10a5edc6c96ae996dea"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "144c71d00d91db994d3f5273611a9cb98bd6f4a29d6ff10300eb05bbb8d254bb"
+        }
+      ]
+    },
+    "official_template_od_gamified_app": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-gamified-app/thumbnail.png",
+      "thumbnailSha256": "088bc1003357b84081533dcae6e080d7fe8e9b3b1d6e6decef0a01c1576294b1",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "5fc24af415ce6e57badd60051afedafbf7cf0d1d750a20c20347adb6dae0ad60"
+        },
+        {
+          "path": "index.html",
+          "sha256": "d05eec9ccb023b5e938a2bd66c39f62a0f8e3f19e0ffe31815dcb76a750338fc"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "05cc61c2651b38f60fa0ad2f2682c0ffe7272fea526e1eccb52d0a6ff0c5b246"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "9a3beab92ce30b961fa37d8b60e3e04926b353be0cd34a6efd2241cdae7602d5"
+        }
+      ]
+    },
+    "official_template_od_ai_chat_agent": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-ai-chat-agent/thumbnail.png",
+      "thumbnailSha256": "7ab0f8f967702e0f881fc4c9078b92d44d9beb8c3ded6db9c64e9639779935f1",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "ab5407786acdf8650b33c65cd963e96160e558e1b2ee5667ccd4085de5cf375a"
+        },
+        {
+          "path": "index.html",
+          "sha256": "0b23a96ca2140702261bbe731a6f46bd58cd7bc4c965a0489c59945269bfd6ba"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "3968547bcf93d6ce5a188021762078a20a839d98ee28d39035d1ca700dadb2f1"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "8b5d6799b1b1f45fd76adda6d878f309b1b2b7758a8a9fb664a1ce0f1f584e95"
+        }
+      ]
+    },
+    "official_template_od_ecommerce_flow": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-ecommerce-flow/thumbnail.png",
+      "thumbnailSha256": "e824457377dc4331898e1b73406efcb31f83dc0099a020d5bcf96b81fee4cc8a",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "3d5f3b2b3bdfc6f51e6e306342d137ab9bbcb1c45f7e2b54024f9637840dc6b6"
+        },
+        {
+          "path": "index.html",
+          "sha256": "1e6b2887055417503dd2435c99a550c5b2b657e1326cd2b32c5422a9ab6b936e"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "7a166eb9ee36c7b4c4ea30b99bd3143428e998cb8bb34ab4787312960349da28"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "a6cfbdc846096d5458257a7bf6e0c6619a89d69256b43487fe999de67f730ad2"
+        }
+      ]
+    },
+    "official_template_od_team_settings": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/od-team-settings/thumbnail.png",
+      "thumbnailSha256": "d86b94ff523a67524ee658cf897c405b59260263967215994b74b50fc6a44907",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "e54d3f3cadec2861fd35f5d366c5409ac84f200f42d074edf550ce28200c24fe"
+        },
+        {
+          "path": "index.html",
+          "sha256": "8d8cefd141a14b8a03e97572650cd24c10a2e89a653c247886f80f117289a4b1"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "d4dccec067d5e0accf799b5fa5b785572bd87777085d09d60c64fbead937212d"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "7b1dfb16d82c56f2fb43930d5a885dbd6f65d18cf8387aba8c10089489898d53"
+        }
+      ]
+    },
+    "official_template_interactive": {
+      "release": "2026.08",
+      "previewPath": "index.html",
+      "thumbnailPath": "templates/interactive-flow/thumbnail.png",
+      "thumbnailSha256": "bc9b467d1398743f71cc56b61daf096aab37cd41749cf4e7a4e2e177e28eaa1d",
+      "sourceFiles": [
+        {
+          "path": "app.js",
+          "sha256": "b376378ccf3f1097c6939edd7dc47be8968ce265b5a2e56f6662970ac8d327e1"
+        },
+        {
+          "path": "game.html",
+          "sha256": "f33e8c078ecad8f04aa487cdb8055d1ef7cf4fbe03a4e8780d606d08b558a741"
+        },
+        {
+          "path": "index.html",
+          "sha256": "ef73a734b5fc93a5759bb719bb3e8299b34d45ead29785d6f0c048c01d3bc4f7"
+        },
+        {
+          "path": "result.html",
+          "sha256": "673510208c4970f2c65cc4f9553f2856fc66aa4b4b8cac82c1fa2a389c3fffd1"
+        },
+        {
+          "path": "STARTER.md",
+          "sha256": "b5e43d55e8f076e00f218ca712f97d979d0a5bf5622944fc50a2882978af68a6"
+        },
+        {
+          "path": "styles.css",
+          "sha256": "89a2f8c71a7fd7a641a6e382d421999e00302f903e1d7ac634a914d80c061a11"
+        }
+      ]
+    }
+  }
+}

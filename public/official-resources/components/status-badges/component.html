@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>状态标签</title>
+  <style>
+    :root { --component-canvas: #f4f5f7; --component-surface: #fff; --component-border: #dfe3e8; --component-radius: 12px; --component-shadow: 0 18px 48px rgba(31, 41, 55, .1); --status-success-text: #166534; --status-success-bg: #dcfce7; --status-warning-text: #92400e; --status-warning-bg: #fef3c7; --status-danger-text: #991b1b; --status-danger-bg: #fee2e2; --status-neutral-text: #475467; --status-neutral-bg: #eef2f6; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; display: grid; place-items: center; margin: 0; background: var(--component-canvas); font-family: Inter, "PingFang SC", system-ui, sans-serif; }
+    .stage { width: min(580px, 88vw); display: flex; flex-wrap: wrap; gap: 12px; border: 1px solid var(--component-border); border-radius: calc(var(--component-radius) + 6px); padding: 42px; background: var(--component-surface); box-shadow: var(--component-shadow); }
+    span { border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 800; }
+    .success { color: var(--status-success-text); background: var(--status-success-bg); }
+    .waiting { color: var(--status-warning-text); background: var(--status-warning-bg); }
+    .danger { color: var(--status-danger-text); background: var(--status-danger-bg); }
+    .neutral { color: var(--status-neutral-text); background: var(--status-neutral-bg); }
+  </style>
+</head>
+<body><main class="stage"><span class="success">已完成</span><span class="waiting">待审阅</span><span class="danger">执行失败</span><span class="neutral">草稿</span></main></body>
+</html>

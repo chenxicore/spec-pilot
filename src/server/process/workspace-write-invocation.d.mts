@@ -1,0 +1,7 @@
+export function workspaceWriteInvocation(command: string, args: string[], options: {
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  network: 'provider' | 'local';
+  binary?: string;
+  privateScratchKey?: string;
+}): { command: string; args: string[]; env: NodeJS.ProcessEnv; cleanup(): void };

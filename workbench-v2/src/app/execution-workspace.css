@@ -1,0 +1,503 @@
+/* Execution keeps the selected task and its changes in the primary pane. */
+.project-focus-shell .continuous-project-workspace.execution-workspace {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.execution-workspace-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.execution-workspace-heading > strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 18px;
+}
+
+.execution-workspace-heading .execution-chat-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.execution-chat-toggle[aria-expanded="true"] {
+  color: var(--sp-primary);
+  background: var(--sp-primary-subtle);
+}
+
+.execution-chat-toggle small {
+  color: var(--sp-text-secondary);
+}
+
+.execution-workspace-stage {
+  grid-row: 2;
+  grid-column: 1;
+  container: execution-stage / inline-size;
+}
+
+.execution-workspace-discussion {
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+}
+
+.execution-workspace-discussion > .project-discussion {
+  height: 100%;
+  max-height: none;
+}
+
+.execution-workspace-discussion .project-discussion-history {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+}
+
+@media (min-width: 1101px) {
+  .project-focus-shell .execution-workspace[data-chat-open="true"] {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 26%, 400px);
+  }
+  .execution-workspace-discussion {
+    grid-column: 2;
+    border-inline-start: 1px solid var(--sp-border-subtle);
+  }
+}
+
+@media (max-width: 1100px) {
+  .execution-workspace[data-chat-open="true"] > .execution-workspace-stage {
+    display: none;
+  }
+  .execution-workspace-discussion {
+    grid-column: 1;
+  }
+}
+
+/* Adapt the toolbar to the usable pane, including when a sidebar is open. */
+@container execution-stage (max-width: 1040px) {
+  .execution-workspace-stage .execution-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .execution-workspace-stage .execution-toolbar .agent-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+  }
+  .execution-workspace-stage .execution-toolbar .agent-head-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .execution-workspace-stage .execution-toolbar .execution-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 4px;
+    overflow: visible;
+  }
+}
+
+@container execution-stage (max-width: 540px) {
+  .execution-workspace-stage .execution-toolbar .execution-tabs {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2px;
+  }
+  .execution-workspace-stage .execution-tabs button {
+    min-height: 36px;
+    padding: 5px 7px;
+    white-space: normal;
+  }
+  .execution-workspace-stage .agent-head-actions button {
+    min-height: 36px;
+  }
+}
+
+@container execution-stage (max-width: 330px) {
+  .execution-workspace-stage .execution-toolbar .execution-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.execution-workspace-stage .execution-drilldown-heading,
+.execution-workspace-stage .verification-navigator .panel-heading > .verification-heading-actions {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.execution-workspace-stage .execution-drilldown-heading > h2 {
+  margin: 0;
+}
+
+.execution-workspace-stage .runtime-config-disclosure > section > h4 {
+  margin: 15px 0 6px;
+  font-size: 13px;
+}
+
+.execution-workspace-stage .runtime-config-disclosure .runtime-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  margin-top: 0;
+}
+
+.runtime-health-hero > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.runtime-check-suite  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title {
+  cursor: pointer;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.runtime-check-suite  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title::after {
+  content: "+";
+  color: var(--sp-text-secondary);
+}
+
+.runtime-check-suite[data-expanded]  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title::after {
+  content: "−";
+}
+
+.runtime-check-suite  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title > span {
+  margin-inline-start: auto;
+}
+
+/* Only failures need a colored surface; keep the other checks easy to scan. */
+.execution-workspace-stage .verification-category:not(.failed) {
+  border-color: var(--sp-border-subtle);
+  background: var(--sp-surface);
+}
+
+.execution-workspace-stage .verification-category strong,
+.execution-workspace-stage .runtime-health-hero p {
+  font-size: 13px;
+}
+
+.execution-workspace-stage .verification-category small {
+  color: var(--sp-text-secondary);
+  font-size: 11px;
+}
+
+.execution-workspace-stage .runtime-primary-actions > :is(button, a) {
+  min-height: 36px;
+}
+
+@media (min-width: 821px) {
+  .execution-workspace-stage > .agent-page[data-execution-tab="tasks"] {
+    height: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .execution-workspace-stage .agent-page[data-execution-tab="tasks"] :is(.task-panel, .timeline-panel) {
+    height: auto;
+    max-height: none;
+  }
+  .execution-workspace-stage .agent-page[data-execution-tab="tasks"] .task-list-scroll {
+    max-height: min(34dvh, 280px);
+  }
+  .execution-workspace-stage .agent-page[data-execution-tab="tasks"] .task-detail-scroll {
+    overflow: visible;
+  }
+}
+
+@container execution-stage (min-width: 880px) {
+  .execution-workspace-stage .agent-page[data-execution-tab="tasks"] > .agent-grid {
+    display: grid;
+    grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.2fr);
+    gap: 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch;
+  }
+}
+
+.execution-workspace-stage .task-list-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px 10px;
+}
+
+.execution-workspace-stage .task-list-tools .task-search {
+  min-width: 0;
+  margin: 0;
+}
+
+.execution-workspace-stage .task-list-tools :is(select,.workbench-select) {
+  max-width: 145px;
+  min-height: 38px;
+  padding-inline: 7px;
+  border: 1px solid var(--sp-border);
+  border-radius: 7px;
+  background: var(--sp-surface);
+  color: var(--sp-text-secondary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.execution-workspace-stage .timeline-panel .task-summary-heading {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-block: 4px 10px;
+}
+
+.execution-workspace-stage .task-summary-heading :is(h2, h3) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  font-size: clamp(17px, 2vw, 22px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.execution-workspace-stage .task-summary-heading p {
+  margin: 0;
+  color: var(--sp-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.execution-workspace-stage .task-summary-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+}
+
+.execution-workspace-stage :is(.task-summary-status, .task-progress):is(.status-failed, .status-interrupted, .status-stale) {
+  color: #9d3434;
+}
+
+.execution-workspace-stage .task-detail-disclosure.task-context-disclosure {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--sp-border-subtle);
+  border-radius: 0;
+  background: transparent;
+}
+
+.execution-workspace-stage .task-detail-disclosure.task-context-disclosure  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title {
+  display: list-item;
+  list-style: revert;
+  padding-inline: 0;
+}
+
+.execution-workspace-stage .task-detail-disclosure.task-context-disclosure  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title::-webkit-details-marker {
+  display: revert;
+}
+
+.execution-workspace-stage .task-full-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.execution-workspace-stage .task-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-block: 4px 16px;
+}
+
+.execution-workspace-stage .task-detail-disclosure {
+  border-block-start: 1px solid var(--sp-border-subtle);
+}
+
+.execution-workspace-stage .task-detail-disclosure  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title {
+  min-height: 40px;
+  padding: 11px 0;
+  color: var(--sp-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.execution-workspace-stage .task-filter-empty {
+  padding: 18px 10px;
+  color: var(--sp-text-secondary);
+  text-align: center;
+}
+
+.execution-workspace-stage .agent-page[data-execution-tab="logs"] > .execution-event-panel {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.execution-workspace-stage .execution-event-panel  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title {
+  cursor: pointer;
+}
+
+.execution-workspace-stage .agent-task {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.execution-workspace-stage .task-row-copy > :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.execution-workspace-stage .task-row-copy small {
+  margin-top: 4px;
+  color: var(--sp-text-secondary);
+}
+
+.execution-workspace-stage .task-progress {
+  text-align: end;
+}
+
+.execution-workspace-stage .task-panel > :where(.ant-card-body) > .new-agent-task:not([hidden]) {
+  display: grid;
+  gap: 8px;
+}
+
+.execution-workspace-stage .task-panel > :where(.ant-card-body) > .new-agent-task[hidden] {
+  display: none;
+}
+
+@container execution-stage (max-width: 879px) {
+  .execution-workspace-stage .agent-page[data-execution-tab="tasks"] {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+  .execution-workspace-stage .agent-page[data-execution-tab="tasks"] > .agent-grid {
+    display: grid;
+    grid-template: auto auto / minmax(0, 1fr);
+    gap: 12px;
+    overflow: visible;
+  }
+  .execution-workspace-stage .agent-page[data-execution-tab="tasks"] :is(.task-panel, .timeline-panel) {
+    min-width: 0;
+    height: auto;
+    max-height: none;
+  }
+  .execution-workspace-stage .agent-page[data-execution-tab="tasks"] .task-list-scroll {
+    max-height: min(18dvh, 170px);
+  }
+  .execution-workspace-stage .agent-page[data-execution-tab="tasks"] .agent-task {
+    min-height: 38px;
+  }
+  .execution-workspace-stage .task-list-tools :is(select,.workbench-select) {
+    max-width: 115px;
+  }
+}
+
+.new-agent-task-row {
+  display: flex;
+  gap: 8px;
+}
+
+.maintenance-task-details {
+  display: grid;
+  gap: 10px;
+}
+
+.maintenance-task-details label {
+  display: grid;
+  gap: 4px;
+  color: var(--sp-text-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.maintenance-task-details textarea {
+  resize: vertical;
+  min-width: 0;
+  max-height: 100px;
+  padding: 7px 9px;
+  border: 1px solid var(--sp-border);
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.maintenance-task-details small {
+  color: var(--sp-text-secondary);
+  font-weight: 400;
+}
+
+.agent-page > .execution-overview {
+  align-content: start;
+}
+.execution-next-step {
+  width: min(100%, 48rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.release-readiness-panel  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title { cursor: pointer; font-weight: 650; }
+.release-readiness-panel  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title span { margin-inline-start: 8px; font-size: 12px; color: var(--sp-text-secondary); }
+.release-readiness-panel[data-expanded] > .release-readiness-list { margin-top: 14px; }
+
+.workflow-disclosure { min-width: 0; }
+.workflow-disclosure  > .workbench-disclosure > .ant-collapse-item > .workbench-disclosure-title {
+  width: fit-content;
+  padding: 9px 2px;
+  color: var(--sp-text-secondary);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.project-overview-body { display: grid; gap: 14px; }
+.project-overview-body .command-center-sidebar { margin-block-start: 12px; }
+
+/* Runtime and evidence form one reading column, including beside project chat. */
+.agent-page[data-execution-tab="runtime"] > .execution-runtime-content {
+  width: min(100%, 64rem);
+  margin: 8px auto 0;
+}
+.agent-page[data-execution-tab="runtime"] .execution-runtime-content > * {
+  flex-shrink: 0;
+}
+.execution-workspace-stage .project-runtime-run-panel .runtime-health-hero {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.execution-workspace-stage .runtime-health-hero h2 { margin: 0 0 4px; }
+.execution-workspace-stage .runtime-config-disclosure,
+.execution-workspace-stage .release-readiness-panel {
+  padding: 0;
+  margin: 0;
+}
+.execution-workspace-stage .runtime-config-disclosure .workbench-disclosure-title > span { display: inline-flex; }
+.execution-workspace-stage .verification-navigator { display: block; }
+.runtime-check-row {
+  border-block-start: 1px solid var(--sp-border-subtle);
+  padding-block: 10px;
+}
+.runtime-check-row:first-child { margin-block-start: 8px; }
+.runtime-check-copy { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }

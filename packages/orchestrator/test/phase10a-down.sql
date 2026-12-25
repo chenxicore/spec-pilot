@@ -1,0 +1,23 @@
+-- Offline only, sqlite3 -bail on a verified backup.
+BEGIN IMMEDIATE;
+CREATE TEMP TABLE guard10(ok INTEGER CHECK(ok=1));
+INSERT INTO guard10 SELECT user_version=9 AND NOT EXISTS(SELECT 1 FROM task_graphs WHERE status IN ('running','waiting_approval')) FROM pragma_user_version;
+INSERT INTO guard10 SELECT NOT EXISTS(SELECT 1 FROM worktrees WHERE deliveryHead IS NOT NULL);
+DROP TABLE guard10;
+ALTER TABLE worktrees DROP COLUMN deliveryHead;
+DROP TRIGGER search_artifact_provider;
+DROP TRIGGER search_title_insert;
+DROP TRIGGER search_title_update;
+DROP TRIGGER search_title_delete;
+DROP TRIGGER search_prompt_insert;
+DROP TRIGGER search_prompt_update;
+DROP TRIGGER search_prompt_delete;
+DROP TRIGGER search_reply_insert;
+DROP TRIGGER search_reply_update;
+DROP TRIGGER search_reply_delete;
+DROP TRIGGER search_artifact_insert;
+DROP TRIGGER search_artifact_update;
+DROP TRIGGER search_artifact_delete;
+DROP TABLE search_index;
+PRAGMA user_version=8;
+COMMIT;

@@ -1,0 +1,41 @@
+{
+  "name": "@specpilot/desktop",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.check.ts",
+    "build": "esbuild src/main.ts src/preload.ts --bundle --platform=node --format=cjs --external:electron --outdir=dist --out-extension:.js=.cjs",
+    "start": "electron .",
+    "smoke": "pnpm run build && node --import tsx test/smoke.ts",
+    "smoke:phase1": "node --import tsx test/smoke.ts --phase1",
+    "smoke:phase2": "node --import tsx test/smoke.ts --phase2",
+    "smoke:phase3": "node --import tsx test/smoke.ts --phase3",
+    "smoke:phase4": "node --import tsx test/smoke.ts --phase4",
+    "smoke:phase5": "node --import tsx test/smoke.ts --phase5",
+    "smoke:phase6": "node --import tsx test/smoke.ts --phase6",
+    "smoke:phase7": "node --import tsx test/smoke.ts --phase7",
+    "smoke:phase8": "node --import tsx test/smoke.ts --phase8",
+    "smoke:phase9a": "node --import tsx test/smoke.ts --phase9a",
+    "smoke:phase9b": "node --import tsx test/smoke.ts --phase9b",
+    "smoke:phase10a": "node --import tsx test/smoke.ts --phase10a",
+    "smoke:phase10b": "node --import tsx test/smoke.ts --phase10b",
+    "smoke:phase12a": "node --import tsx test/smoke.ts --phase12a",
+    "smoke:phase12b": "node --import tsx test/smoke.ts --phase12b",
+    "smoke:phase12c": "node --import tsx test/smoke.ts --phase12c",
+    "smoke:phase12d": "node --import tsx test/smoke.ts --phase12d",
+    "smoke:phase12e": "node --import tsx test/smoke.ts --phase12e",
+    "smoke:phase12f": "node --import tsx test/smoke.ts --phase12f",
+    "smoke:phase13a": "node --import tsx test/smoke.ts --phase13a",
+    "smoke:phase13b": "node --import tsx test/smoke.ts --phase13b",
+    "smoke:phase14": "node --import tsx test/smoke.ts --phase14",
+    "smoke:phase15": "node --import tsx test/smoke.ts --phase15"
+  },
+  "dependencies": {
+    "@specpilot/orchestrator": "workspace:*",
+    "electron": "41.3.0",
+    "esbuild": "0.25.12"
+  },
+  "main": "./dist/main.cjs"
+}

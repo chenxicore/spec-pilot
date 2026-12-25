@@ -1,0 +1,26 @@
+/** Compatibility entry. Provider capabilities live in independently owned modules. */
+export { appendEvolutionBenchmarkRun, collectAppliedEvolutionRules, distillRuleProposals, evolutionBenchmarkRunsPath, evolutionDirectoryPath, evolutionProposalsPath, evolutionProposalVersion, evolutionSamplesPath, formatProposalsForSkillPrompt, formatProposalsForStarterPrompt, isHighCostSample, readEvolutionBenchmarkRuns, readEvolutionProposals, readEvolutionSamples, recordEvolutionSample, saveEvolutionProposals, selectActiveProposals, setEvolutionProposalStatus, type BenchmarkCohort, type EvolutionSample, type EvolutionSampleSource, type RecordedBenchmarkRun, type RuleDistillationProposal } from "./evolutionDistillation.js";
+export { buildHierarchicalNavigationHtml, renderSaaSArchetypePage, resolveSaaSPageArchetypeTemplate, resolveSaaSStarterSeed, type NavPageLike } from "./prototypeArchetypeRenderer.js";
+export { normalizePrototypeManifest, normalizePrototypeSelector, preparePrototypeWorkspace, prototypeCandidateChanged, prototypeQualityRepairPrompt, prototypeRepairEvidenceIssues, readAndRepairPrototype, readCandidateInteractionIds, readGeneratedPrototype, seedTargetedPrototypeCandidate, syncPrototypeSharedStylesheets } from "./prototypeWorkspaceIO.js";
+export { cliArgs, getDefaultProfiles } from './provider-adapters';
+export { runEmbeddedModelAgent } from './provider-agent-loop';
+export { canonicalizeToolArguments, computeToolCallFingerprint, createInitialAgentRunState, formatAgentRunStateSummary, isWorkspacePathAllowed, type AgentLogHandler, type EmbeddedModelAgentOptions } from './provider-agent-state';
+export { isTransientProviderFailure, providerProcessFailure, runCli, sanitizeProviderDiagnostic, shouldPreservePrototypeAfterVisualRepairFailure } from './provider-cli';
+export { IMPLEMENTATION_CLI_TIMEOUT_MS, MODEL_REQUEST_TIMEOUT_MS, PROTOTYPE_QUALITY_REPAIR_TIMEOUT_MS, PROTOTYPE_STUDIO_TIMEOUT_MS, PROTOTYPE_VISUAL_REPAIR_TIMEOUT_MS, PROTOTYPE_VISUAL_REVIEW_TIMEOUT_MS, effectiveProfiles, resolveAgentWorkspace } from './provider-config';
+export { testProviderConnection } from './provider-connection';
+export { executeWithProvider, reviewPrototypeWithProvider, type AgentExecutionProvider, type AgentExecutionResult } from './provider-execution';
+export { parseJson } from './provider-json';
+export { requestModel } from './provider-model-client';
+export { analyzeWithProvider, formatAcceptanceRepairChecklist, formatPlanningValidationIssues, generateWithProvider, preservePlanningCandidateContinuity, seedMissingPlanningPrototypeBrief, type GenerateWithProviderOptions } from './provider-planning';
+export { normalizePlanningResult } from './provider-planning-protocol';
+export { isProcessAlive, runProcess, type ProcessLifecycleHandler, type ProcessOutputHandler, type ProcessOutputStream } from './provider-process';
+export { acceptancePlanPlanningInstruction, deliverablePlanPrompt, implementationPrompt, prototypeReviewPrompt, prototypeStudioPrompt, resolveImplementationEvolutionRules, taskPackageRebuildPrompt } from './provider-prompts';
+export { deliverableItemsSchema, normalizeAnalysisList, normalizeGeneratedAcceptanceEvidenceMatrix, normalizePrototypeBrief, normalizePrototypeBriefVisualDirection, normalizePrototypeExpectedAttribute, normalizePrototypeReviewNote, normalizePrototypeVisualFinding, prototypeArtifactSchema, prototypeBriefSchema, prototypeExpectedSchema, prototypeInteractionStepSchema } from './provider-protocol';
+export { prototypeRepairContext, recoverPrototypeEditTimeout, repairPrototypeWithProvider, revisePrototypeDeliverableWithProvider, shouldRecoverPrototypeContract } from './provider-prototype-generation';
+export { finalizePrototypeWorkspace } from './provider-prototype-workspace';
+export { agentRoleLabel, commandLookupShellArguments, getRuntimeReadiness, resolveProvider } from './provider-readiness';
+export { generateDesignSystemWithProvider, generateProjectTemplateWithProvider } from './provider-resource-generation';
+export { ProviderRuntimeError } from './provider-runtime-error';
+export { applyPrototypeStateEvidence, detectDesignSurfaceDrift, finalizePrototypeVisualReview, normalizePrototypeVisualReview, prototypeVisualRepairPrompt, prototypeVisualReviewDiagnostic, prototypeVisualReviewPrompt, reviewPrototypeArtifactWithProvider, visualFindingFingerprint, visualReviewImproved, visualReviewNeedsAutomaticRepair } from './provider-visual-review';
+export { safePath, safeWorkspacePath } from './provider-workspace-paths';
+export { appendRepairLedgerEntry, diffPrototypeCandidateFiles, formatRepairLedgerForPrompt, prototypeRepairLedgerPath, readRepairLedger, taskRepairLedgerPath, type RepairLedger, type RepairLedgerEntry, type RepairLedgerStage } from "./repairLedger.js";

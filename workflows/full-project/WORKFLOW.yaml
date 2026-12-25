@@ -1,0 +1,15 @@
+{
+  "id": "full-project",
+  "version": 1,
+  "name": "完整项目交付",
+  "description": "从需求理解到真实项目交付的连续 Agent 工作流。",
+  "stages": [
+    { "id": "discovery", "role": "thinking", "skill": "project-discovery" },
+    { "id": "planning", "role": "thinking", "skill": "implementation-planning" },
+    { "id": "prototype", "role": "execution", "skill": "interactive-prototype" },
+    { "id": "implementation", "role": "execution", "skill": "fullstack-implementation" },
+    { "id": "verification", "role": "review", "skill": "runtime-verification" },
+    { "id": "repair", "role": "execution", "skill": "repair-loop" },
+    { "id": "handoff", "role": "thinking", "skill": "project-handoff" }
+  ]
+}

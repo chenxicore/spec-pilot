@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>资产详情与维保履历 · 企业资产与物资管理系统</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-brand-section">
+        <a href="index.html" class="brand-link">
+          <div class="brand-badge">📦</div>
+          <div class="brand-text">
+            <h1>EQUIPFLOW</h1>
+            <span>企业资产与物资管理系统</span>
+          </div>
+        </a>
+        <nav class="nav-links">
+          <a href="index.html" class="nav-tab">设备资产台账</a>
+          <a href="detail.html" class="nav-tab active">维保巡检跟踪</a>
+          <a href="create.html" class="nav-tab">资产登记流</a>
+        </nav>
+      </div>
+
+      <div class="nav-actions">
+        <a href="index.html" class="btn-secondary">返回台账列表</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container" style="max-width: 1000px;">
+    <div class="page-header">
+      <div class="page-title-group">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+          <span class="asset-code" style="font-size: 18px;">EQ-2026-0812</span>
+          <span class="status-pill running">● 正常运行</span>
+        </div>
+        <h2>Dell PowerEdge R750 2U机架式服务器</h2>
+        <p>主数据中心 A座机房 Rack-04 (U12-U14) · 责任归属：系统架构组</p>
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button type="button" class="btn-secondary" onclick="alert('已生成并下载资产盘点条码标签');">🖨️ 打印条码</button>
+        <button type="button" class="btn-primary" onclick="alert('已为该设备创建紧急预防性维保工单');">🛠️ 发起维保</button>
+      </div>
+    </div>
+
+    <!-- Quick Metrics Row -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">健康度评分</div>
+        <div class="kpi-val" style="color: var(--color-success);">99.4%</div>
+        <div class="kpi-hint">双路冗余电源与风扇工作正常</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">在册运行天数</div>
+        <div class="kpi-val">586 天</div>
+        <div class="kpi-hint">初次上架时间 2024-03-15</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">维保服务剩余</div>
+        <div class="kpi-val">508 天</div>
+        <div class="kpi-hint">ProSupport Plus 7x24 在保</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">净值折旧比例</div>
+        <div class="kpi-val">42.5%</div>
+        <div class="kpi-hint">按 5 年平均年限法计提折旧</div>
+      </div>
+    </div>
+
+    <!-- Details Card -->
+    <div class="form-card">
+      <div class="form-section-title">核心硬件与网络参数</div>
+      <div class="drawer-info-grid" style="grid-template-columns: 160px 1fr; gap: 14px;">
+        <span class="drawer-label">处理器规格</span>
+        <span class="drawer-val">Dual Intel Xeon Gold 6330 (56 Cores / 112 Threads @ 2.0GHz)</span>
+
+        <span class="drawer-label">运行内存</span>
+        <span class="drawer-val">128GB DDR4-3200MHz ECC Registered RDIMM (8x 16GB)</span>
+
+        <span class="drawer-label">存储阵列</span>
+        <span class="drawer-val">8x Dell 3.84TB NVMe SSD U.2 Enterprise (Hardware RAID 10)</span>
+
+        <span class="drawer-label">网络接口</span>
+        <span class="drawer-val">Dual-port 25GbE SFP28 Optical + Quad-port 1GbE RJ45</span>
+
+        <span class="drawer-label">远程管理 (IPMI)</span>
+        <span class="drawer-val" style="font-family: monospace;">iDRAC9 Enterprise Dedicated NIC (10.240.18.12)</span>
+      </div>
+    </div>
+
+    <!-- Timeline Card -->
+    <div class="form-card">
+      <div class="form-section-title">全生命周期维保与巡检履历</div>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div style="padding: 12px 16px; background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-light);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <strong style="color: var(--text-main);">例行固件与 BMC 安全补丁热升级成功</strong>
+            <span style="font-size: 11px; color: var(--text-muted);">2026-09-12 10:30</span>
+          </div>
+          <p style="font-size: 12px; color: var(--text-sub);">由系统运维组完成 iDRAC 6.10 补丁推送，业务无中断。</p>
+        </div>
+
+        <div style="padding: 12px 16px; background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-light);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <strong style="color: var(--text-main);">初次上架验收、双路冗余电源打通</strong>
+            <span style="font-size: 11px; color: var(--text-muted);">2024-03-15 14:00</span>
+          </div>
+          <p style="font-size: 12px; color: var(--text-sub);">硬件工程师完成机柜导轨安装、走线理线及万兆链路连通性测试。</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

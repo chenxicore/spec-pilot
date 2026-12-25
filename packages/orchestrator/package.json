@@ -1,0 +1,18 @@
+{
+  "name": "@specpilot/orchestrator",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "build": "node ../desktop/scripts/build-runtime.mjs orchestrator",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test --test-concurrency=2 test/*.check.ts"
+  },
+  "dependencies": {
+    "@specpilot/core-runtime": "workspace:*",
+    "diff": "8.0.4",
+    "express": "^4.19.2",
+    "node-pty": "^1.1.0",
+    "zod": "^3.24.1"
+  }
+}

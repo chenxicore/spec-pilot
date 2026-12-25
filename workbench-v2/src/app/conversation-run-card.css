@@ -1,0 +1,18 @@
+.conversation-run-card { margin: 4px 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; transition: border-color .15s ease, background .15s ease; }
+.conversation-run-card[data-expanded="true"] { border-color: var(--sp-border, #d9dfe6); background: var(--sp-surface-subtle, #f7f8fa); }
+.conversation-run-card .workbench-disclosure-title { display: flex; align-items: center; gap: 6px; padding: 3px 0 !important; color: var(--sp-text-muted, #5c6672); font-size: 13px; font-weight: 500; cursor: pointer; }
+.conversation-run-card[data-expanded="true"] .workbench-disclosure-title { padding: 8px 12px !important; border-bottom: 1px solid var(--sp-border-soft, #eef1f5); }
+.conversation-run-card .workbench-disclosure-body { padding: 0 !important; }
+.conversation-run-summary-label { color: var(--sp-text-secondary, #3e4652); }
+.conversation-run-summary-issue { margin-left: 2px; color: #cf1322; font-size: 12px; font-weight: 500; }
+.conversation-run-details { display: grid; gap: 8px; padding: 10px 12px 12px; color: var(--sp-text-secondary, #49525e); font-size: 13px; }
+.conversation-run-meta-row { display: flex; flex-wrap: wrap; gap: 6px 10px; color: var(--sp-text-tertiary, #7a838f); font-size: 12px; }
+.conversation-run-model, .conversation-run-progress { margin: 0; }
+.conversation-run-timeline { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.conversation-run-activity { display: flex; align-items: baseline; gap: 7px; min-width: 0; line-height: 1.5; }
+.conversation-run-activity > svg { flex: none; margin-top: 2px; color: var(--sp-text-tertiary, #7a838f); transform: translateY(1px); }
+.conversation-run-activity-name { min-width: 0; color: var(--sp-text-secondary, #343b46); font-size: 13px; word-break: break-word; }
+.conversation-run-activity.is-skipped .conversation-run-activity-name { color: var(--sp-text-muted, #6e7781); }
+.conversation-run-activity-meta { flex: none; margin-left: auto; color: var(--sp-text-tertiary, #8c95a2); font-size: 12px; }
+.conversation-run-activity-failed { flex: none; margin-left: auto; color: #cf1322; font-size: 12px; font-weight: 500; }
+.conversation-run-caption { margin: 4px 0 8px; color: var(--sp-text-muted, #5c6672); font-size: 13px; }

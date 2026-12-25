@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>开发文档与技术手册 — 快速上手</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar" data-od-id="topbar">
+    <span class="brand">◰ 开发文档与技术手册</span>
+    <input placeholder="全局搜索文档 · ⌘K" />
+  </header>
+  <div class="layout">
+    <nav class="sidebar" data-od-id="sidebar">
+      <div class="group">
+        <div class="group-label">快速上手</div>
+        <a href="#" class="active">快速开始指南</a>
+        <a href="#">核心架构概念</a>
+        <a href="#">身份凭据与鉴权</a>
+      </div>
+      <div class="group">
+        <div class="group-label">同步内核</div>
+        <a href="#">块级增量差分机制</a>
+        <a href="#">双向冲突裁决策略</a>
+        <a href="#">大文件断点续传</a>
+      </div>
+      <div class="group">
+        <div class="group-label">CLI 工具链</div>
+        <a href="#">多架构一键安装</a>
+        <a href="#">环境变量与配置文件</a>
+        <a href="#">常用运维子命令清单</a>
+      </div>
+    </nav>
+    <article data-od-id="article">
+      <div class="crumbs">开发文档 › 快速上手 › 快速开始指南</div>
+      <h1>快速开始指南</h1>
+      <p class="lede">在五分钟内完成首个本地工作区与远端存储的实时同步。CLI 是最轻量高效的入口；桌面客户端与服务端 Agent 底层均调用相同的内核逻辑。</p>
+      
+      <h2 id="install">1. 安装 CLI 工具链</h2>
+      <p>CLI 工具提供 macOS、Linux 与 Windows 原生静态编译二进制文件，无外部运行时依赖。</p>
+<pre><code># macOS · Homebrew
+brew install filebase-cli
+
+# Linux · Shell 脚本一键安装
+curl -fsSL https://get.filebase.dev | sh</code></pre>
+      <p>执行版本校验确认安装就绪：</p>
+<pre><code>filebase --version
+# filebase-cli 0.6.4 (darwin-arm64)</code></pre>
+
+      <h2 id="auth">2. 绑定安全访问凭据</h2>
+      <p>使用企业工作台账号完成登录。认证令牌安全存储在 <code>~/.config/filebase/credentials</code> 中。</p>
+<pre><code>filebase auth login
+# → 自动拉起浏览器进行单点登录授权
+# ✓ 身份校验通过：developer@enterprise.internal</code></pre>
+      <div class="callout" style="padding: 12px 16px; background: var(--surface); border-left: 3px solid var(--accent); margin: 16px 0; border-radius: 4px;">
+        <div class="label" style="font-weight: 600; margin-bottom: 4px; color: var(--accent);">环境提示</div>
+        在无图形界面的服务器或 CI/CD 容器中，请使用 <code>filebase auth login --device</code> 执行设备码授权。
+      </div>
+
+      <h2 id="sync">3. 开启工作区同步</h2>
+      <p>指定本地工程目录并挂载至远端存储库。内核服务将自动监听文件系统变更并于后台推流。</p>
+<pre><code>cd ~/projects/my-workspace
+filebase sync start --auto-watch</code></pre>
+    </article>
+  </div>
+</body>
+</html>

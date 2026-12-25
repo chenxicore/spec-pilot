@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NEXUS CRAFT · 现代数码与生活美学商城</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Announcement -->
+  <div class="announcement-bar">
+    <span>🎉 全场满 <strong>¥299</strong> 享顺丰包邮 | 新用户结账输入优惠码 <span class="announcement-code">SPECPILOT</span> 立减 ¥50</span>
+  </div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-container">
+      <a href="#" class="brand" id="brandHomeLink">
+        <div class="brand-icon">N</div>
+        <div class="brand-text">
+          <span class="brand-title">NEXUS CRAFT</span>
+          <span class="brand-subtitle">Digital & Ergonomic Lifestyle</span>
+        </div>
+      </a>
+
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="search" class="search-input" id="searchInput" placeholder="搜索桌面装备、人体工学、周边..." />
+      </div>
+
+      <div class="header-actions">
+        <a href="#orders" class="header-link" id="myOrdersLink">我的订单</a>
+        <a href="#help" class="header-link" id="helpLink">客户服务</a>
+        <button type="button" class="cart-trigger-btn" id="cartTriggerBtn" aria-label="打开购物车">
+          <span>🛒 购物车</span>
+          <span class="cart-badge" id="cartCountBadge">2</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="page-container">
+    <!-- Hero Banner -->
+    <section class="hero-banner">
+      <div class="hero-content">
+        <h1>精选数字装备与工效学生活</h1>
+        <p>为追求极致效率与专注的创作者，提供高品质桌面工具、人体工学支持及耐用的日常器物。</p>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat-item">
+          <strong>100%</strong>
+          <span>正品极速发货</span>
+        </div>
+        <div class="hero-stat-item">
+          <strong>30 天</strong>
+          <span>无忧售后换新</span>
+        </div>
+        <div class="hero-stat-item">
+          <strong>顺丰特快</strong>
+          <span>全国隔日达</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls: Filter & Sort -->
+    <div class="catalog-controls">
+      <div class="category-tabs" id="categoryTabs">
+        <button type="button" class="category-tab active" data-category="all">全部商品</button>
+        <button type="button" class="category-tab" data-category="数码桌面">数码桌面</button>
+        <button type="button" class="category-tab" data-category="人体工学">人体工学</button>
+        <button type="button" class="category-tab" data-category="生活器物">生活器物</button>
+      </div>
+
+      <div class="sort-controls">
+        <span class="sort-label">排序方式：</span>
+        <select class="sort-select" id="sortSelect">
+          <option value="featured">精选推荐</option>
+          <option value="price-asc">价格：由低到高</option>
+          <option value="price-desc">价格：由高到低</option>
+          <option value="rating">用户好评最高</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="product-grid" id="productGrid">
+      <!-- Product cards will be dynamically injected by app.js -->
+    </div>
+  </main>
+
+  <!-- Slide-over Cart Drawer -->
+  <div class="drawer-backdrop" id="cartBackdrop"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="购物车侧滑栏">
+    <div class="drawer-header">
+      <div class="drawer-title">
+        <span>🛒 购物车清单</span>
+        <span class="cart-badge" id="drawerCartCount">2</span>
+      </div>
+      <button type="button" class="drawer-close-btn" id="drawerCloseBtn" aria-label="关闭购物车">×</button>
+    </div>
+
+    <!-- Free Shipping Progress -->
+    <div class="shipping-banner">
+      <div class="shipping-message" id="shippingMessage">
+        <span>还差 <strong>¥0</strong> 即可全场包邮</span>
+        <span id="shippingStatusText">已享包邮</span>
+      </div>
+      <div class="shipping-progress-track">
+        <div class="shipping-progress-fill" id="shippingProgressFill" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <!-- Cart Items Scroll Area -->
+    <div class="cart-items-container" id="cartItemsContainer">
+      <!-- Injected by app.js -->
+    </div>
+
+    <!-- Drawer Footer: Coupon & Summary -->
+    <div class="drawer-footer">
+      <!-- Coupon Section -->
+      <div id="couponSection">
+        <div class="coupon-box" id="couponInputBox">
+          <input type="text" class="coupon-input" id="couponCodeInput" placeholder="输入优惠码 (例如 SPECPILOT)" />
+          <button type="button" class="coupon-btn" id="applyCouponBtn">使用</button>
+        </div>
+        <div class="coupon-applied" id="couponAppliedBox" style="display: none;">
+          <span>🎉 已应用优惠码：SPECPILOT（立减 ¥50）</span>
+          <button type="button" class="remove-coupon-btn" id="removeCouponBtn">移除</button>
+        </div>
+      </div>
+
+      <!-- Cost Breakdown -->
+      <div class="cost-summary-list">
+        <div class="cost-row">
+          <span>商品小计</span>
+          <span id="summarySubtotal">¥428.00</span>
+        </div>
+        <div class="cost-row">
+          <span>预估运费</span>
+          <span id="summaryShipping">¥0.00 (已免)</span>
+        </div>
+        <div class="cost-row discount" id="summaryDiscountRow" style="display: none;">
+          <span>优惠券抵扣</span>
+          <span id="summaryDiscount">-¥50.00</span>
+        </div>
+        <div class="cost-row total">
+          <span>应付总额</span>
+          <span id="summaryTotal">¥428.00</span>
+        </div>
+      </div>
+
+      <!-- Checkout Trigger -->
+      <button type="button" class="checkout-btn" id="proceedCheckoutBtn">前往结算</button>
+    </div>
+  </aside>
+
+  <!-- 3-Step Checkout Modal -->
+  <div class="modal-backdrop" id="checkoutBackdrop">
+    <div class="checkout-modal" id="checkoutModal">
+      <div class="checkout-modal-header">
+        <h2>订单快速结算</h2>
+        <button type="button" class="modal-close-btn" id="checkoutModalCloseBtn">×</button>
+      </div>
+
+      <!-- Stepper Indicator -->
+      <div class="stepper-header">
+        <div class="step-node active" id="stepNode1">
+          <div class="step-num">1</div>
+          <span>收货地址</span>
+        </div>
+        <div class="step-node" id="stepNode2">
+          <div class="step-num">2</div>
+          <span>支付方式</span>
+        </div>
+        <div class="step-node" id="stepNode3">
+          <div class="step-num">3</div>
+          <span>完成支付</span>
+        </div>
+      </div>
+
+      <!-- Step 1: Address -->
+      <div class="checkout-step-body" id="stepBody1">
+        <div class="address-selector">
+          <div class="address-card selected" data-address-id="addr1">
+            <span class="address-tag">默认地址 · 公司</span>
+            <div class="address-recipient">张伟 · 138****8866</div>
+            <div class="address-detail">北京市海淀区中关村南大街 1 号 极客前沿科技大厦 A 座 1208 室</div>
+          </div>
+          <div class="address-card" data-address-id="addr2">
+            <span class="address-tag">家庭地址</span>
+            <div class="address-recipient">张伟 · 138****8866</div>
+            <div class="address-detail">北京市朝阳区望京 SOHO 融科橄榄城 3 号楼 2单元 1602 室</div>
+          </div>
+        </div>
+
+        <div class="shipping-method-box">
+          <div>
+            <strong>顺丰特快 (冷链/恒温防护)</strong>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">预计明日 14:00 前送达</p>
+          </div>
+          <span style="color: var(--color-success); font-weight: 700;">包邮</span>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="modal-btn-secondary" id="cancelStep1Btn">返回购物车</button>
+          <button type="button" class="modal-btn-primary" id="goToStep2Btn">下一步：确认支付</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Payment -->
+      <div class="checkout-step-body" id="stepBody2" style="display: none;">
+        <div style="background: var(--bg-muted); padding: 12px 16px; border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 13px; color: var(--text-sub);">实付总金额</span>
+          <strong style="font-size: 20px; color: var(--text-main);" id="checkoutPayAmount">¥428.00</strong>
+        </div>
+
+        <div class="payment-selector">
+          <div class="payment-option selected" data-method="wechat">
+            <div class="payment-logo wechat">微</div>
+            <div class="payment-info">
+              <span class="payment-title">微信支付</span>
+              <span class="payment-desc">亿万用户的极速选择</span>
+            </div>
+          </div>
+
+          <div class="payment-option" data-method="alipay">
+            <div class="payment-logo alipay">支</div>
+            <div class="payment-info">
+              <span class="payment-title">支付宝支付</span>
+              <span class="payment-desc">数亿用户的信任之选</span>
+            </div>
+          </div>
+
+          <div class="payment-option" data-method="bank">
+            <div class="payment-logo bank">银</div>
+            <div class="payment-info">
+              <span class="payment-title">企业对公转账</span>
+              <span class="payment-desc">支持大额对公结算汇款</span>
+            </div>
+          </div>
+
+          <div class="payment-option" data-method="card">
+            <div class="payment-logo card">卡</div>
+            <div class="payment-info">
+              <span class="payment-title">信用卡 / Apple Pay</span>
+              <span class="payment-desc">支持分期免息优惠</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Invoice -->
+        <div class="invoice-section">
+          <span class="invoice-title">发票开具</span>
+          <div class="invoice-options">
+            <div class="invoice-pill selected" data-inv="none">不开具发票</div>
+            <div class="invoice-pill" data-inv="personal">电子发票 (个人)</div>
+            <div class="invoice-pill" data-inv="enterprise">增值税专用发票 (企业)</div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="modal-btn-secondary" id="backToStep1Btn">上一步</button>
+          <button type="button" class="modal-btn-primary" id="confirmPaymentBtn">立即付款</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Success -->
+      <div class="checkout-step-body" id="stepBody3" style="display: none;">
+        <div class="success-screen">
+          <div class="success-icon-wrap">✓</div>
+          <h3 class="success-title">🎉 支付成功！</h3>
+          <p class="success-subtitle">订单已成功接收，正在由北京中央仓安排顺丰特快拣配出库。</p>
+
+          <div class="order-receipt">
+            <div class="receipt-row">
+              <span>订单编号</span>
+              <strong id="receiptOrderNo">SP-20261022-77821</strong>
+            </div>
+            <div class="receipt-row">
+              <span>实付金额</span>
+              <strong id="receiptAmount">¥428.00</strong>
+            </div>
+            <div class="receipt-row">
+              <span>支付方式</span>
+              <strong id="receiptPayment">微信支付</strong>
+            </div>
+            <div class="receipt-row">
+              <span>配送地址</span>
+              <strong id="receiptAddress">北京市海淀区中关村南大街 1 号...</strong>
+            </div>
+            <div class="receipt-row">
+              <span>预计送达</span>
+              <strong>明日 (10月23日) 14:00 前</strong>
+            </div>
+          </div>
+
+          <div class="modal-actions" style="width: 100%; justify-content: center; border-top: none;">
+            <button type="button" class="modal-btn-secondary" id="viewOrderDetailBtn">查看订单状态</button>
+            <button type="button" class="modal-btn-primary" id="finishAndReturnBtn">继续选购商品</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

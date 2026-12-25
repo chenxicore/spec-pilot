@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>组织设置与团队中台 · Acme Enterprise</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Global Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <div class="org-switcher" id="orgSwitcherBtn">
+          <div class="org-icon">A</div>
+          <div class="org-info">
+            <span class="org-name">Acme Corporation</span>
+            <span class="org-plan">ENTERPRISE PRO</span>
+          </div>
+          <span class="org-chevron">▾</span>
+        </div>
+        <div class="header-divider"></div>
+        <nav class="nav-breadcrumbs" aria-label="面包屑导航">
+          <span>工作空间</span>
+          <span>/</span>
+          <strong>组织设置与团队中台</strong>
+        </nav>
+      </div>
+
+      <div class="header-right">
+        <a href="#docs" class="header-btn" id="docsLink">📖 权限与 API 文档</a>
+        <button type="button" class="header-btn" id="notificationsBtn">🔔 提醒</button>
+        <div class="user-avatar" title="王思齐 (Owner)">思齐</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Settings Layout -->
+  <main class="settings-layout">
+    <!-- Sidebar Subnav -->
+    <aside class="settings-sidebar">
+      <div>
+        <div class="sidebar-heading">组织与安全配置</div>
+        <nav class="sidebar-nav" id="settingsSubnav" role="tablist">
+          <button type="button" class="nav-tab-btn active" data-tab="members" role="tab" aria-selected="true">
+            <span class="nav-icon">👥</span>
+            <span>团队成员与权限</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-tab="apikeys" role="tab" aria-selected="false">
+            <span class="nav-icon">🔑</span>
+            <span>API 密钥与 Webhooks</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-tab="billing" role="tab" aria-selected="false">
+            <span class="nav-icon">💳</span>
+            <span>套餐用量与账单</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-tab="general" role="tab" aria-selected="false">
+            <span class="nav-icon">⚙️</span>
+            <span>组织信息与安全</span>
+          </button>
+          <button type="button" class="nav-tab-btn" data-tab="audit" role="tab" aria-selected="false">
+            <span class="nav-icon">📜</span>
+            <span>安全审计日志</span>
+          </button>
+        </nav>
+      </div>
+
+      <div>
+        <div class="sidebar-heading">快捷状态</div>
+        <div style="padding: 12px; background: #fff; border: 1px solid var(--border-main); border-radius: var(--radius-md); font-size: 12px; color: var(--text-sub); display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; justify-content: space-between;">
+            <span>当前席位</span>
+            <strong style="color: var(--text-main);">5 / 10 个</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span>2FA 强制策略</span>
+            <span style="color: var(--color-success); font-weight: 600;">已启用</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span>SSO 单点登录</span>
+            <span style="color: var(--color-brand); font-weight: 600;">Okta 已绑定</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <section class="settings-content">
+      <!-- TAB 1: Members & RBAC Roles -->
+      <div class="tab-pane active" id="pane-members">
+        <div class="content-header">
+          <h1>团队成员与角色权限</h1>
+          <p>管理组织内所有协作人员账号，分配企业 RBAC 权限角色并维护邀请记录。</p>
+        </div>
+
+        <div class="settings-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>成员列表</h2>
+              <p>共 <strong id="memberCountText">5</strong> 位活跃协作者，席位配额已使用 50%</p>
+            </div>
+            <button type="button" class="btn-primary" id="openInviteModalBtn">+ 邀请新成员</button>
+          </div>
+
+          <div class="card-body">
+            <!-- Filter Bar -->
+            <div class="table-filter-bar">
+              <div class="filter-search-box">
+                <span class="filter-search-icon">🔍</span>
+                <input type="search" class="filter-search-input" id="memberSearchInput" placeholder="按姓名或企业邮箱搜索..." />
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <span style="font-size: 13px; color: var(--text-sub);">角色筛选：</span>
+                <select class="role-filter-select" id="memberRoleFilter">
+                  <option value="all">全部角色</option>
+                  <option value="Owner">所有者 (Owner)</option>
+                  <option value="Admin">管理员 (Admin)</option>
+                  <option value="Member">开发者 (Member)</option>
+                  <option value="Billing">财务 (Billing)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Members Table -->
+            <div class="members-table-wrap">
+              <table class="members-table">
+                <thead>
+                  <tr>
+                    <th>协作者信息</th>
+                    <th>权限角色</th>
+                    <th>双因素认证 (2FA)</th>
+                    <th>加入日期</th>
+                    <th style="text-align: right;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="membersTableBody">
+                  <!-- Injected by app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pending Invitations Card -->
+        <div class="settings-card" style="margin-top: 24px;">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>待确认的加入邀请</h2>
+              <p>受邀成员点击确认邮件链接后，即可自动加入本租户空间。</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="pendingInvitationsList">
+              <div class="pending-invite-row">
+                <div class="pending-meta">
+                  <span style="font-size: 18px;">✉️</span>
+                  <div>
+                    <div class="pending-email">dev-intern@acme.com</div>
+                    <div class="pending-time">邀请角色：<strong>Member (开发者)</strong> · 2 天前发出</div>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" class="btn-secondary" id="resendInviteBtn">重新发送邮件</button>
+                  <button type="button" class="action-icon-btn" id="revokeInviteBtn" title="撤回邀请">撤回</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: API Keys & Webhooks -->
+      <div class="tab-pane" id="pane-apikeys" style="display: none;">
+        <div class="content-header">
+          <h1>开发者集成与 API 密钥</h1>
+          <p>用于服务端自动化脚本、CI/CD 流水线及外部系统对 SpecPilot 项目资产的程序化集成。</p>
+        </div>
+
+        <div class="settings-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>组织 API 密钥 (Secret Keys)</h2>
+              <p>密钥具备当前组织对应的访问授权，请勿在客户端代码或公开仓库中明文提交。</p>
+            </div>
+            <button type="button" class="btn-primary" id="openApiKeyModalBtn">+ 创建新密钥</button>
+          </div>
+          <div class="card-body">
+            <div class="api-keys-list" id="apiKeysList">
+              <!-- Injected by app.js -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Webhook Integration Card -->
+        <div class="settings-card" style="margin-top: 24px;">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>Webhook 事件回调订阅</h2>
+              <p>当原型通过验收、Agent 任务执行完成或文档发生变更时，向您的业务后端推送通知。</p>
+            </div>
+            <span class="webhook-status-badge">● 正常就绪 (200 OK)</span>
+          </div>
+          <div class="card-body">
+            <div class="webhook-box">
+              <div class="webhook-url-row">
+                <input type="text" class="webhook-url-input" id="webhookUrlInput" value="https://api.acme.com/v1/specpilot-events" />
+                <button type="button" class="btn-secondary" id="testWebhookBtn">⚡️ 发送测试 Ping</button>
+              </div>
+
+              <div>
+                <span style="font-size: 13px; font-weight: 600; color: var(--text-sub); display: block; margin-bottom: 6px;">已监听事件集合：</span>
+                <div class="event-tags-list">
+                  <span class="event-tag">project.created</span>
+                  <span class="event-tag">prototype.version.approved</span>
+                  <span class="event-tag">agent.task.completed</span>
+                  <span class="event-tag">member.invited</span>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border-light); padding-top: 10px;">
+                <span>签名秘钥：<code>whsec_98f2a481c9e8301...</code></span>
+                <button type="button" class="action-icon-btn" id="copyWebhookSecretBtn" style="color: var(--color-brand); font-weight: 600;">复制完整签名</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Billing & Usage -->
+      <div class="tab-pane" id="pane-billing" style="display: none;">
+        <div class="content-header">
+          <h1>套餐用量与账单发票</h1>
+          <p>查看企业当前的资源配额消耗状态、绑定支付渠道与下载历史开票凭单。</p>
+        </div>
+
+        <!-- Plan Hero Card -->
+        <div class="plan-hero-card">
+          <div class="plan-hero-info">
+            <h2>企业专业版 (Enterprise Pro) <span class="plan-badge-pill">年付订阅中</span></h2>
+            <p>享受无限项目原型生成、专属 Agent 算力通道与 7×24 优先技术支持 · 自动续期日：2026-11-01</p>
+          </div>
+          <div class="plan-hero-price">
+            <strong>$199</strong> <span>/ 月</span>
+            <div style="margin-top: 8px;">
+              <button type="button" class="btn-secondary" id="changePlanBtn" style="font-size: 12px; padding: 5px 12px;">调整套餐配置</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Usage Meters -->
+        <div class="settings-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>月度资源配额用量</h2>
+              <p>配额周期每月 1 日自动重置计算。</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="usage-grid">
+              <div class="usage-card">
+                <div class="usage-header">
+                  <span class="usage-label">👥 团队协作席位</span>
+                  <span class="usage-stat">5 / 10 席位</span>
+                </div>
+                <div class="meter-track">
+                  <div class="meter-fill" style="width: 50%;"></div>
+                </div>
+                <span class="usage-footer-text">已使用 50% · 还剩 5 个未分配席位</span>
+              </div>
+
+              <div class="usage-card">
+                <div class="usage-header">
+                  <span class="usage-label">⚡️ AI Agent 执行 Token</span>
+                  <span class="usage-stat">142,500 / 200,000</span>
+                </div>
+                <div class="meter-track">
+                  <div class="meter-fill warning" style="width: 71.25%;"></div>
+                </div>
+                <span class="usage-footer-text">已消耗 71.2% · 预计可用至本月末</span>
+              </div>
+
+              <div class="usage-card">
+                <div class="usage-header">
+                  <span class="usage-label">📦 原型存储与制品库</span>
+                  <span class="usage-stat">18.4 GB / 50 GB</span>
+                </div>
+                <div class="meter-track">
+                  <div class="meter-fill" style="width: 36.8%;"></div>
+                </div>
+                <span class="usage-footer-text">已存储 42 个历史原型版本与交互包</span>
+              </div>
+
+              <div class="usage-card">
+                <div class="usage-header">
+                  <span class="usage-label">🌐 外部只读预览访问量</span>
+                  <span class="usage-stat">842,000 / 1,000,000</span>
+                </div>
+                <div class="meter-track">
+                  <div class="meter-fill warning" style="width: 84.2%;"></div>
+                </div>
+                <span class="usage-footer-text">已使用 84.2% · 支持随时弹性扩容</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment & Invoices -->
+        <div class="settings-card" style="margin-top: 24px;">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>支付方式与开票记录</h2>
+              <p>绑定的企业信用卡将作为每期自动续订的扣款凭据。</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border: 1px solid var(--border-main); border-radius: var(--radius-md); margin-bottom: 20px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <span style="font-size: 24px;">💳</span>
+                <div>
+                  <strong style="font-size: 14px;">Visa 尾号 4242</strong>
+                  <div style="font-size: 12px; color: var(--text-muted);">有效期至 12/2028 · 默认付款卡</div>
+                </div>
+              </div>
+              <button type="button" class="btn-secondary" id="updatePaymentCardBtn">更换支付卡</button>
+            </div>
+
+            <table class="invoices-table">
+              <thead>
+                <tr>
+                  <th>开票日期</th>
+                  <th>账单周期</th>
+                  <th>结算金额</th>
+                  <th>状态</th>
+                  <th style="text-align: right;">凭证操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>2026-10-01</td>
+                  <td>2026年10月度企业 Pro 套餐</td>
+                  <td><strong>$199.00</strong></td>
+                  <td><span class="two-factor-badge enabled">● 支付成功</span></td>
+                  <td style="text-align: right;"><button type="button" class="header-btn invoice-download-btn">下载 PDF</button></td>
+                </tr>
+                <tr>
+                  <td>2026-09-01</td>
+                  <td>2026年09月度企业 Pro 套餐</td>
+                  <td><strong>$199.00</strong></td>
+                  <td><span class="two-factor-badge enabled">● 支付成功</span></td>
+                  <td style="text-align: right;"><button type="button" class="header-btn invoice-download-btn">下载 PDF</button></td>
+                </tr>
+                <tr>
+                  <td>2026-08-01</td>
+                  <td>2026年08月度企业 Pro 套餐</td>
+                  <td><strong>$199.00</strong></td>
+                  <td><span class="two-factor-badge enabled">● 支付成功</span></td>
+                  <td style="text-align: right;"><button type="button" class="header-btn invoice-download-btn">下载 PDF</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: General & Security -->
+      <div class="tab-pane" id="pane-general" style="display: none;">
+        <div class="content-header">
+          <h1>组织信息与企业安全</h1>
+          <p>维护组织基本识别信息、全员安全策略及单点登录（SSO）集成。</p>
+        </div>
+
+        <div class="settings-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>组织基本资料</h2>
+              <p>用于在项目交付物与原型外部分享页面中展示企业标识。</p>
+            </div>
+            <button type="button" class="btn-primary" id="saveOrgInfoBtn">保存更改</button>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <div class="form-label-group">
+                <span class="form-label">企业名称</span>
+                <span class="form-hint">在控制台与邮件中呈现</span>
+              </div>
+              <input type="text" class="form-input-text" id="orgNameInput" value="Acme Corporation" />
+            </div>
+
+            <div class="form-row">
+              <div class="form-label-group">
+                <span class="form-label">组织专属 Slug</span>
+                <span class="form-hint">影响原型访问短链</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 13px; color: var(--text-muted);">specpilot.app/org/</span>
+                <input type="text" class="form-input-text" id="orgSlugInput" value="acme-corp" style="max-width: 200px;" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-label-group">
+                <span class="form-label">企业联系邮箱</span>
+                <span class="form-hint">用于接收重要账单与安全警报</span>
+              </div>
+              <input type="email" class="form-input-text" id="orgEmailInput" value="security-ops@acme.com" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Policies -->
+        <div class="settings-card" style="margin-top: 24px;">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>企业安全策略</h2>
+              <p>全局约束本组织所有协作者的登录防护级别与认证流程。</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <div class="form-label-group">
+                <span class="form-label">强制全员开启双因素认证 (2FA)</span>
+                <span class="form-hint">开启后未配置 2FA 的成员登录时将被强制要求配置</span>
+              </div>
+              <label class="switch-label">
+                <input type="checkbox" class="switch-input" id="force2faToggle" checked />
+                <span class="switch-slider"></span>
+                <span class="switch-text" id="force2faStatusText">已强制要求全员开启</span>
+              </label>
+            </div>
+
+            <div class="form-row">
+              <div class="form-label-group">
+                <span class="form-label">SAML 2.0 / SSO 单点登录</span>
+                <span class="form-hint">通过 Okta, Azure AD 或 Google Workspace 统一登录</span>
+              </div>
+              <label class="switch-label">
+                <input type="checkbox" class="switch-input" id="ssoToggle" checked />
+                <span class="switch-slider"></span>
+                <span class="switch-text" id="ssoStatusText">已启用企业 SSO 验证</span>
+              </label>
+            </div>
+
+            <div class="form-row">
+              <div class="form-label-group">
+                <span class="form-label">会话无操作自动过期</span>
+                <span class="form-hint">超出时限后强制退出重新鉴权</span>
+              </div>
+              <select class="role-filter-select" id="sessionTimeoutSelect">
+                <option value="12h">12 小时</option>
+                <option value="24h" selected>24 小时 (推荐)</option>
+                <option value="7d">7 天</option>
+                <option value="30d">30 天</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="settings-card danger-zone-card" style="margin-top: 24px;">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 style="color: var(--color-danger);">高风险操作区 (Danger Zone)</h2>
+              <p>以下操作涉及租户所有权转让或数据永久性注销，请谨慎处理。</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="danger-row">
+              <div>
+                <strong>转让组织所有权</strong>
+                <p style="font-size: 12px; color: var(--text-sub); margin-top: 2px;">将此组织的所有者 (Owner) 席位移交给现有的其他管理员。</p>
+              </div>
+              <button type="button" class="btn-secondary" id="transferOwnershipBtn">转让所有权...</button>
+            </div>
+            <div class="danger-row">
+              <div>
+                <strong style="color: var(--color-danger);">注销并删除整个组织</strong>
+                <p style="font-size: 12px; color: var(--text-sub); margin-top: 2px;">清除所有成员权限、删除全部项目原型资产与 API 密钥，该操作不可逆。</p>
+              </div>
+              <button type="button" class="btn-danger" id="deleteOrgBtn">注销组织</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: Audit Logs -->
+      <div class="tab-pane" id="pane-audit" style="display: none;">
+        <div class="content-header">
+          <h1>安全审计与操作日志</h1>
+          <p>记录过去 90 天内组织成员的所有高权限配置变更、密钥调用与导出行为。</p>
+        </div>
+
+        <div class="settings-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>操作事件流水</h2>
+              <p>符合企业合规审计要求，支持导出原始 JSON/CSV 报告。</p>
+            </div>
+            <button type="button" class="btn-secondary" id="exportAuditBtn">📥 导出审计日志</button>
+          </div>
+          <div class="card-body">
+            <div class="audit-list" id="auditList">
+              <!-- Injected by app.js -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Invite Member -->
+  <div class="modal-backdrop" id="inviteModalBackdrop">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3>邀请新成员加入组织</h3>
+        <button type="button" class="modal-close-btn" id="closeInviteModalBtn">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-field">
+          <label for="inviteEmailInput">企业工作邮箱</label>
+          <input type="email" class="modal-input" id="inviteEmailInput" placeholder="name@acme.com" />
+        </div>
+        <div class="modal-field">
+          <label for="inviteRoleSelect">分配权限角色</label>
+          <select class="role-filter-select" id="inviteRoleSelect" style="width: 100%;">
+            <option value="Admin">管理员 (Admin) - 可管理成员、API 密钥与配置</option>
+            <option value="Member" selected>开发者 (Member) - 可创建/编辑项目原型</option>
+            <option value="Billing">财务专员 (Billing) - 仅限查看用量与开票</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="cancelInviteBtn">取消</button>
+        <button type="button" class="btn-primary" id="confirmSendInviteBtn">发送邀请邮件</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Create API Key -->
+  <div class="modal-backdrop" id="apiKeyModalBackdrop">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3>创建新 API 访问密钥</h3>
+        <button type="button" class="modal-close-btn" id="closeApiKeyModalBtn">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-field">
+          <label for="newKeyNameInput">密钥名称与描述</label>
+          <input type="text" class="modal-input" id="newKeyNameInput" placeholder="例如：GitHub Actions 部署同步" />
+        </div>
+        <div class="modal-field">
+          <label for="newKeyEnvSelect">运行环境</label>
+          <select class="role-filter-select" id="newKeyEnvSelect" style="width: 100%;">
+            <option value="live">生产环境 (Live Production)</option>
+            <option value="test">测试沙盒 (Staging / Test)</option>
+          </select>
+        </div>
+        <div class="modal-field">
+          <label>授权访问范围</label>
+          <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; margin-top: 4px;">
+            <label><input type="checkbox" checked /> read:projects (读取项目原型与资产)</label>
+            <label><input type="checkbox" checked /> write:prototypes (提交原型版本变更)</label>
+            <label><input type="checkbox" /> execute:agent (调用 Agent 自动编写流水线)</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="cancelApiKeyBtn">取消</button>
+        <button type="button" class="btn-primary" id="confirmCreateApiKeyBtn">确认生成密钥</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>新建资产登记 · 企业资产与物资管理系统</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-brand-section">
+        <a href="index.html" class="brand-link">
+          <div class="brand-badge">📦</div>
+          <div class="brand-text">
+            <h1>EQUIPFLOW</h1>
+            <span>企业资产与物资管理系统</span>
+          </div>
+        </a>
+        <nav class="nav-links">
+          <a href="index.html" class="nav-tab">设备资产台账</a>
+          <a href="detail.html" class="nav-tab">维保巡检跟踪</a>
+          <a href="create.html" class="nav-tab active">资产登记流</a>
+        </nav>
+      </div>
+
+      <div class="nav-actions">
+        <a href="index.html" class="btn-secondary">返回台账列表</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container" style="max-width: 900px;">
+    <div class="page-header">
+      <div class="page-title-group">
+        <h2>新资产登记与入库申请</h2>
+        <p>录入设备出厂档案、机房规划与运维责任归属，提交后自动分配企业唯一资产编号。</p>
+      </div>
+    </div>
+
+    <form id="createAssetForm" onsubmit="event.preventDefault(); alert('资产登记入库成功！已分配编号 EQ-2026-0901'); window.location.href='index.html';">
+      <!-- Section 1: Basic Info -->
+      <div class="form-card">
+        <div class="form-section-title">1. 设备基础档案</div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>设备名称 <span style="color: var(--color-danger);">*</span></label>
+            <input type="text" class="form-control" required placeholder="例如：Dell PowerEdge R760 存储节点" />
+          </div>
+          <div class="form-group">
+            <label>资产分类 <span style="color: var(--color-danger);">*</span></label>
+            <select class="form-control" required>
+              <option value="">请选择设备品类</option>
+              <option value="服务器与存储">服务器与存储</option>
+              <option value="网络设备">网络设备</option>
+              <option value="办公终端">办公终端</option>
+              <option value="测试仪器">测试仪器</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>出厂序列号 (SN) <span style="color: var(--color-danger);">*</span></label>
+            <input type="text" class="form-control" required placeholder="如：CN-0982-XXXX-881" />
+          </div>
+          <div class="form-group">
+            <label>硬件规格摘要</label>
+            <input type="text" class="form-control" placeholder="CPU / 内存 / 存储容量" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Deployment & Ownership -->
+      <div class="form-card">
+        <div class="form-section-title">2. 机房部署与运维责任</div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>机房位置 / 机柜槽位 <span style="color: var(--color-danger);">*</span></label>
+            <input type="text" class="form-control" required placeholder="例如：A座主数据中心 Rack-06 (U10-U12)" />
+          </div>
+          <div class="form-group">
+            <label>指定责任部门 <span style="color: var(--color-danger);">*</span></label>
+            <select class="form-control" required>
+              <option value="系统运维组">系统运维组</option>
+              <option value="网络安全中心">网络安全中心</option>
+              <option value="基础架构研发">基础架构研发</option>
+              <option value="硬件实验室">硬件实验室</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>第一责任人姓名 <span style="color: var(--color-danger);">*</span></label>
+            <input type="text" class="form-control" required placeholder="例如：李工" />
+          </div>
+          <div class="form-group">
+            <label>紧急联系电话 <span style="color: var(--color-danger);">*</span></label>
+            <input type="tel" class="form-control" required placeholder="138-XXXX-XXXX" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px;">
+        <a href="index.html" class="btn-secondary">放弃并返回</a>
+        <button type="submit" class="btn-primary">确认登记并生成资产码</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

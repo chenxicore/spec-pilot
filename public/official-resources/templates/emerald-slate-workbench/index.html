@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EMERALD SLATE · 云原生服务编排与环境工作台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Deep Slate Sidebar with Emerald Glow -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-mark">ES</div>
+        <div class="brand-title">
+          <strong>EMERALD SLATE</strong>
+          <span>Cloud Platform v3.4</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">编排与拓扑</div>
+        <a href="#mesh" class="nav-link active">
+          <span class="nav-icon">🌐</span>
+          <span>服务网格编排</span>
+        </a>
+        <a href="#routing" class="nav-link">
+          <span class="nav-icon">⚡️</span>
+          <span>流量灰度与金丝雀</span>
+        </a>
+        <a href="#secrets" class="nav-link">
+          <span class="nav-icon">🔐</span>
+          <span>安全凭证与环境组</span>
+        </a>
+
+        <div class="nav-section-title">集群配置</div>
+        <a href="#nodes" class="nav-link">
+          <span class="nav-icon">📦</span>
+          <span>容器镜像与扩缩容</span>
+        </a>
+        <a href="#policies" class="nav-link">
+          <span class="nav-icon">🛡️</span>
+          <span>服务间通信策略</span>
+        </a>
+        <a href="#audit" class="nav-link">
+          <span class="nav-icon">📜</span>
+          <span>配置发布审计流水</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="cluster-pill">
+          <span class="status-dot-green"></span>
+          <span>k8s-prod-us-east-1</span>
+        </div>
+        <span>v1.30.2</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-stage">
+      <header class="topbar">
+        <div class="breadcrumbs">
+          <span>生产集群</span>
+          <span>/</span>
+          <strong>云原生核心微服务拓扑矩阵</strong>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn-ghost-dark" id="btnSyncMesh">🔄 刷新网格状态</button>
+          <button type="button" class="btn-emerald" id="btnDeployConfig">🚀 发布配置到集群</button>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <div class="page-intro">
+          <div>
+            <h2>微服务实例健康度与调度总览</h2>
+            <p>实时监控并调整生产集群微服务规格、自动伸缩上下限及 Envoy 流量拦截策略。</p>
+          </div>
+          <div style="font-size: 12px; color: var(--color-emerald); font-weight: 600;">
+            ● 规则引擎同步延迟：4ms
+          </div>
+        </div>
+
+        <!-- 4 Stat Cards with Emerald Neon Accents -->
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-title">活跃服务实例</div>
+            <div class="stat-number" style="color: var(--color-emerald-light);">28 / 28</div>
+            <div class="stat-badge">
+              <span class="status-dot-green"></span>
+              <span>100% 实例存活健康</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">集群实时总吞吐</div>
+            <div class="stat-number">42,850 <small style="font-size: 13px; font-weight: normal; color: var(--text-muted);">QPS</small></div>
+            <div class="stat-badge" style="color: var(--color-cyan);">
+              <span>↑ 较峰值负载平稳</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">P95 核心接口时延</div>
+            <div class="stat-number" style="color: var(--color-emerald-light);">16.4 <small style="font-size: 13px; font-weight: normal; color: var(--text-muted);">ms</small></div>
+            <div class="stat-badge">
+              <span>● 满足企业级 SLA</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">动态调度副本 Pods</div>
+            <div class="stat-number">64 <small style="font-size: 13px; font-weight: normal; color: var(--text-muted);">Pods</small></div>
+            <div class="stat-badge" style="color: var(--text-muted);">
+              <span>HPA 自动扩缩容已激活</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Service Matrix Table Card -->
+        <div class="matrix-card">
+          <div class="matrix-toolbar">
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <input type="search" class="matrix-search" id="serviceSearchInput" placeholder="检索服务名称、镜像版本..." />
+              <select class="matrix-select" id="serviceEnvSelect">
+                <option value="all">所有命名空间</option>
+                <option value="gateway">ingress-gateway</option>
+                <option value="core">core-services</option>
+                <option value="infra">infra-data</option>
+              </select>
+            </div>
+
+            <div style="font-size: 12px; color: var(--text-muted);">
+              共 <strong style="color: #fff;" id="serviceCount">6</strong> 个核心微服务节点
+            </div>
+          </div>
+
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th>服务组件</th>
+                <th>镜像与版本</th>
+                <th>命名空间</th>
+                <th>副本 Pods</th>
+                <th>平均响应时延</th>
+                <th>运行状态</th>
+                <th style="text-align: right;">配置调度</th>
+              </tr>
+            </thead>
+            <tbody id="serviceTableBody">
+              <!-- Injected by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Service Configuration Drawer -->
+  <div class="drawer-backdrop" id="serviceDrawerBackdrop"></div>
+  <aside class="service-drawer" id="serviceDrawer" aria-label="服务编排抽屉">
+    <div class="drawer-header">
+      <div>
+        <h3 id="drawerServiceName">api-gateway</h3>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;" id="drawerServiceImage">envoyproxy/gateway:v2.14.0</p>
+      </div>
+      <button type="button" style="color: var(--text-muted); font-size: 20px;" id="closeDrawerBtn">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <label style="font-size: 12px; font-weight: 600; color: var(--text-sub);">期望副本数 (Replicas)</label>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <input type="range" min="1" max="32" value="12" id="replicasSlider" style="flex: 1; accent-color: var(--color-emerald);" />
+          <strong style="font-size: 16px; color: var(--color-emerald); font-family: monospace;" id="replicasValue">12</strong>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+        <label style="font-size: 12px; font-weight: 600; color: var(--text-sub);">流量金丝雀灰度权重 (Canary Weight)</label>
+        <select class="matrix-select" id="canarySelect" style="width: 100%;">
+          <option value="0">0% (全部走主版本稳定流)</option>
+          <option value="10">10% 金丝雀试跑</option>
+          <option value="25">25% 灰度测试</option>
+          <option value="50">50% A/B 分流</option>
+          <option value="100">100% 全量切流上线</option>
+        </select>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+        <label style="font-size: 12px; font-weight: 600; color: var(--text-sub);">健康探测器检查间隔 (Probe Interval)</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" class="matrix-search" value="/healthz" style="flex: 1;" />
+          <input type="text" class="matrix-search" value="5s" style="width: 80px;" />
+        </div>
+      </div>
+
+      <div style="background: var(--bg-page); border: 1px solid var(--border-main); border-radius: var(--radius-sm); padding: 14px; margin-top: 10px;">
+        <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">资源限额 (Resource Quota)</span>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-sub); margin-top: 8px;">
+          <span>CPU Limit</span>
+          <strong style="color: #fff;">2000m (2 Cores)</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-sub); margin-top: 4px;">
+          <span>Memory Limit</span>
+          <strong style="color: #fff;">4096 MiB</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn-ghost-dark" id="btnCancelDrawer">取消</button>
+      <button type="button" class="btn-emerald" id="btnSaveDrawer">应用更新</button>
+    </div>
+  </aside>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+.project-workspace-nav > .workspace-export-trigger {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  margin-inline-start: auto;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--sp-radius-md);
+  color: var(--sp-text-secondary);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.project-workspace-nav > .workspace-export-trigger:hover {
+  border-color: var(--sp-border-subtle);
+  color: var(--sp-text-primary);
+  background: var(--sp-surface-subtle);
+}
+
+.project-handoff-dialog {
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-radius-lg);
+  background: var(--sp-surface);
+  color: var(--sp-text-primary);
+  box-shadow: var(--sp-shadow-lg);
+  overflow: auto;
+}
+
+.project-handoff-dialog::backdrop {
+  background: rgb(49 42 37 / 32%);
+}
+
+.project-handoff-content {
+  padding: 16px;
+}
+
+.project-handoff-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline-start: 4px;
+}
+
+.project-handoff-heading h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.project-handoff-close {
+  display: grid;
+  flex: 0 0 36px;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sp-radius-md);
+  background: transparent;
+  color: var(--sp-text-secondary);
+}
+
+.project-handoff-close:hover {
+  background: var(--sp-surface-subtle);
+  color: var(--sp-text-primary);
+}
+
+.project-handoff-formats {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-handoff-formats a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--sp-radius-md);
+  color: var(--sp-text-primary);
+  font-size: 14px;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.project-handoff-formats a:hover {
+  border-color: var(--sp-border-subtle);
+  background: var(--sp-surface-subtle);
+}
+
+.workspace-export-trigger:focus-visible,
+.project-handoff-dialog :is(a, button):focus-visible {
+  outline: 2px solid var(--sp-primary-active);
+  outline-offset: 1px;
+}
+
+.project-handoff-format {
+  padding: 2px 6px;
+  border-radius: var(--sp-radius-sm);
+  background: var(--sp-surface-subtle);
+  color: var(--sp-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.project-handoff-description {
+  grid-column: 1 / -1;
+  color: var(--sp-text-secondary);
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .project-workspace-nav > .workspace-export-trigger {
+    min-height: 36px;
+    margin-inline-start: 0;
+    padding-inline: 6px;
+  }
+}

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>责任分派台 · 企业级综合运营管理工作台</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="shell.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <a class="side-brand" href="index.html">
+        <span class="mark">SP</span>
+        <div>
+          <span>企业级综合运营管理工作台</span>
+          <small class="brand-sub">Enterprise Ops</small>
+        </div>
+      </a>
+      <div class="side-search">
+        <span>全局检索问题与模块...</span>
+        <kbd>⌘K</kbd>
+      </div>
+      <div class="side-section">业务功能矩阵</div>
+      <nav class="nav">
+        <a href="auth.html" class="nav-item" data-page="auth">
+          <span class="nav-dot"></span>
+          <span>安全认证门户</span>
+        </a>
+        <a href="index.html" class="nav-item" data-page="index">
+          <span class="nav-dot"></span>
+          <span>运营监控主工作台</span>
+        </a>
+        <a href="dashboard.html" class="nav-item" data-page="dashboard">
+          <span class="nav-dot"></span>
+          <span>个人驾驶舱</span>
+        </a>
+        <a href="responsibility.html" class="nav-item active" data-page="responsibility">
+          <span class="nav-dot"></span>
+          <span>责任分派台</span>
+        </a>
+        <a href="poc-risk.html" class="nav-item" data-page="poc-risk">
+          <span class="nav-dot"></span>
+          <span>POC 风险看板</span>
+        </a>
+        <a href="analytics.html" class="nav-item" data-page="analytics">
+          <span class="nav-dot"></span>
+          <span>BI 分析大盘</span>
+        </a>
+        <a href="system-admin.html" class="nav-item" data-page="system-admin">
+          <span class="nav-dot"></span>
+          <span>系统配置后台</span>
+        </a>
+      </nav>
+      <div class="side-user">
+        <span class="user-avatar">李</span>
+        <div class="user-meta">
+          <strong>李明 · 研发一组</strong>
+          <span>主任工程师 · 在线</span>
+        </div>
+        <span class="status-online" title="在线"></span>
+        <a href="login.html" class="side-logout" data-action="logout" title="退出登录">退出登录</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button type="button" class="side-toggle-btn" id="sidebarToggleBtn" title="折叠/展开侧边栏" aria-label="切换侧边栏">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div class="crumbs">
+          <span>企业级综合运营管理工作台</span>
+          <span>责任分派台</span>
+        </div>
+        <div class="product-pills" role="tablist" aria-label="分派队列切换">
+          <button type="button" class="seg-pill active">待确认认领 (4)</button>
+          <button type="button" class="seg-pill">跨模块争议仲裁 (2)</button>
+          <button type="button" class="seg-pill">自动分派规则库 (18)</button>
+        </div>
+        <div class="pill-live">
+          <span class="dot"></span>
+          <span>自动归因准确率 92.4%</span>
+        </div>
+      </header>
+
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h1>问题责任界定、自动归因与跨组转派中心</h1>
+            <p>基于堆栈特征、模块目录与历史版本变更自动推荐主责团队，支持一键认领、联合排查与争议仲裁</p>
+          </div>
+          <div class="page-actions">
+            <button type="button" class="btn btn-secondary" data-action="sync">重跑智能归因</button>
+            <button type="button" class="btn btn-primary" data-action="save">批量确认分派</button>
+          </div>
+        </div>
+
+        <div class="ai-banner">
+          <div class="magic">
+            <span class="magic-dot">AI</span>
+            <span><strong>智能分派引擎建议：</strong>今日新入库 6 单现场问题中，5 单已高置信度匹配至对应组件负责人；1 单涉及内核驱动与扫描调度交叉，建议启动双组联合会诊。</span>
+          </div>
+          <span class="pill info">规则库版本 v2026.10</span>
+        </div>
+
+        <div class="split-layout">
+          <div class="state-container" data-prototype-surface="collection">
+            <div class="card state-loading" data-prototype-state="loading" hidden role="status">正在计算责任归属匹配置信度...</div>
+            <div class="card state-error" data-prototype-state="error" hidden role="alert">分派队列加载失败</div>
+            <div class="card state-empty" data-prototype-state="empty" hidden>当前无待认领或争议工单</div>
+            <div class="state-populated" data-prototype-state="populated">
+              <div class="table-wrap" style="margin-bottom:0;">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>问题单 / 现场模块</th>
+                      <th>特征摘要与命中规则</th>
+                      <th>推荐主责方</th>
+                      <th>归因置信度</th>
+                      <th>认领状态</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr data-id="TASK-4688">
+                      <td>
+                        <span class="mono-id">TASK-4688</span>
+                        <div class="bug-sub">核心平台 · 任务调度</div>
+                      </td>
+                      <td>
+                        <div class="bug-title">高并发导入时任务进度偶发停留在 99%</div>
+                        <div class="bug-sub">命中规则：Redis 分片锁前缀 <code>scan:batch:lock</code></div>
+                      </td>
+                      <td><span class="owner-cell"><span class="av-sm">李</span>李明 · 研发一组</span></td>
+                      <td>
+                        <div class="kr-bar" style="width:90px;margin-bottom:4px;"><span class="kr-fill" style="width:94%"></span></div>
+                        <span class="bug-sub">94% 匹配</span>
+                      </td>
+                      <td><span class="status done">已确认认领</span></td>
+                      <td><button type="button" class="btn btn-sm" data-action="save">查看依据</button></td>
+                    </tr>
+                    <tr data-id="TASK-4550">
+                      <td>
+                        <span class="mono-id">TASK-4550</span>
+                        <div class="bug-sub">主机加固 · 内核驱动</div>
+                      </td>
+                      <td>
+                        <div class="bug-title">麒麟 V10 SP3 白名单强控模式探针心跳抖动</div>
+                        <div class="bug-sub">争议点：内核 Hook 阻塞 vs 探针上报线程池满</div>
+                      </td>
+                      <td><span class="owner-cell"><span class="av-sm rose">赵</span>赵磊 · 内核组</span></td>
+                      <td>
+                        <div class="kr-bar" style="width:90px;margin-bottom:4px;"><span class="kr-fill warn" style="width:68%"></span></div>
+                        <span class="bug-sub">68% 需会诊</span>
+                      </td>
+                      <td><span class="status overdue">跨组联合排查</span></td>
+                      <td><button type="button" class="btn btn-sm btn-primary" data-action="save">确认主责</button></td>
+                    </tr>
+                    <tr data-id="TASK-4610">
+                      <td>
+                        <span class="mono-id">TASK-4610</span>
+                        <div class="bug-sub">核心平台 · 节点配置</div>
+                      </td>
+                      <td>
+                        <div class="bug-title">升级后自定义端口配置未自动迁移到新节点</div>
+                        <div class="bug-sub">命中规则：升级脚本目录 <code>migrations/v8_0_7</code></div>
+                      </td>
+                      <td><span class="owner-cell"><span class="av-sm teal">陈</span>陈昊 · 架构组</span></td>
+                      <td>
+                        <div class="kr-bar" style="width:90px;margin-bottom:4px;"><span class="kr-fill" style="width:91%"></span></div>
+                        <span class="bug-sub">91% 匹配</span>
+                      </td>
+                      <td><span class="status done">已确认认领</span></td>
+                      <td><button type="button" class="btn btn-sm" data-action="save">查看依据</button></td>
+                    </tr>
+                    <tr data-id="TASK-4592">
+                      <td>
+                        <span class="mono-id">TASK-4592</span>
+                        <div class="bug-sub">数据中台 · 报表引擎</div>
+                      </td>
+                      <td>
+                        <div class="bug-title">多租户离线数据报表导出 PDF 偶发中文字体回退</div>
+                        <div class="bug-sub">命中规则：导出服务 <code>pdf-renderer-worker</code></div>
+                      </td>
+                      <td><span class="owner-cell"><span class="av-sm amber">王</span>王雪 · 前端组</span></td>
+                      <td>
+                        <div class="kr-bar" style="width:90px;margin-bottom:4px;"><span class="kr-fill" style="width:88%"></span></div>
+                        <span class="bug-sub">88% 匹配</span>
+                      </td>
+                      <td><span class="status progress">待组长复核</span></td>
+                      <td><button type="button" class="btn btn-sm btn-primary" data-action="save">一键认领</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <aside class="card" style="margin-bottom:0;">
+            <div class="card-head">
+              <h3>模块责任矩阵与升级链路</h3>
+              <span class="mono-id">SLA 路由</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;font-size:12.5px;margin-bottom:18px;">
+              <div style="padding:10px 12px;background:var(--surface-tint);border:1px solid var(--line);border-radius:8px;">
+                <div style="display:flex;justify-content:space-between;font-weight:600;"><span>核心计算引擎与调度</span><span class="tag info">研发一组</span></div>
+                <div style="color:var(--ink-muted);margin-top:4px;">主责：李明 · 备援：孙浩 · 30min 未认领自动升级</div>
+              </div>
+              <div style="padding:10px 12px;background:var(--surface-tint);border:1px solid var(--line);border-radius:8px;">
+                <div style="display:flex;justify-content:space-between;font-weight:600;"><span>安装升级与集群节点</span><span class="tag info">架构组</span></div>
+                <div style="color:var(--ink-muted);margin-top:4px;">主责：陈昊 · 备援：刘洋 · 关联配置迁移审计</div>
+              </div>
+              <div style="padding:10px 12px;background:var(--surface-tint);border:1px solid var(--line);border-radius:8px;">
+                <div style="display:flex;justify-content:space-between;font-weight:600;"><span>主机加固内核与驱动</span><span class="tag info">内核组</span></div>
+                <div style="color:var(--ink-muted);margin-top:4px;">主责：赵磊 · 备援：郭强 · 信创环境专项护航</div>
+              </div>
+            </div>
+
+            <div class="card-head">
+              <h3>最近转派与仲裁记录</h3>
+            </div>
+            <div class="act-list">
+              <div class="act">
+                <span class="av-sm rose">赵</span>
+                <div>
+                  <strong>TASK-4550</strong> 启动内核组 + 探针组双主责会诊
+                  <div class="bug-sub">20 分钟前 · 质量仲裁通过</div>
+                </div>
+              </div>
+              <div class="act">
+                <span class="av-sm teal">陈</span>
+                <div>
+                  <strong>TASK-4610</strong> 由研发一组转派至架构组陈昊
+                  <div class="bug-sub">1 小时前 · 原因：属于跨版本迁移脚本范畴</div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

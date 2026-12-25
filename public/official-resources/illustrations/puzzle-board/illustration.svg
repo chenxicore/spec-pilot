@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" fill="none">
+  <defs><filter id="shadow"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#403769" flood-opacity=".14"/></filter></defs>
+  <rect width="800" height="600" rx="40" fill="#F8F4FF"/>
+  <circle cx="400" cy="300" r="208" fill="#ECE5FF"/>
+  <g filter="url(#shadow)">
+    <path d="M244 170h126v52c0 15 19 20 28 8 11-16 36-16 47 0 9 12 28 7 28-8v-52h83c22 0 40 18 40 40v85h-53c-15 0-20 19-8 28 16 11 16 36 0 47-12 9-7 28 8 28h53v82c0 22-18 40-40 40H244c-22 0-40-18-40-40V210c0-22 18-40 40-40Z" fill="white"/>
+    <path d="M204 295h53c15 0 20-19 8-28-16-11-16-36 0-47 12-9 7-28-8-28h-13c-22 0-40 18-40 40v63Z" fill="#FF926F"/>
+    <path d="M370 170v52c0 15 19 20 28 8 11-16 36-16 47 0 9 12 28 7 28-8v-52H370Z" fill="#7B6DE0"/>
+    <path d="M596 295h-53c-15 0-20 19-8 28 16 11 16 36 0 47-12 9-7 28 8 28h53V295Z" fill="#58BE8B"/>
+    <path d="M370 520v-52c0-15-19-20-28-8-11 16-36 16-47 0-9-12-28-7-28 8v52h103Z" fill="#F5BF4E"/>
+  </g>
+  <path d="M322 344h156" stroke="#DAD2EE" stroke-width="12" stroke-linecap="round"/>
+  <path d="M350 382h100" stroke="#E8E2F4" stroke-width="10" stroke-linecap="round"/>
+</svg>

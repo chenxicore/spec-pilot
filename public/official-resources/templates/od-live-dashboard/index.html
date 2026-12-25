@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Linear 极简实时团队敏捷看板</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <!-- Sidebar rows are interactive — every clickable .ws / .side-search /
+       .nav-item carries role="button" + tabindex="0" so keyboard users
+       can reach them. Activation handlers are wired in the script below. -->
+  <aside class="side">
+    <div class="ws" role="button" tabindex="0">
+      <div class="ws-icon">A</div>
+      <div class="ws-name">Linear 敏捷空间</div>
+      <div class="ws-caret">⌄</div>
+    </div>
+
+    <div class="side-search" role="button" tabindex="0">
+      <span>🔎</span><span>全局搜索</span><kbd>⌘K</kbd>
+    </div>
+    <div class="side-search" role="button" tabindex="0">
+      <span>⌚</span><span>最新动态</span>
+    </div>
+    <div class="side-search" role="button" tabindex="0">
+      <span>⚙️</span><span>成员与空间设置</span>
+    </div>
+
+    <div class="side-section">团队工作区</div>
+    <div class="nav">
+      <div class="nav-item active" role="button" tabindex="0" aria-current="page">
+        <span class="nav-icon">📊</span><span>团队敏捷大盘</span>
+      </div>
+      <div class="nav-item" role="button" tabindex="0">
+        <span class="nav-icon">✅</span><span>迭代任务</span>
+        <span class="nav-caret">›</span>
+      </div>
+      <div class="nav-item" role="button" tabindex="0">
+        <span class="nav-icon">📓</span><span>知识手册</span>
+        <span class="nav-caret">›</span>
+      </div>
+      <div class="nav-item" role="button" tabindex="0">
+        <span class="nav-icon">🚀</span><span>路线规划</span>
+      </div>
+      <div class="nav-item" role="button" tabindex="0">
+        <span class="nav-icon">🧠</span><span>灵感草稿</span>
+      </div>
+    </div>
+
+    <div class="side-section">个人空间</div>
+    <div class="nav">
+      <div class="nav-item" role="button" tabindex="0"><span class="nav-icon">🗒️</span><span>工作手记</span></div>
+      <div class="nav-item" role="button" tabindex="0"><span class="nav-icon">📥</span><span>待办收件箱</span></div>
+    </div>
+
+    <div class="side-section">外部集成</div>
+    <div class="nav">
+      <div class="nav-item" role="button" tabindex="0"><span class="nav-icon">🔌</span><span>知识库 · linear.so</span></div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <div class="topbar">
+      <div class="crumbs">
+        <span>Linear 团队空间</span>
+        <span>工作区</span>
+        <span>团队敏捷大盘</span>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="pill-live sample" id="livePill" title="No connector bound — values below are seeded sample data">
+        <span class="dot"></span>
+        <span id="liveText">演练数据</span>
+      </div>
+    </div>
+
+    <div class="page">
+      <div class="page-cover"></div>
+      <div class="page-emoji">📊</div>
+      <h1 class="page-title">团队敏捷大盘</h1>
+      <div class="page-meta">
+        <div class="updated">
+          <span class="who">SC</span>
+          <span>最后编辑：<strong>陈雅（架构师）</strong></span>
+        </div>
+        <span>·</span>
+        <span id="updatedAt">刚刚完成数据刷新</span>
+        <span style="flex:1"></span>
+        <button class="btn ghost" id="autoBtn" title="Auto refresh every 30s">
+          <span>⏱</span><span id="autoLbl">自动轮询 · 开启</span>
+        </button>
+        <button class="btn primary" id="refreshBtn" title="Pull latest from Notion (sample mode — refreshes seeded data)">
+          <span class="ico" id="refreshIco">↻</span>
+          <span>从知识库同步</span>
+        </button>
+      </div>
+
+      <div class="callout">
+        <div class="emj">💡</div>
+        <div>
+          <div><strong>本页面为高保真实时数据看板，运行于离线演练数据流。</strong>
+          页面卡片结构完全对齐团队协作知识库接口规范，包含核心研发交付指标、燃尽趋势、活跃成员与动态审计流。</div>
+          <small>支持一键手动同步或 30 秒自动轮询演练，数据平滑补间过渡，演示离线环境下完整的动态响应特征。</small>
+        </div>
+      </div>
+
+      <!-- KPI -->
+      <div class="kpis">
+        <div class="kpi">
+          <div class="label">任务总数</div>
+          <div class="value" id="kTotal">142</div>
+          <div class="delta up"><span class="arr">↑</span> 较上周 +6</div>
+        </div>
+        <div class="kpi">
+          <div class="label">本周已交付</div>
+          <div class="value" id="kDone">23</div>
+          <div class="delta up"><span class="arr">↑</span> 较上周 +4</div>
+        </div>
+        <div class="kpi">
+          <div class="label">活跃成员</div>
+          <div class="value" id="kPeople">11<span style="color:var(--ink-3); font-size:18px; font-weight:500"> / 14</span></div>
+          <div class="delta">·  稳定在线</div>
+        </div>
+        <div class="kpi">
+          <div class="label">待评审文档</div>
+          <div class="value" id="kReview">7</div>
+          <div class="delta down"><span class="arr">↓</span> 较上周 -2</div>
+        </div>
+      </div>
+
+      <!-- Two col -->
+      <div class="two-col">
+
+        <div class="card">
+          <div class="card-title">
+            <strong>近7日新建任务趋势</strong>
+            <span id="sparkSum">共 98 项</span>
+          </div>
+          <svg class="spark" viewBox="0 0 600 140" preserveAspectRatio="none" id="sparkSvg">
+            <!-- grid -->
+            <g class="spark-grid">
+              <line x1="0" y1="35"  x2="600" y2="35"/>
+              <line x1="0" y1="70"  x2="600" y2="70"/>
+              <line x1="0" y1="105" x2="600" y2="105"/>
+            </g>
+            <path class="spark-fill" id="sparkFill" d=""></path>
+            <path class="spark-line" id="sparkLine" d=""></path>
+            <g id="sparkDots"></g>
+            <g id="sparkLabels" class="spark-axis"></g>
+          </svg>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <strong>最新协作动态</strong>
+            <span>来源 <span style="color:var(--accent-ink)">协作平台</span></span>
+          </div>
+          <div class="feed" id="feed"></div>
+        </div>
+
+      </div>
+
+      <!-- Database -->
+      <h2 class="h">📋 活跃 Sprint 任务看板</h2>
+      <div class="h-sub">关联迭代数据库 · 过滤已完成任务 · 按更新时间倒序排布</div>
+      <div class="db" id="db">
+        <div class="db-head">
+          <div></div>
+          <div>任务名称</div>
+          <div>状态</div>
+          <div>指派责任人</div>
+          <div class="db-cell due">截止日期</div>
+          <div class="db-cell priority">优先级</div>
+        </div>
+        <!-- rows injected -->
+      </div>
+
+      <div class="footer">
+        <span>数据源：研发协作开放 API · 空间 <strong>linear.so</strong></span>
+        <span>·</span>
+        <span>适配连接器 <span class="key">connector.notion</span></span>
+        <span>·</span>
+        <span id="footerTime"></span>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast">已同步最新数据 · 3 项任务状态更新</div>
+
+<script>
+(function(){
+  // ---------- Fake data state ----------
+  const PEOPLE = [
+    { id: "陈雅", name: "陈雅",   color: "#f1c40f" },
+    { id: "朴明", name: "朴明",    color: "#3498db" },
+    { id: "赵莉", name: "赵莉",    color: "#e67e22" },
+    { id: "杜威", name: "杜威",  color: "#9b59b6" },
+    { id: "安娜", name: "安娜",color: "#1abc9c" },
+    { id: "周锐", name: "周锐",    color: "#e74c3c" }
+  ];
+
+  const ROW_POOL = [
+    { icon: "🚀", title: "Q3 路线图规划评审",          status: "progress", who: "SC", due: "5月12日", prio: "高优" },
+    { icon: "📐", title: "设计系统 Tokens v2 制定",        status: "review",   who: "LZ", due: "5月14日", prio: "中优"  },
+    { icon: "🐛", title: "修复 iOS 移动端折叠导航", status: "blocked",  who: "MK", due: "5月09日", prio: "高优" },
+    { icon: "📊", title: "定价策略实验收益复盘",   status: "todo",     who: "DT", due: "5月18日", prio: "低优"  },
+    { icon: "✍️", title: "发布产品周刊专栏文章", status: "progress", who: "AN", due: "5月11日", prio: "高优" },
+    { icon: "🔐", title: "更新团队集成鉴权令牌", status: "todo", who: "RJ", due: "5月20日", prio: "中优"  },
+    { icon: "🧪", title: "回归新手引导链路体验", status: "review",  who: "MK", due: "5月16日", prio: "中优"  },
+    { icon: "🎨", title: "重新设计营销分享封面图",   status: "progress", who: "LZ", due: "5月13日", prio: "低优"  }
+  ];
+
+  const ACTIVITY_TEMPLATES = [
+    (p, t) => ({ who: p, action: "将", target: t, suffix: "移至【已完成】", icon: "✅" }),
+    (p, t) => ({ who: p, action: "新建了", target: t, suffix: "", icon: "➕" }),
+    (p, t) => ({ who: p, action: "评注了", target: t, suffix: "", icon: "💬" }),
+    (p, t) => ({ who: p, action: "更新了", target: t, suffix: "属性", icon: "✏️" }),
+    (p, t) => ({ who: p, action: "分享了", target: t, suffix: "给市场组", icon: "🔗" }),
+    (p, t) => ({ who: p, action: "添加了", target: t, suffix: "到当前 Sprint", icon: "📌" })
+  ];
+
+  const SEED_FEED = [
+    { who: "陈雅", action: "将", target: "Q3 路线图规划评审", suffix: "置为进行中", icon: "🚀", mins: 3 },
+    { who: "朴明", action: "评注了", target: "修复 iOS 移动端折叠导航", suffix: "", icon: "💬", mins: 11 },
+    { who: "赵莉", action: "新建了", target: "设计系统 Tokens v2 制定", suffix: "到知识库", icon: "📐", mins: 26 },
+    { who: "安娜", action: "分享了", target: "发布产品周刊专栏文章", suffix: "给市场组", icon: "🔗", mins: 41 },
+    { who: "杜威", action: "更新了", target: "定价策略实验收益复盘", suffix: "属性字段", icon: "✏️", mins: 58 }
+  ];
+
+  let kpi = { total: 142, done: 23, people: 11, peopleAll: 14, review: 7 };
+  let series = [8, 12, 15, 9, 18, 22, 14];
+  let dayLabels = ["周三","周四","周五","周六","周日","周一","周二"];
+  let lastRefresh = new Date();
+  let autoOn = true;
+  let autoTimer = null;
+
+  // ---------- DOM refs ----------
+  const $ = (id) => document.getElementById(id);
+  const refreshBtn = $("refreshBtn");
+  const refreshIco = $("refreshIco");
+  const autoBtn = $("autoBtn");
+  const autoLbl = $("autoLbl");
+  const updatedAt = $("updatedAt");
+  const liveText = $("liveText");
+  const livePill = $("livePill");
+  const toast = $("toast");
+  const footerTime = $("footerTime");
+
+  // ---------- Helpers ----------
+  // Every dynamic value rendered into innerHTML below goes through e():
+  // task titles / activity strings / person names can come from a
+  // connector payload, and unescaped innerHTML is a working XSS sink.
+  function e(v) {
+    return String(v == null ? "" : v)
+      .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  }
+  function avatar(personId) {
+    const p = PEOPLE.find(x => x.id === personId);
+    if (!p) return "";
+    return `<span class="av" style="background:${e(p.color)}">${e(p.id)}</span>`;
+  }
+  function personChip(personId) {
+    const p = PEOPLE.find(x => x.id === personId);
+    if (!p) return "";
+    return `<span class="person">${avatar(personId)}<span>${e(p.name)}</span></span>`;
+  }
+  function timeAgo(date) {
+    const s = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+    if (s < 5)   return "刚刚";
+    if (s < 60)  return s + "秒前";
+    const m = Math.floor(s / 60);
+    if (m < 60)  return m + "分钟前";
+    const h = Math.floor(m / 60);
+    if (h < 24)  return h + "小时前";
+    return Math.floor(h/24) + "天前";
+  }
+  function fmtDateTime(d) {
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+           " · " + d.toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+  function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  // Reduced-motion gate. The CSS @media block above already neutralizes
+  // CSS animations/transitions, but tweenText() schedules JS rAF updates
+  // and flash() toggles a transient highlight class — both keep moving
+  // for opted-out users unless we short-circuit them here.
+  function reduceMotion() {
+    return typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  function tween(el, from, to, ms = 600) {
+    if (!el) return;
+    if (from === to || reduceMotion()) {
+      el.firstChild ? (el.childNodes[0].nodeValue = to) : (el.textContent = to);
+      return;
+    }
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - start) / ms);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const v = Math.round(from + (to - from) * eased);
+      el.firstChild ? (el.childNodes[0].nodeValue = v) : (el.textContent = v);
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ---------- Render: KPI ----------
+  function renderKpi(prev) {
+    const flash = (el) => {
+      if (!el || reduceMotion()) return;
+      el.classList.add("flash");
+      setTimeout(() => el.classList.remove("flash"), 700);
+    };
+    if (prev) {
+      tweenText($("kTotal"),  prev.total,  kpi.total);   if (prev.total  !== kpi.total)  flash($("kTotal"));
+      tweenText($("kDone"),   prev.done,   kpi.done);    if (prev.done   !== kpi.done)   flash($("kDone"));
+      tweenText($("kReview"), prev.review, kpi.review);  if (prev.review !== kpi.review) flash($("kReview"));
+      // people render keeps html — numeric values are safe but pass them
+      // through e() anyway so connector-driven payloads can flow through
+      // this same path without revisiting the markup.
+      $("kPeople").innerHTML = e(kpi.people) + `<span style="color:var(--ink-3); font-size:18px; font-weight:500"> / ${e(kpi.peopleAll)}</span>`;
+      if (prev.people !== kpi.people) flash($("kPeople"));
+    } else {
+      $("kTotal").textContent  = kpi.total;
+      $("kDone").textContent   = kpi.done;
+      $("kReview").textContent = kpi.review;
+      $("kPeople").innerHTML   = e(kpi.people) + `<span style="color:var(--ink-3); font-size:18px; font-weight:500"> / ${e(kpi.peopleAll)}</span>`;
+    }
+  }
+  function tweenText(el, from, to, ms = 600) {
+    if (!el) return;
+    if (from === to || reduceMotion()) { el.textContent = String(to); return; }
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - start) / ms);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const v = Math.round(from + (to - from) * eased);
+      el.textContent = v;
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ---------- Render: sparkline ----------
+  function renderSpark() {
+    const W = 600, H = 140, padL = 24, padR = 16, padT = 10, padB = 24;
+    const max = Math.max(...series, 1);
+    const stepX = (W - padL - padR) / (series.length - 1);
+    const pts = series.map((v, i) => {
+      const x = padL + i * stepX;
+      const y = padT + (1 - v / (max * 1.15)) * (H - padT - padB);
+      return [x, y];
+    });
+    const linePath = "M " + pts.map(p => p.join(" ")).join(" L ");
+    const fillPath = linePath + ` L ${pts[pts.length-1][0]} ${H - padB} L ${pts[0][0]} ${H - padB} Z`;
+    $("sparkLine").setAttribute("d", linePath);
+    $("sparkFill").setAttribute("d", fillPath);
+
+    const dots = pts.map(([x,y]) => `<circle class="spark-dot" cx="${x}" cy="${y}" r="3"/>`).join("");
+    $("sparkDots").innerHTML = dots;
+
+    const labels = dayLabels.map((d, i) => {
+      const x = padL + i * stepX;
+      return `<text x="${x}" y="${H - 6}" text-anchor="middle">${d}</text>`;
+    }).join("");
+    $("sparkLabels").innerHTML = labels;
+
+    $("sparkSum").textContent = "共 " + series.reduce((a,b)=>a+b,0) + " 项";
+  }
+
+  // ---------- Render: feed ----------
+  let feed = SEED_FEED.map(x => ({...x, when: new Date(Date.now() - x.mins * 60 * 1000), id: cryptoRandomId() }));
+  function cryptoRandomId() { return "f" + Math.random().toString(36).slice(2, 9); }
+  function renderFeed(highlightId) {
+    const el = $("feed");
+    // Drop the transient .new highlight under reduced-motion so the row
+    // doesn't get a coloured background pulse for users who opted out.
+    const effectiveHighlight = reduceMotion() ? null : highlightId;
+    el.innerHTML = feed.slice(0, 6).map(item => {
+      const initials = String(item.who||"").split(" ").map(s => s[0]).join("").slice(0,2).toUpperCase();
+      const color = personColor(item.who);
+      const cls = item.id === effectiveHighlight ? "feed-row new" : "feed-row";
+      const suffixHtml = item.suffix ? `<span class="what"> ${e(item.suffix)}</span>` : "";
+      return `
+        <div class="${cls}" data-id="${e(item.id)}">
+          <span class="av" style="background:${e(color)}">${e(initials)}</span>
+          <div class="body">
+            <span class="who">${e(item.who)}</span>
+            <span class="what"> ${e(item.action)}</span>
+            <span class="target"> ${e(item.icon || "")} ${e(item.target)}</span>
+            ${suffixHtml}
+          </div>
+          <div class="time" title="${e(item.when.toLocaleString())}">${e(timeAgo(item.when))}</div>
+        </div>`;
+    }).join("");
+  }
+  function personColor(name) {
+    const p = PEOPLE.find(x => x.name === name);
+    return p ? p.color : "#7f8c8d";
+  }
+
+  // ---------- Render: db rows ----------
+  let rows = ROW_POOL.slice(0, 6).map((r, i) => ({...r, id: "r"+i, updated: Date.now() - (i+1)*1800000 }));
+  function renderRows(changedId) {
+    const head = document.querySelector(".db-head");
+    const db = $("db");
+    [...db.querySelectorAll(".db-row")].forEach(n => n.remove());
+    const sorted = [...rows].sort((a,b) => b.updated - a.updated);
+    const STATUS_LABEL = { done: "已完成", progress: "进行中", blocked: "已阻塞", todo: "待开始", review: "复审中" };
+    // Same reduced-motion gate as renderFeed: skip the .changed
+    // row-flash class so we don't paint a transient highlight for
+    // opted-out users (the rowflash CSS animation is already neutralized
+    // by the prefers-reduced-motion @media block above, but the class
+    // would still imply intent).
+    const effectiveChanged = reduceMotion() ? null : changedId;
+    sorted.forEach(r => {
+      const div = document.createElement("div");
+      div.className = "db-row" + (r.id === effectiveChanged ? " changed" : "");
+      div.dataset.id = r.id;
+      const statusKey = STATUS_LABEL[r.status] ? r.status : "todo";
+      const statusLabel = STATUS_LABEL[statusKey];
+      div.innerHTML = `
+        <div class="db-cell">${e(r.icon)}</div>
+        <div class="db-cell title"><span class="t">${e(r.title)}</span></div>
+        <div class="db-cell"><span class="pill ${statusKey}">${e(statusLabel)}</span></div>
+        <div class="db-cell">${personChip(r.who)}</div>
+        <div class="db-cell due">${e(r.due)}</div>
+        <div class="db-cell priority">${e(r.prio)}</div>
+      `;
+      db.appendChild(div);
+    });
+  }
+
+  // ---------- Refresh logic (the live bit) ----------
+  let busy = false;
+  async function refresh({silent = false} = {}) {
+    if (busy) return;
+    busy = true;
+    refreshIco.classList.add("spin");
+    livePill.classList.remove("stale");
+    liveText.textContent = "同步中…";
+
+    // Simulate latency to a Notion API call.
+    await new Promise(r => setTimeout(r, 700 + Math.random() * 600));
+
+    const prev = {...kpi};
+    const changes = [];
+
+    // Mutate state in plausible directions.
+    const newDone = Math.random() < 0.7 ? 1 : 0;
+    if (newDone) {
+      kpi.done   += 1;
+      kpi.total  += Math.random() < 0.5 ? 1 : 0;
+      // flip a row to done
+      const candidates = rows.filter(r => r.status !== "done");
+      if (candidates.length) {
+        const r = rand(candidates);
+        r.status = "done";
+        r.updated = Date.now();
+        changes.push({ kind: "row", id: r.id, row: r });
+      }
+    } else {
+      // a brand new task created
+      const rest = ROW_POOL.filter(p => !rows.some(r => r.title === p.title));
+      const tmpl = rest.length ? rand(rest) : rand(ROW_POOL);
+      const r = { ...tmpl, id: "r" + Date.now(), status: "todo", updated: Date.now() };
+      rows = [r, ...rows].slice(0, 8);
+      kpi.total += 1;
+      changes.push({ kind: "row", id: r.id, row: r });
+    }
+
+    if (Math.random() < 0.4) {
+      kpi.review = Math.max(0, kpi.review + (Math.random() < 0.5 ? -1 : 1));
+    }
+    if (Math.random() < 0.25) {
+      kpi.people = Math.min(kpi.peopleAll, Math.max(6, kpi.people + (Math.random() < 0.5 ? -1 : 1)));
+    }
+
+    // Series shift: today's bucket gains 1-3
+    series = series.slice();
+    series[series.length - 1] = series[series.length - 1] + 1 + Math.floor(Math.random()*2);
+
+    // Add a new feed item
+    const lastChange = changes[changes.length - 1];
+    const person = rand(PEOPLE);
+    const tmpl = rand(ACTIVITY_TEMPLATES);
+    const targetTitle = lastChange ? lastChange.row.title : rand(ROW_POOL).title;
+    const evt = tmpl(person.name, targetTitle);
+    evt.when = new Date();
+    evt.id = cryptoRandomId();
+    feed = [evt, ...feed].slice(0, 8);
+
+    lastRefresh = new Date();
+    busy = false;
+    refreshIco.classList.remove("spin");
+    // Only mock-mode here — keep the "演练数据" badge so the artifact
+    // never falsely claims a real connector is bound.
+    liveText.textContent = "演练数据";
+    livePill.classList.remove("stale");
+    livePill.classList.add("sample");
+
+    renderKpi(prev);
+    renderSpark();
+    renderFeed(evt.id);
+    renderRows(lastChange ? lastChange.id : null);
+    updateTimes();
+
+    if (!silent) showToast("已同步最新演练数据 · 1 项任务更新，1 条动态已入库");
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove("show"), 1800);
+  }
+
+  function updateTimes() {
+    updatedAt.textContent = "最后更新于 " + timeAgo(lastRefresh);
+    footerTime.textContent = "最后同步时间 · " + fmtDateTime(lastRefresh);
+    // Sample mode (no connector bound) is sticky — the artifact never
+    // claims "Live · synced" against fixture data. The pill only escalates
+    // to "Stale · …" if even the sample-refresh loop has not run for a
+    // while (e.g. the auto-refresh was paused).
+    if ((Date.now() - lastRefresh.getTime()) > 90 * 1000) {
+      livePill.classList.add("stale");
+      livePill.classList.remove("sample");
+      liveText.textContent = "Stale · " + timeAgo(lastRefresh);
+    } else {
+      livePill.classList.remove("stale");
+      livePill.classList.add("sample");
+      liveText.textContent = "演练数据";
+    }
+  }
+
+  // ---------- Keyboard activation for role=button divs ----------
+  // .ws / .side-search / .nav-item are styled as clickable rows but they
+  // are <div>, so keyboard users get nothing for free. Map Enter/Space
+  // onto a synthetic click and prevent the default Space scroll.
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    const t = ev.target;
+    if (!(t instanceof HTMLElement)) return;
+    if (t.getAttribute("role") !== "button") return;
+    if (t.matches("button, a, input, select, textarea")) return;
+    ev.preventDefault();
+    t.click();
+  });
+
+  // ---------- Init ----------
+  function init() {
+    renderKpi();
+    renderSpark();
+    renderFeed();
+    renderRows();
+    updateTimes();
+    // "Refresh on open" — the moment the artifact mounts.
+    setTimeout(() => refresh({silent: true}), 600);
+  }
+
+  // ---------- Wire events ----------
+  refreshBtn.addEventListener("click", () => refresh());
+  autoBtn.addEventListener("click", () => {
+    autoOn = !autoOn;
+    autoLbl.textContent = "自动轮询 · " + (autoOn ? "开启" : "暂停");
+    if (autoOn) startAuto(); else stopAuto();
+  });
+  function startAuto() { stopAuto(); autoTimer = setInterval(() => refresh({silent: true}), 30 * 1000); }
+  function stopAuto() { if (autoTimer) clearInterval(autoTimer); autoTimer = null; }
+
+  setInterval(updateTimes, 5 * 1000);
+
+  // Tick relative timestamps in feed every 15s
+  setInterval(() => renderFeed(), 15 * 1000);
+
+  startAuto();
+  init();
+})();
+</script>
+  <script defer src="app.js"></script>
+</body>
+</html>

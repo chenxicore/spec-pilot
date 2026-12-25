@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>设备与资产台账 · 企业资源管理工作台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Header (Clean White ERP Style) -->
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-brand-section">
+        <a href="index.html" class="brand-link">
+          <div class="brand-badge">📦</div>
+          <div class="brand-text">
+            <h1>EQUIPFLOW</h1>
+            <span>企业资产与物资管理系统</span>
+          </div>
+        </a>
+        <nav class="nav-links">
+          <a href="index.html" class="nav-tab active">设备资产台账</a>
+          <a href="detail.html" class="nav-tab">维保巡检跟踪</a>
+          <a href="create.html" class="nav-tab">资产登记流</a>
+        </nav>
+      </div>
+
+      <div class="nav-actions">
+        <a href="create.html" class="btn-primary" id="btnQuickCreate">+ 资产登记入库</a>
+        <button type="button" class="btn-secondary" id="btnExportAll">📥 导出台账报表</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <!-- Page Title & Header -->
+    <div class="page-header">
+      <div class="page-title-group">
+        <h2>企业设备与资产总台账</h2>
+        <p>在册 1,428 台企业 IT 与工程设备全生命周期跟踪 · 覆盖数据中心、弱电机房及各研发组办公设备</p>
+      </div>
+    </div>
+
+    <!-- 4 KPI Stat Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">在册设备总数</div>
+        <div class="kpi-val" id="statTotalCount">1,428</div>
+        <div class="kpi-hint">较上季度净增 +42 台</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">正常在线运行</div>
+        <div class="kpi-val" style="color: var(--color-success);" id="statRunningCount">1,382</div>
+        <div class="kpi-hint">全系统在线率 96.8%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">维保检修中</div>
+        <div class="kpi-val" style="color: var(--color-warning);" id="statMaintenanceCount">34</div>
+        <div class="kpi-hint">平均修复时长 2.4 小时</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">报废待审</div>
+        <div class="kpi-val" style="color: var(--color-danger);" id="statRetiredCount">12</div>
+        <div class="kpi-hint">已进入财务折旧终期</div>
+      </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="filter-toolbar">
+      <div class="filter-left">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="search" class="search-input" id="assetSearchInput" placeholder="按资产编号、设备名称、SN 检索..." />
+        </div>
+        <select class="category-filter-select" id="assetCategoryFilter">
+          <option value="all">全部分类</option>
+          <option value="服务器与存储">服务器与存储</option>
+          <option value="网络设备">网络设备</option>
+          <option value="办公终端">办公终端</option>
+          <option value="测试仪器">测试仪器</option>
+        </select>
+        <select class="status-filter-select" id="assetStatusFilter">
+          <option value="all">全部状态</option>
+          <option value="running">正常运行</option>
+          <option value="maintenance">维保检修中</option>
+          <option value="retired">报废待审</option>
+        </select>
+      </div>
+
+      <div style="font-size: 13px; color: var(--text-sub);">
+        共 <strong id="filterMatchCount">7</strong> 项匹配记录
+      </div>
+    </div>
+
+    <!-- Data Table Card -->
+    <div class="data-table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 40px; text-align: center;">
+              <input type="checkbox" class="table-checkbox" id="selectAllCheckbox" title="全选" />
+            </th>
+            <th>资产编号</th>
+            <th>设备名称与规格</th>
+            <th>分类</th>
+            <th>物理位置 / 机房</th>
+            <th>运行状态</th>
+            <th>购置日期</th>
+            <th style="text-align: right;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="assetTableBody">
+          <!-- Injected by app.js -->
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Floating Batch Actions Bar -->
+  <div class="floating-batch-bar" id="floatingBatchBar">
+    <span>已勾选 <span class="batch-count-badge" id="selectedCountBadge">0</span> 项资产</span>
+    <button type="button" class="batch-btn" id="batchTransferBtn">🏷️ 批量转移机房</button>
+    <button type="button" class="batch-btn" id="batchExportBtn">📥 导出所选</button>
+    <button type="button" class="batch-btn" id="batchRepairBtn" style="background: rgba(220, 38, 38, 0.4);">🔧 提交报修</button>
+    <button type="button" class="batch-btn" id="batchClearBtn">✕ 取消勾选</button>
+  </div>
+
+  <!-- Slide-over Asset Details Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="asset-drawer" id="assetDrawer" aria-label="资产详情抽屉">
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <h3 id="drawerAssetTitle">EQ-2026-0812</h3>
+        <span id="drawerAssetSubtitle">Dell PowerEdge R750 2U 机架式服务器</span>
+      </div>
+      <button type="button" class="drawer-close-btn" id="drawerCloseBtn">×</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button type="button" class="drawer-tab active" data-drawer-tab="specs">规格参数</button>
+      <button type="button" class="drawer-tab" data-drawer-tab="logs">维保记录</button>
+      <button type="button" class="drawer-tab" data-drawer-tab="owner">责任归属</button>
+    </div>
+
+    <div class="drawer-body" id="drawerBody">
+      <!-- Injected by app.js -->
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn-secondary" id="drawerEditBtn">编辑属性</button>
+      <button type="button" class="btn-primary" id="drawerActionBtn">发起报修流程</button>
+    </div>
+  </aside>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

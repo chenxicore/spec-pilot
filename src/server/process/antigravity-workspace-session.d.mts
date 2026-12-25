@@ -1,0 +1,3 @@
+export function antigravityArchive(root: string, source: string, projectId: string, binding: string, id: string, secrets?: readonly string[]): {files: Map<string, Buffer>; scratchKey: string} | undefined;
+export function prepareAntigravitySession(options: {id?: string; source?: string}, directory: string, cwd: string, invocation: {args: string[]; env: NodeJS.ProcessEnv}, record: {run: {projectId: string}; sessionBinding: string}, secrets?: readonly string[]): string;
+export function saveAntigravitySession(data: string, directory: string, id: string, secrets?: readonly string[], scratchKey?: string): boolean;

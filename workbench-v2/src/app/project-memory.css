@@ -1,0 +1,21 @@
+.conversation-header-actions { display: flex; align-items: center; gap: .5rem; }
+.project-memory-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.project-memory-list > li {
+  display: grid;
+  gap: .5rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid transparent;
+  border-bottom-color: color-mix(in srgb, currentColor 12%, transparent);
+  overflow-wrap: anywhere;
+}
+.project-memory-list small,
+.project-memory-list blockquote { opacity: .74; }
+.project-memory-list blockquote { margin: 0; padding-inline-start: .75rem; border-inline-start: 2px solid currentColor; }
+.project-memory-list p { margin: 0; }
+.project-memory-actions { display: flex; gap: .5rem; }

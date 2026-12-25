@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI 智能体工作台 · SpecPilot Agentic Workspace</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">✦</div>
+          <span>Nexus Agent</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn-new-chat" id="btnNewChat">
+        <span>+ 新建会话</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      <div class="sidebar-content">
+        <div class="session-group-title">今天</div>
+        <a href="#chat-churn" class="session-item active">
+          <span class="session-title">电商用户留存分析与归因</span>
+        </a>
+        <a href="#chat-rag" class="session-item">
+          <span class="session-title">企业知识库 RAG 切片重构</span>
+        </a>
+
+        <div class="session-group-title">昨天</div>
+        <a href="#chat-sql" class="session-item">
+          <span class="session-title">PostgreSQL 慢查询索引诊断</span>
+        </a>
+        <a href="#chat-api" class="session-item">
+          <span class="session-title">OpenAPI 3.1 规格转换脚本</span>
+        </a>
+
+        <div class="session-group-title">7 天前</div>
+        <a href="#chat-report" class="session-item">
+          <span class="session-title">Q3 季度研发效能自动总结</span>
+        </a>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="credits-box">
+          <div class="credits-row">
+            <span>算力额度</span>
+            <strong>8,450 / 10,000</strong>
+          </div>
+          <div class="credits-progress">
+            <div class="credits-bar"></div>
+          </div>
+        </div>
+
+        <div class="user-row">
+          <div class="user-avatar">AI</div>
+          <div class="user-info">
+            <strong>工程师工作区</strong>
+            <small>Pro 订阅用户</small>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Arena -->
+    <main class="main-chat">
+      <!-- Top Header -->
+      <header class="chat-header">
+        <div class="header-left">
+          <button type="button" class="toggle-sidebar-btn" id="toggleSidebarBtn" aria-label="切换侧边栏">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          </button>
+          <span class="current-session-title">电商用户留存分析与归因脚本生成</span>
+        </div>
+
+        <div class="model-selector">
+          <button type="button" class="model-pill" id="modelPill">
+            <span class="model-tag">推理增强</span>
+            <span id="selectedModelLabel">DeepSeek-R1 (671B)</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="model-dropdown" id="modelDropdown">
+            <div class="model-option active" data-model="DeepSeek-R1 (671B)" data-tag="推理增强">
+              <span>DeepSeek-R1</span>
+              <span class="model-tag">推理增强</span>
+            </div>
+            <div class="model-option" data-model="Claude 3.7 Sonnet" data-tag="混合思考">
+              <span>Claude 3.7 Sonnet</span>
+              <span class="model-tag">混合思考</span>
+            </div>
+            <div class="model-option" data-model="GPT-4o (Omni)" data-tag="高速">
+              <span>GPT-4o Omni</span>
+              <span class="model-tag">高速</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="icon-btn" id="btnClearChat" title="清空对话">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>清空</span>
+          </button>
+          <button type="button" class="icon-btn" id="btnToggleParams" title="模型参数调优">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <span>参数</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages Stream -->
+      <div class="chat-stream" id="chatStream">
+        <!-- Message 1: User -->
+        <div class="message-row user">
+          <div class="message-avatar">U</div>
+          <div class="message-bubble">
+            <div class="meta-bar">
+              <span>你 · 10:24</span>
+            </div>
+            <div class="message-content">
+              请帮我分析这份关于 2026 Q3 移动端用户转化漏斗的数据，找出核心流失节点，并编写一段 Python 队列归因计算脚本，输出按周归因的转化率矩阵。
+              <div class="attachment-badge">
+                📊 funnel_events_2026_q3.csv (2.4MB)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message 2: Assistant -->
+        <div class="message-row assistant">
+          <div class="message-avatar">✦</div>
+          <div class="message-bubble">
+            <div class="meta-bar">
+              <span>Nexus Agent · DeepSeek-R1</span>
+              <span>耗时 3.4s · 1,280 Tokens</span>
+            </div>
+
+            <!-- Thinking Block -->
+            <div class="thinking-block" id="thinkingBlock">
+              <div class="thinking-header" id="thinkingHeader">
+                <div>
+                  <span class="thinking-indicator"></span>
+                  <strong>深度思考过程 (用时 6 秒)</strong>
+                </div>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+              <div class="thinking-body">
+                1. <strong>数据透视与清洗：</strong>读取用户提供的 <code>funnel_events_2026_q3.csv</code>，总计 142,800 条事件流，字段覆盖 <code>session_id</code>, <code>stage</code>, <code>timestamp</code>, <code>dropoff_reason</code>。<br/>
+                2. <strong>流失节点识别：</strong>各漏斗步骤转化率计算：首页浏览 (100%) → 商品加购 (68.4%) → <strong>确认订单 (59.1%) → 支付成功 (34.2%)</strong>。在「确认订单至支付完成」环节发生了最显著的断崖式跌落，流失率高达 <strong>42.1%</strong>。<br/>
+                3. <strong>归因模型选择：</strong>采用多事件队列归因（Cohort-based Attribution），按注册自然周统计支付成功与失败回滚率。<br/>
+                4. <strong>生成交付：</strong>结构化提炼核心发现、产出高性能 Pandas 归因脚本。
+              </div>
+            </div>
+
+            <div class="message-content">
+              <p>针对您上传的 2026 Q3 漏斗数据，已完成全链路时序归因分析。<strong>最大的转化瓶颈位于「确认订单 → 支付完成」节点</strong>，平均停留流失率达 42.1%，主要原因为部分银行接口鉴权超时与优惠券自动失效。</p>
+
+              <!-- Mini Insight Cards -->
+              <div class="insight-grid">
+                <div class="insight-card">
+                  <div class="insight-label">断崖流失节点</div>
+                  <div class="insight-value" style="color:var(--rose);">42.1%</div>
+                  <div class="insight-desc">确认订单至支付环节</div>
+                </div>
+                <div class="insight-card">
+                  <div class="insight-label">平均滞留耗时</div>
+                  <div class="insight-value" style="color:var(--amber);">186s</div>
+                  <div class="insight-desc">超行业均值 45%</div>
+                </div>
+                <div class="insight-card">
+                  <div class="insight-label">挽回预估价值</div>
+                  <div class="insight-value" style="color:var(--emerald);">+¥42.8万</div>
+                  <div class="insight-desc">修复后月环比增益</div>
+                </div>
+              </div>
+
+              <p>以下是为您构建的高性能时序队列归因计算脚本，支持自动分组与加权矩阵导出：</p>
+
+              <!-- Code Block -->
+              <div class="code-block">
+                <div class="code-header">
+                  <span>funnel_attribution.py</span>
+                  <button type="button" class="copy-btn" id="copyCodeBtn">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>复制代码</span>
+                  </button>
+                </div>
+                <pre><code class="language-python">import pandas as pd
+import numpy as np
+
+def calculate_funnel_cohort(csv_path: str) -> pd.DataFrame:
+    """计算多阶段时序转化与流失矩阵"""
+    df = pd.read_csv(csv_path, parse_dates=['timestamp'])
+    df['cohort_week'] = df['timestamp'].dt.to_period('W')
+    
+    stages = ['view', 'cart', 'checkout', 'payment_success']
+    funnel = df.groupby(['cohort_week', 'stage'])['session_id'].nunique().unstack(fill_value=0)
+    
+    # 计算逐级流失率与留存率
+    for i in range(1, len(stages)):
+        prev, curr = stages[i-1], stages[i]
+        funnel[f'{curr}_rate'] = (funnel[curr] / funnel[prev]).round(4) * 100
+        
+    return funnel.sort_index(ascending=False)
+
+if __name__ == "__main__":
+    result = calculate_funnel_cohort("funnel_events_2026_q3.csv")
+    print(result[['checkout_rate', 'payment_success_rate']])</code></pre>
+              </div>
+
+              <p>建议下一步：针对支付阶段引入<strong>「一键保价支付」与快捷兜底通道</strong>，预计可挽回至少 28% 的流失订单。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Input Area -->
+      <div class="chat-input-wrapper">
+        <div class="suggestion-chips">
+          <button type="button" class="chip-btn" data-prompt="添加单元测试与异常捕获逻辑">➕ 增加单元测试与异常处理</button>
+          <button type="button" class="chip-btn" data-prompt="将计算结果导出为带样式的 Excel 透视表">📊 导出带色阶的 Excel 报表</button>
+          <button type="button" class="chip-btn" data-prompt="分析不同渠道来源（iOS / Android / Web）的转化差异">📱 对比 iOS 与 Android 差异</button>
+        </div>
+
+        <div class="chat-input-box">
+          <textarea id="chatInput" class="chat-textarea" placeholder="输入您的问题、分析要求，或直接粘贴代码（Enter 发送，Shift+Enter 换行）..."></textarea>
+          <div class="input-toolbar">
+            <div class="toolbar-left">
+              <button type="button" class="tool-toggle" id="btnUpload" title="上传附件">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                <span>附件</span>
+              </button>
+              <button type="button" class="tool-toggle active" id="btnSearchToggle" title="联网实时搜索">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span>联网搜索</span>
+              </button>
+              <button type="button" class="tool-toggle active" id="btnThinkingToggle" title="深度思考推理模式">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                <span>深度思考</span>
+              </button>
+            </div>
+            <button type="button" class="send-btn" id="btnSend">
+              <span>发送</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="input-footnote">Nexus Agent 可协助分析多维数据、生成代码并自主调用工具。</div>
+      </div>
+    </main>
+
+    <!-- Right Slide-over Parameters Drawer -->
+    <aside class="params-drawer" id="paramsDrawer">
+      <div class="drawer-header">
+        <h3>模型与推理调优</h3>
+        <button type="button" class="toggle-sidebar-btn" id="btnCloseParams" aria-label="关闭参数面板">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div class="param-group">
+          <label for="systemPrompt">系统提示词 (System Prompt)</label>
+          <textarea id="systemPrompt" class="param-textarea" rows="4">你是一名精通数据分析、算法架构与 Python 高性能计算的资深 AI Agent 助手。在回答用户问题时，请优先进行深度归因思考，给出结构化要点与可运行的高质量代码。</textarea>
+        </div>
+
+        <div class="param-group">
+          <label for="temperatureSlider">
+            <span>采样温度 (Temperature)</span>
+            <strong id="tempValue">0.3</strong>
+          </label>
+          <input type="range" id="temperatureSlider" class="param-slider" min="0" max="1" step="0.05" value="0.3" />
+        </div>
+
+        <div class="param-group">
+          <label for="topPSlider">
+            <span>Top-P 核采样</span>
+            <strong id="topPValue">0.85</strong>
+          </label>
+          <input type="range" id="topPSlider" class="param-slider" min="0" max="1" step="0.05" value="0.85" />
+        </div>
+
+        <div class="param-group">
+          <label for="maxTokens">单次最大输出 Token</label>
+          <select id="maxTokens" class="param-select">
+            <option value="4096" selected>4,096 Tokens</option>
+            <option value="8192">8,192 Tokens (长文本)</option>
+            <option value="16384">16,384 Tokens (极速长篇)</option>
+          </select>
+        </div>
+
+        <div class="param-group">
+          <label for="kbSelect">外挂企业知识库</label>
+          <select id="kbSelect" class="param-select">
+            <option value="kb_all">已挂载: 2026_Q3_用户数据与指标规范 (14MB)</option>
+            <option value="kb_none">不使用外挂库</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

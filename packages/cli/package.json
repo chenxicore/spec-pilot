@@ -1,0 +1,13 @@
+{
+  "name": "@specpilot/cli",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "bin": { "specpilot": "./bin/specpilot.mjs" },
+  "scripts": {
+    "build": "node ../desktop/scripts/build-runtime.mjs cli",
+    "test": "node --import tsx --test test/*.check.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {}
+}

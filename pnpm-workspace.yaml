@@ -1,0 +1,16 @@
+packages:
+  - .
+  - workbench-v2
+  - packages/*
+
+allowBuilds:
+  electron: true
+  node-pty: true
+  '@google/genai': false
+  esbuild: set this to true or false
+  protobufjs: false
+
+onlyBuiltDependencies:
+  - esbuild
+  - electron
+  - node-pty

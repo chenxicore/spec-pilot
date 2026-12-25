@@ -1,0 +1,7 @@
+.provider-model-picker { display: grid; gap: 10px; min-width: 0; }
+.provider-model-picker label { min-width: 0; }
+.provider-model-picker :is(select,.workbench-select), .provider-model-picker input { width: 100%; min-width: 0; box-sizing: border-box; }
+.provider-model-picker small, .provider-model-picker-meta { font-size: 12px; line-height: 1.6; color: #6b7280; overflow-wrap: anywhere; }
+.provider-model-picker-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; }
+.provider-model-picker-meta span { flex: 1 1 170px; }
+.provider-model-picker-meta button { flex: 0 0 auto; font-size: 12px; }

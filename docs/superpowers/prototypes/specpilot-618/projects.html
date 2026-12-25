@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SpecPilot - 项目库</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="rail" aria-label="主导航">
+        <div class="mark">SP</div>
+        <a class="rail-link" href="./index.html" title="启动">⌂</a>
+        <a class="rail-link active" href="./projects.html" title="项目库">□</a>
+        <a class="rail-link" href="./workbench.html" title="工作台">◇</a>
+        <div class="rail-spacer"></div>
+        <a class="rail-link" href="./index.html" title="新建">＋</a>
+      </aside>
+
+      <main class="shell">
+        <header class="topline">
+          <div><strong>SpecPilot</strong> / 项目库</div>
+          <nav class="actions">
+            <a class="button" href="./index.html">新建项目</a>
+          </nav>
+        </header>
+
+        <section class="section-head">
+          <div>
+            <span class="badge">06 项目库 / 历史项目</span>
+            <h1>回到历史，但服务交付状态</h1>
+            <p class="muted">项目库不是模板市场，而是项目沉淀：每个项目显示当前阶段、交付物、执行记录和下一步动作。</p>
+          </div>
+          <div class="chip-row">
+            <span class="chip active">全部</span>
+            <span class="chip">官网</span>
+            <span class="chip">SaaS</span>
+            <span class="chip">已有项目</span>
+            <span class="chip">已执行</span>
+          </div>
+        </section>
+
+        <section class="metric-strip">
+          <article class="metric"><span class="badge">全部</span><strong>18</strong><small>项目总数</small></article>
+          <article class="metric"><span class="badge">审阅中</span><strong>6</strong><small>等待用户确认</small></article>
+          <article class="metric"><span class="badge">待执行</span><strong>4</strong><small>任务包已生成</small></article>
+          <article class="metric"><span class="badge">已完成</span><strong>8</strong><small>可继续迭代</small></article>
+        </section>
+
+        <section class="project-grid">
+          <a class="project-card" href="./workbench.html">
+            <span class="badge">官网</span>
+            <h2>医疗器械官网</h2>
+            <p class="muted">原型可审阅 · 2 分钟前</p>
+            <div class="actions"><span class="status">下一步：审阅原型</span></div>
+          </a>
+          <a class="project-card" href="./workbench.html">
+            <span class="badge">SaaS</span>
+            <h2>升级管理平台</h2>
+            <p class="muted">PRD 审阅中 · 昨天</p>
+            <div class="actions"><span class="status">下一步：补业务规则</span></div>
+          </a>
+          <a class="project-card" href="./execution.html">
+            <span class="badge">已有项目</span>
+            <h2>库存系统改造</h2>
+            <p class="muted">任务包待执行 · 3 天前</p>
+            <div class="actions"><span class="status">下一步：选择 CLI</span></div>
+          </a>
+        </section>
+
+        <section class="section-block two-col">
+          <article class="card">
+            <h2>最近活动</h2>
+            <div class="timeline">
+              <div class="timeline-item"><strong>医疗器械官网生成了新原型</strong><small>2 分钟前 · 首页、产品中心、资质认证已更新</small></div>
+              <div class="timeline-item"><strong>升级管理平台 PRD 进入审阅</strong><small>昨天 · 权限、审批流、报表范围待确认</small></div>
+              <div class="timeline-item"><strong>库存系统改造任务包已生成</strong><small>3 天前 · 等待选择执行器</small></div>
+            </div>
+          </article>
+          <aside class="side-stack">
+            <article class="side-card">
+              <span class="badge">项目库原则</span>
+              <h2>不是模板市场</h2>
+              <p>它记录项目阶段、交付物、执行记录和下一步动作，点击项目应回到对应工作台状态。</p>
+            </article>
+            <article class="side-card">
+              <span class="badge">快捷创建</span>
+              <h2>从一句话开始</h2>
+              <p>新项目仍回到启动页，不要求用户先选工具或模板。</p>
+            </article>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

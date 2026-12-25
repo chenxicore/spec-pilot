@@ -1,0 +1,28 @@
+{
+  "name": "@specpilot/workbench-v2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run --maxWorkers=2"
+  },
+  "dependencies": {
+    "@ant-design/cssinjs": "~2.1.2",
+    "antd": "^6.7.1",
+    "diff": "^8.0.4",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11"
+  }
+}

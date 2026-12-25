@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SpecPilot - 交付工作台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="rail" aria-label="主导航">
+        <div class="mark">SP</div>
+        <a class="rail-link" href="./index.html" title="启动">⌂</a>
+        <a class="rail-link active" href="./workbench.html" title="工作台">□</a>
+        <a class="rail-link" href="./review.html" title="审阅">◇</a>
+        <a class="rail-link" href="./execution.html" title="执行">↗</a>
+        <div class="rail-spacer"></div>
+        <a class="rail-link" href="./projects.html" title="项目库">?</a>
+      </aside>
+
+      <main class="shell">
+        <header class="topline">
+          <div><strong>医疗器械官网</strong> / 交付工作台</div>
+          <nav class="actions">
+            <a class="button-secondary" href="./understanding.html">修改需求</a>
+            <a class="button-secondary" href="./workbench.html">重新生成</a>
+          </nav>
+        </header>
+
+        <section class="section-head">
+          <div>
+            <span class="badge">03 交付工作台</span>
+            <h1>生成后直接看产物</h1>
+            <p class="muted">PRD、原型、方案、计划、验收和任务包是同一个项目的多个视角。</p>
+          </div>
+          <nav class="tabs">
+            <a class="tab active" href="./workbench.html">原型</a>
+            <a class="tab" href="./workbench.html">PRD</a>
+            <a class="tab" href="./workbench.html">方案</a>
+            <a class="tab" href="./workbench.html">计划</a>
+            <a class="tab" href="./execution.html">任务包</a>
+          </nav>
+        </section>
+
+        <section class="workbench">
+          <aside class="side-stack">
+            <article class="conversation-panel">
+              <div class="conversation-head">
+                <div>
+                  <span class="badge">项目对话</span>
+                  <h2>继续改进</h2>
+                  <p>不用离开工作台，直接说要改哪里。</p>
+                </div>
+              </div>
+              <div class="conversation-body" style="max-height: 250px">
+                <div class="message user">
+                  <div class="avatar">我</div>
+                  <div class="message-card"><p>资质认证页要更突出。</p></div>
+                </div>
+                <div class="message">
+                  <div class="avatar">AI</div>
+                  <div class="message-card"><p>我会把资质认证提升到一级导航，并在首页加入资质背书模块。</p></div>
+                </div>
+              </div>
+              <div class="chat-input">
+                <textarea readonly>继续输入修改要求...</textarea>
+                <div class="chat-input-bar">
+                  <small>会更新当前交付物</small>
+                  <a class="button" href="./review.html">发送</a>
+                </div>
+              </div>
+            </article>
+            <article class="side-card">
+              <span class="badge">交付物</span>
+              <h2>清单</h2>
+              <div class="list">
+                <div class="row"><b class="icon">P</b><div><strong>PRD 草案</strong><br /><small>目标、范围、验收</small></div><span class="status">可审阅</span></div>
+                <div class="row"><b class="icon">UI</b><div><strong>HTML 原型</strong><br /><small>可点击页面</small></div><span class="status">主产物</span></div>
+                <div class="row"><b class="icon">T</b><div><strong>任务包</strong><br /><small>后置执行</small></div><span class="status">待确认</span></div>
+              </div>
+            </article>
+            <article class="side-card">
+              <span class="badge">审阅顺序</span>
+              <h2>先看原型</h2>
+              <ol class="steps">
+                <li class="done"><b class="dot">1</b><strong>确认需求范围</strong></li>
+                <li class="current"><b class="dot">2</b><strong>审阅官网原型</strong></li>
+                <li><b class="dot">3</b><strong>补 PRD 细节</strong></li>
+                <li><b class="dot">4</b><strong>确认任务包</strong></li>
+              </ol>
+            </article>
+            <article class="side-card">
+              <span class="badge">材料状态</span>
+              <h2>可继续补充</h2>
+              <p>资质证书和产品参数仍是占位，补充后会触发局部重写，不必重开项目。</p>
+            </article>
+          </aside>
+
+          <article class="artifact">
+            <h2>官网原型预览</h2>
+            <div class="browser-frame">
+              <div class="browser-top"><i></i><i></i><i></i></div>
+              <div class="prototype-page">
+                <span class="line" style="width: 160px; background: #173a68"></span>
+                <span class="line strong"></span>
+                <span class="line" style="width: 76%"></span>
+                <span class="line" style="width: 58%"></span>
+                <div class="mini-grid">
+                  <div class="mini-box"></div>
+                  <div class="mini-box"></div>
+                  <div class="mini-box"></div>
+                </div>
+              </div>
+            </div>
+            <div class="actions" style="margin-top: 18px">
+              <a class="button" href="./review.html">审阅并修改原型</a>
+              <a class="button-secondary" href="./execution.html">查看任务包</a>
+            </div>
+          </article>
+        </section>
+
+        <section class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>交付摘要</h2>
+              <p class="muted">工作台不是工具堆，而是把每份产物的用途和下一步说清楚。</p>
+            </div>
+          </div>
+          <div class="deliverable-grid">
+            <article class="deliverable">
+              <span class="badge">PRD</span>
+              <h3>官网目标与范围</h3>
+              <p>目标用户是医院采购、科室负责人和渠道伙伴。首版范围包含 5 个页面，验收重点是产品信息可检索、资质可信、咨询路径清晰。</p>
+            </article>
+            <article class="deliverable">
+              <span class="badge">原型</span>
+              <h3>可点击页面结构</h3>
+              <p>首页、产品中心、产品详情、资质认证、联系我们都具备导航关系，页面风格以可信医疗科技为主。</p>
+            </article>
+            <article class="deliverable">
+              <span class="badge">方案</span>
+              <h3>落地方式</h3>
+              <p>推荐静态官网结构，产品与资质数据抽成配置，后续可接 CMS 或现有后台。</p>
+            </article>
+            <article class="deliverable">
+              <span class="badge">验收</span>
+              <h3>完成标准</h3>
+              <p>导航无断链、移动端不溢出、产品详情可进入咨询、资质内容可替换真实材料。</p>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SpecPilot - 原型审阅</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="rail" aria-label="主导航">
+        <div class="mark">SP</div>
+        <a class="rail-link" href="./workbench.html" title="工作台">□</a>
+        <a class="rail-link active" href="./review.html" title="审阅">◇</a>
+        <a class="rail-link" href="./execution.html" title="执行">↗</a>
+        <div class="rail-spacer"></div>
+        <a class="rail-link" href="./projects.html" title="项目库">?</a>
+      </aside>
+
+      <main class="shell">
+        <header class="topline">
+          <div><strong>医疗器械官网</strong> / 原型审阅</div>
+          <nav class="actions">
+            <a class="button-secondary" href="./workbench.html">返回工作台</a>
+            <a class="button" href="./execution.html">确认并生成任务包</a>
+          </nav>
+        </header>
+
+        <section class="section-head">
+          <div>
+            <span class="badge">04 原型审阅页</span>
+            <h1>左边说怎么改，右边看结果</h1>
+            <p class="muted">用户围绕产物对话，不再面对一堆表单。</p>
+          </div>
+        </section>
+
+        <section class="review-layout">
+          <aside class="conversation-panel">
+            <div class="conversation-head">
+              <div>
+                <span class="badge">修改对话</span>
+                <h2>边看边改</h2>
+                <p>每一次用户输入都会回写到原型、PRD 和任务包。</p>
+              </div>
+            </div>
+            <div class="conversation-body">
+              <div class="message user">
+                <div class="avatar">我</div>
+                <div class="message-card"><p>首页首屏能不能更像医疗企业，别太互联网风。</p></div>
+              </div>
+              <div class="message">
+                <div class="avatar">AI</div>
+                <div class="message-card">
+                  <strong>可以，我会降低营销感</strong>
+                  <p>首屏改成“产品能力 + 资质背书 + 咨询入口”的结构，颜色更克制，减少大面积渐变。</p>
+                </div>
+              </div>
+              <div class="message user">
+                <div class="avatar">我</div>
+                <div class="message-card"><p>产品中心需要能看分类和详情。</p></div>
+              </div>
+              <div class="message">
+                <div class="avatar">AI</div>
+                <div class="message-card">
+                  <strong>已加入产品分类和详情入口</strong>
+                  <p>我会同步更新产品中心页面、产品详情页面和任务包里的实现范围。</p>
+                </div>
+              </div>
+            </div>
+            <div class="chat-input">
+              <textarea readonly>继续输入修改意见：例如“联系我们放电话和表单，产品详情要有参数表”。</textarea>
+              <div class="chat-input-bar">
+                <small>发送后右侧原型预览更新</small>
+                <a class="button" href="./review.html">发送修改</a>
+              </div>
+            </div>
+            <div class="suggestions">
+              <span class="chip">改首屏</span>
+              <span class="chip">补产品详情</span>
+              <span class="chip">检查移动端</span>
+              <span class="chip">同步到任务包</span>
+            </div>
+            <div class="review-tools">
+              <div class="review-tool"><strong>改文案</strong><small>调整标题、段落和 CTA。</small></div>
+              <div class="review-tool"><strong>改结构</strong><small>增删页面和模块。</small></div>
+              <div class="review-tool"><strong>改风格</strong><small>切换视觉密度和行业感。</small></div>
+            </div>
+            <article class="doc-section" style="margin-top: 16px">
+              <strong>最近修改</strong>
+              <p class="muted">首页首屏减少装饰，产品中心增加分类导航，资质认证页改为独立一级页面。</p>
+            </article>
+          </aside>
+
+          <article class="artifact">
+            <h2>原型预览</h2>
+            <div class="browser-frame">
+              <div class="browser-top"><i></i><i></i><i></i></div>
+              <div class="prototype-page">
+                <span class="line" style="width: 150px; background: #173a68"></span>
+                <span class="line strong" style="width: 72%"></span>
+                <span class="line" style="width: 88%"></span>
+                <span class="line" style="width: 66%"></span>
+                <div class="mini-grid">
+                  <div class="mini-box"></div>
+                  <div class="mini-box"></div>
+                  <div class="mini-box"></div>
+                </div>
+              </div>
+            </div>
+            <div class="review-tools">
+              <div class="review-tool"><strong>桌面</strong><small>1440px 预览</small></div>
+              <div class="review-tool"><strong>移动</strong><small>375px 检查</small></div>
+              <div class="review-tool"><strong>页面流</strong><small>5 页可点击</small></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="section-block">
+          <div class="deliverable-grid">
+            <article class="deliverable">
+              <span class="badge">页面审阅</span>
+              <h3>当前检查点</h3>
+              <ul class="rich-list">
+                <li>首页首屏是否表达医疗器械品牌可信度。</li>
+                <li>产品中心是否能进入分类和详情。</li>
+                <li>资质认证是否有足够醒目的一级入口。</li>
+              </ul>
+            </article>
+            <article class="deliverable">
+              <span class="badge">修改影响</span>
+              <h3>会同步更新这些产物</h3>
+              <ul class="rich-list">
+                <li>原型 HTML 页面结构和视觉节奏。</li>
+                <li>PRD 页面范围和验收标准。</li>
+                <li>任务包中的实现目标和测试命令。</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

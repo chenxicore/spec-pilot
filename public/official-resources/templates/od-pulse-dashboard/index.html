@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pulse 业务分析与指标大盘</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar" data-od-id="sidebar">
+    <div class="brand">◐ Pulse 脉冲分析</div>
+    <nav class="nav">
+      <a href="#" class="active">运营总览</a>
+      <a href="#">转化漏斗</a>
+      <a href="#">留存群体</a>
+      <a href="#">访问会话</a>
+      <span class="group-label">工作区</span>
+      <a href="#">数据源接入</a>
+      <a href="#">团队成员</a>
+      <a href="#">计费账单</a>
+      <a href="#">系统设置</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="topbar" data-od-id="topbar">
+      <h1>运营总览 · 2026年4月</h1>
+      <div class="right">
+        <button class="btn-secondary">最近 30 天 ▾</button>
+        <button class="btn-primary">+ 新建报表</button>
+      </div>
+    </div>
+
+    <div class="kpis" data-od-id="kpis">
+      <div class="kpi"><div class="label">月经常性收入 (MRR)</div><div class="value">¥348.5K</div><div class="delta up">环比 +12.4%</div></div>
+      <div class="kpi"><div class="label">活跃企业账号</div><div class="value">3,184</div><div class="delta up">本月新增 +204</div></div>
+      <div class="kpi"><div class="label">30天流失率</div><div class="value">2.1%</div><div class="delta down">降低 0.4%</div></div>
+      <div class="kpi"><div class="label">P95 响应延迟</div><div class="value">182 ms</div><div class="delta up">优化 -23 ms</div></div>
+    </div>
+
+    <div class="panels-row">
+      <div class="panel" data-od-id="chart-panel">
+        <h3>营收趋势 · 近30天</h3>
+        <div class="chart">
+          <svg viewBox="0 0 600 240" preserveAspectRatio="none">
+            <polyline fill="none" stroke="#c96442" stroke-width="2" points="0,180 30,170 60,150 90,160 120,140 150,120 180,130 210,110 240,90 270,100 300,80 330,70 360,80 390,60 420,50 450,60 480,40 510,30 540,40 570,20 600,10" />
+          </svg>
+        </div>
+      </div>
+      <div class="panel" data-od-id="signups-panel">
+        <h3>最新企业入驻</h3>
+        <table>
+          <thead><tr><th>企业客户</th><th>订阅方案</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td>蓝凌智能科技</td><td>团队协作版</td><td><span class="pill good">正常运行</span></td></tr>
+            <tr><td>光速未来软件</td><td>个人专业版</td><td><span class="pill good">正常运行</span></td></tr>
+            <tr><td>云图矩阵数字</td><td>团队协作版</td><td><span class="pill bad">试用期</span></td></tr>
+            <tr><td>极狐云端架构</td><td>企业定制版</td><td><span class="pill good">正常运行</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" data-od-id="recent-events">
+      <h3>实时业务事件流水</h3>
+      <table>
+        <thead><tr><th>发生时间</th><th>客户主体</th><th>业务动作</th><th>方案等级</th></tr></thead>
+        <tbody>
+          <tr><td>14:14</td><td>奇点未来</td><td>升级为团队协作版</td><td>团队版</td></tr>
+          <tr><td>13:48</td><td>北峰网络</td><td>授权接入代码托管仓</td><td>专业版</td></tr>
+          <tr><td>13:32</td><td>环球数码</td><td>调整席位配额</td><td>标准版</td></tr>
+          <tr><td>12:51</td><td>汇智在线</td><td>邀请新增研发席位</td><td>团队版</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <script defer src="app.js"></script>
+</body>
+</html>

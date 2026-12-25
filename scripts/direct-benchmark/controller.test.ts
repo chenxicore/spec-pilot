@@ -1,0 +1,10 @@
+// @vitest-environment node
+import { describe, it, expect } from 'vitest';
+import { executeCase } from './controller.mts';
+const input = (group: 'A'|'B'|'C'='C') => ({group,deadline:Date.now()+10000,maxRounds:5,signal:new AbortController().signal});
+describe('direct benchmark control',()=>{
+ it.each(['A','B'] as const)('does not give %s platform feedback',async group=>{let validations=0;const result=await executeCase(input(group),{generate:async()=>{},validate:async()=>{validations++;throw Error();},record(){}});expect(result).toEqual({status:'generated',rounds:1});expect(validations).toBe(0);});
+ it('repairs product failures in the next turn and stops on success',async()=>{const feedback:unknown[]=[];let n=0;const result=await executeCase(input(),{generate:async(r,f)=>{feedback.push([r,f]);},validate:async()=>++n<=2?{status:'failed',productFailures:['LIB-3: completion incorrect'],infrastructureErrors:[]}:{status:'passed',productFailures:[],infrastructureErrors:[]},record(){}});expect(result.status).toBe('passed');expect(feedback).toHaveLength(2);expect(feedback[1]).toEqual([2,expect.stringContaining('LIB-3')]);});
+ it('does not send script or environment failures to the writer',async()=>{let turns=0;const result=await executeCase(input(),{generate:async()=>{turns++;},validate:async()=>({status:'unverified',productFailures:[],infrastructureErrors:['selector ambiguous']}),record(){}});expect(result.status).toBe('verification-blocked');expect(turns).toBe(1);});
+ it('stops repeated identical failures and respects cancellation after generation',async()=>{const result=await executeCase(input(),{generate:async()=>{},validate:async()=>({status:'failed',productFailures:['same'],infrastructureErrors:[]}),record(){}});expect(result).toEqual({status:'no-progress',rounds:3});const c=new AbortController();await expect(executeCase({...input(),signal:c.signal},{generate:async()=>{c.abort();},validate:async()=>{throw Error('late acceptance');},record(){}})).rejects.toBeDefined();});
+});

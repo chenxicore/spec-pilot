@@ -1,0 +1,1 @@
+export function readOnlyInvocation(command: string, args: string[], cwd: string, env?: NodeJS.ProcessEnv, privateScratchKey?: string): { command: string; args: string[]; env: NodeJS.ProcessEnv; cleanup(): void };

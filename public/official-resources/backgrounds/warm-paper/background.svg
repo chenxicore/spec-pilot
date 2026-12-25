@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" fill="none">
+  <defs>
+    <linearGradient id="paper" x1="90" y1="44" x2="1120" y2="690" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF9EF"/><stop offset=".58" stop-color="#F5EBDD"/><stop offset="1" stop-color="#ECD9C9"/></linearGradient>
+    <radialGradient id="wash" cx="0" cy="0" r="1" gradientTransform="translate(936 166) rotate(132) scale(420 510)" gradientUnits="userSpaceOnUse"><stop stop-color="#ECA37A" stop-opacity=".32"/><stop offset="1" stop-color="#ECA37A" stop-opacity="0"/></radialGradient>
+    <filter id="grain"><feTurbulence baseFrequency=".72" numOctaves="3" seed="7" type="fractalNoise"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 .07 0"/></filter>
+  </defs>
+  <rect width="1200" height="720" rx="40" fill="url(#paper)"/>
+  <rect width="1200" height="720" rx="40" fill="url(#wash)"/>
+  <path d="M0 532c204-90 369-94 548-18 216 92 398 91 652-64v270H0V532Z" fill="#7F4B3E" fill-opacity=".055"/>
+  <rect width="1200" height="720" rx="40" filter="url(#grain)" opacity=".56"/>
+</svg>

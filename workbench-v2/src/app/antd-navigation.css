@@ -1,0 +1,158 @@
+/* Preserve the workbench's existing spacing around Ant Design navigation. */
+.breadcrumb .ant-breadcrumb ol { align-items: center; }
+.breadcrumb .ant-breadcrumb-separator { display: inline-flex; align-items: center; }
+
+.sidebar .sidebar-antd-menu {
+  width: 100%;
+  border-inline-end: 0;
+  background: transparent;
+  color: var(--sp-text-secondary);
+  line-height: normal;
+}
+
+.sidebar .sidebar-antd-menu .ant-menu-item,
+.sidebar .sidebar-antd-menu .ant-menu-submenu-title {
+  width: calc(100% - 8px);
+  height: 38px;
+  margin-block: 2px;
+  line-height: normal;
+  color: var(--sp-text-secondary);
+  border-radius: var(--sp-radius-md);
+}
+
+.sidebar .sidebar-antd-menu .ant-menu-item-selected {
+  color: #18181b;
+  background: #f4f4f5;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.sidebar .sidebar-antd-menu .ant-menu-title-content > span[aria-label] { display: inline-block; }
+.sidebar .sidebar-antd-menu :is(.ant-menu-sub, .ant-menu-submenu-title) { background: transparent; }
+.settings-nav .settings-antd-menu { min-width: 0; border-inline-end: 0; background: transparent; }
+.settings-nav .settings-antd-menu .ant-menu-item {
+  height: auto;
+  margin: 0 0 4px;
+  line-height: normal;
+}
+@media (max-width: 900px) {
+  .settings-nav .settings-antd-menu { display: flex; gap: 5px; flex: 0 0 auto; }
+  .settings-nav .settings-antd-menu .ant-menu-item { margin: 0; }
+}
+
+.project-workspace-nav .workspace-documents-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding-inline: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--sp-text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.project-workspace-nav .workspace-deliverables-menu.active .workspace-documents-trigger,
+.project-workspace-nav .workspace-documents-trigger:hover {
+  background: var(--sp-primary-subtle);
+  color: var(--sp-primary);
+}
+
+.workspace-document-item, .workspace-document-item > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.workspace-document-item { justify-content: space-between; min-width: 150px; }
+.workspace-document-item small { color: var(--sp-text-muted); }
+
+.execution-toolbar .execution-tabs { display: block; overflow: visible; }
+.execution-tabs .ant-tabs { min-width: 0; width: 100%; }
+.execution-tabs .ant-tabs-nav { margin: 0; }
+.execution-tabs .ant-tabs-nav::before { border-bottom: 0; }
+.execution-tabs .ant-tabs-tab {
+  padding: 10px 10px 9px;
+  color: var(--sp-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.execution-tabs .ant-tabs-tab-active { background: var(--sp-surface-subtle); }
+.execution-tabs .ant-tabs-ink-bar { background: var(--sp-primary); }
+.execution-tabs .ant-tabs-content-holder,
+.workspace-mobile-pane-switcher .ant-tabs-content-holder { display: none; }
+
+.workspace-mobile-pane-switcher .ant-tabs-nav { width: 100%; margin: 0; }
+.workspace-mobile-pane-switcher .ant-tabs-nav::before { border-bottom: 0; }
+.workspace-mobile-pane-switcher .ant-tabs-nav-list { width: 100%; }
+.workspace-mobile-pane-switcher .ant-tabs-tab {
+  flex: 1;
+  justify-content: center;
+  margin: 0;
+  padding-block: 7px;
+  border-radius: var(--sp-radius-sm);
+  font-size: 13px;
+}
+.workspace-mobile-pane-switcher .ant-tabs-tab-btn { display: flex; align-items: center; gap: 6px; }
+.workspace-mobile-pane-switcher .ant-tabs-tab-active { background: var(--sp-surface-subtle); }
+.workspace-mobile-pane-switcher .ant-tabs-ink-bar { display: none; }
+
+@media (max-width: 768px) {
+  .sidebar .sidebar-antd-menu {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .sidebar .sidebar-antd-menu > :is(.ant-menu-item, .ant-menu-submenu) { flex: 0 0 auto; width: auto; }
+  .sidebar .sidebar-antd-menu > .ant-menu-item { padding-inline: 8px !important; }
+  .sidebar .sidebar-antd-resources { position: relative; }
+  .sidebar .sidebar-antd-resources > .ant-menu-submenu-title { padding-inline: 8px 24px !important; }
+  .sidebar .sidebar-antd-resources .ant-menu-submenu-arrow { inset-inline-end: 8px; }
+  .sidebar .sidebar-antd-resources > .ant-menu-sub {
+    position: absolute;
+    z-index: 100;
+    inset-inline-end: 0;
+    min-width: 150px;
+    background: var(--sp-surface);
+    border: 1px solid var(--sp-border);
+    border-radius: var(--sp-radius-md);
+    box-shadow: var(--sp-shadow-sm);
+  }
+}
+
+.workbench-disclosure.ant-collapse { border: 0; background: transparent; }
+.workbench-disclosure.ant-collapse > .ant-collapse-item { border: 0; }
+.workbench-disclosure .ant-collapse-body { padding: 0; background: transparent; }
+.workbench-disclosure-title.ant-collapse-header { color: inherit; }
+.workbench-disclosure .ant-collapse-title { min-width: 0; }
+.generation-job-failure-disclosure .workbench-disclosure-title,
+.maintenance-details-disclosure .workbench-disclosure-title {
+  width: fit-content;
+  padding: 4px 8px;
+  color: var(--sp-primary);
+  font-size: 12px;
+}
+.workbench-select { min-width: 0; }
+.workbench-segmented.ant-segmented { color: var(--sp-text-secondary); background: var(--sp-surface-subtle); }
+.workbench-segmented .ant-segmented-item-selected { color: var(--sp-primary); }
+.prototype-viewport-controls:has(.workbench-segmented) { align-items: center; padding: 0; border: 0; background: transparent; }
+.deferred-panel-loading { gap: 8px; }
+.project-library-empty .ant-empty-image { display: flex; height: auto; margin: 0; }
+.project-library-empty .ant-empty-description { margin: 0; color: inherit; }
+
+.workbench-modal-heading { height: 0; }
+.workbench-confirm-message { white-space: pre-wrap; }
+
+:is(.material-scope-tabs, .capability-tabs).ant-tabs .ant-tabs-nav { width: 100%; margin-block: 0; }
+:is(.material-scope-tabs, .capability-tabs).ant-tabs .ant-tabs-content-holder { display: none; }
+:is(.material-scope-tabs, .capability-tabs).ant-tabs .ant-tabs-tab-btn { display: flex; align-items: center; gap: 8px; }
+
+
+.sidebar > .ant-layout-sider-children { display: flex; flex-direction: column; min-width: 0; }
+@media (max-width: 768px) {
+  .sidebar > .ant-layout-sider-children { gap: 8px; }
+}
+.design-system-detail-tabs .ant-tabs-content-holder { display: none; }
+.project-workspace-nav .ant-btn { flex-shrink: 0; }

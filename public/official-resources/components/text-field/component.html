@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>文本输入框</title>
+  <style>
+    :root { --component-primary: #4f46e5; --component-primary-soft: rgba(79, 70, 229, .14); --component-canvas: #f4f5f7; --component-surface: #fff; --component-border: #dfe3e8; --component-text: #1f2937; --component-muted: #667085; --component-radius: 12px; --component-shadow: 0 18px 48px rgba(31, 41, 55, .1); }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; display: grid; place-items: center; margin: 0; color: var(--component-text); background: var(--component-canvas); font-family: Inter, "PingFang SC", system-ui, sans-serif; }
+    .stage { width: min(560px, 88vw); border: 1px solid var(--component-border); border-radius: calc(var(--component-radius) + 6px); padding: 40px; background: var(--component-surface); box-shadow: var(--component-shadow); }
+    label { display: grid; gap: 9px; font-size: 13px; font-weight: 800; }
+    input { width: 100%; border: 1px solid var(--component-border); border-radius: var(--component-radius); padding: 13px 14px; color: var(--component-text); background: var(--component-surface); font: inherit; outline: 0; }
+    input:focus { border-color: var(--component-primary); box-shadow: 0 0 0 4px var(--component-primary-soft); }
+    small { display: block; margin-top: 8px; color: var(--component-muted); font-size: 11px; font-weight: 500; }
+  </style>
+</head>
+<body><main class="stage"><label>项目名称<input value="新项目" aria-label="项目名称"><small>填写一个便于识别的名称</small></label></main></body>
+</html>

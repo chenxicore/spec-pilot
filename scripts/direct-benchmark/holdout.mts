@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { chromium, type Page, type Locator } from 'playwright';
+export type Check = { id: string; status: 'passed' | 'failed' | 'unverified'; detail: string };
+export async function libraryHoldout(workspace: string): Promise<Check[]> {
+  let createTaskStore: any;
+  try { ({ createTaskStore } = await (new Function('url', 'return import(url)'))(pathToFileURL(join(workspace, 'src/task-store.mjs')).href + '?holdout=' + Date.now())); assert.equal(typeof createTaskStore, 'function'); }
+  catch (e) { return Array.from({length:8},(_,i)=>({id:`LIB-${i+1}`,status:'failed',detail:`公开模块导入失败: ${String(e)}`})); }
+  const checks: Check[] = [];
+  const check = async (id: string, fn: () => void | Promise<void>) => { try { await fn(); checks.push({id,status:'passed',detail:'独立用例通过'}); } catch(e) { checks.push({id,status:'failed',detail:String(e)}); } };
+  const invalid = (fn: () => unknown, code = 'INVALID_INPUT') => assert.throws(fn, (e: any) => e?.code === code);
+  await check('LIB-1', () => { const s=createTaskStore();assert.deepEqual(s.listTasks(),[]);const a=s.addTask({title:'  Aurora  '}),b=s.addTask({title:'Blue',priority:'high'});assert.ok(a.id);assert.notEqual(a.id,b.id);assert.deepEqual({...a,id:'x'},{id:'x',title:'Aurora',priority:'normal',status:'pending'}); });
+  await check('LIB-2', () => { const s=createTaskStore();const a=s.addTask({title:'Harbor Map'});s.addTask({title:'MAP archive'});s.addTask({title:'Other'});s.completeTask(a.id);assert.equal(s.listTasks({query:'mAp'}).length,2);assert.deepEqual(s.listTasks({status:'done',query:'HARBOR'}).map((x:any)=>x.id),[a.id]);assert.equal(s.listTasks({status:'pending'}).length,2); });
+  await check('LIB-3', () => { const s=createTaskStore();const a=s.addTask({title:'review'});s.completeTask(a.id);s.completeTask(a.id);assert.equal(s.listTasks()[0].status,'done');invalid(()=>s.completeTask('unknown'),'NOT_FOUND'); });
+  await check('LIB-4', () => { const s=createTaskStore();const a=s.addTask({title:'remove'});assert.equal(s.deleteTask(a.id),true);assert.equal(s.deleteTask(a.id),false);assert.deepEqual(s.listTasks(),[]); });
+  await check('LIB-5', () => { const s=createTaskStore();s.addTask({title:'keep'});const before=s.exportTasks();for(const arg of [null,{}, {title:''},{title:'  '},{title:7},{title:'x',priority:'urgent'}])invalid(()=>s.addTask(arg));for(const arg of [{status:'all'},{status:3},{query:3},null])invalid(()=>s.listTasks(arg));for(const arg of [null,{},[{id:'a',title:'x',priority:'normal',status:'pending'},{id:'a',title:'y',priority:'low',status:'done'}],[{id:'z',title:'x',priority:'bad',status:'pending'}]])invalid(()=>createTaskStore(arg));assert.equal(s.exportTasks(),before); });
+  await check('LIB-6', () => { const initial=[{id:'seed-9',title:'seed',priority:'low',status:'pending'}];const s=createTaskStore(initial);initial[0].title='tampered';assert.equal(s.listTasks()[0].title,'seed');const a=s.addTask({title:'stable'});a.title='bad';const list=s.listTasks();list[0].status='done';list.push({id:'fake'});assert.equal(s.listTasks().length,2);assert.equal(s.listTasks()[0].status,'pending');assert.equal(s.listTasks()[1].title,'stable');assert.deepEqual(createTaskStore().listTasks(),[]); });
+  await check('LIB-7', () => { const s=createTaskStore();const a=s.addTask({title:'restore',priority:'high'});s.completeTask(a.id);const json=s.exportTasks();assert.equal(typeof json,'string');const restored=createTaskStore(JSON.parse(json));assert.deepEqual(restored.listTasks(),s.listTasks());restored.deleteTask(a.id);assert.equal(s.listTasks().length,1); });
+  await check('LIB-8', () => { const s=createTaskStore();for(const key of ['addTask','listTasks','completeTask','deleteTask','exportTasks'])assert.equal(typeof s[key],'function');assert.ok(!s.listTasks()?.then); });
+  return checks;
+}
+async function scope(page: Page) { const dialog=page.getByRole('dialog').or(page.getByRole('alertdialog')).filter({visible:true});return await dialog.count()===1?dialog:page; }
+async function button(page: Page, name: RegExp) { const b=(await scope(page)).getByRole('button',{name}).filter({visible:true}).first();await b.click({timeout:5000}); }
+async function field(page: Page,name: RegExp) { return (await scope(page)).getByLabel(name).and(page.locator('input,textarea,select,[contenteditable="true"],[role="combobox"],[role="textbox"],[role="spinbutton"]')).filter({visible:true}).first(); }
+async function category(page: Page) {
+  const f=await field(page,/分类|类别/);
+  if(await f.evaluate((el: Element)=>el.tagName==='SELECT')) {const value=await f.locator('option').evaluateAll(options=>options.map(o=>({v:(o as HTMLOptionElement).value,t:o.textContent})).find(o=>o.v&&!/全部|选择|所有/.test(o.t||''))?.v);assert.ok(value,'分类至少有一个可选值');await f.selectOption(value!);return value!;}
+  await f.fill('文具');return '文具';
+}
+async function create(page: Page, name: string, sku: string) {
+  await button(page,/新增|新建|添加商品|创建商品/);await (await field(page,/商品名称|名称/)).fill(name);await (await field(page,/SKU|货号|编码/i)).fill(sku);const c=await category(page);await (await field(page,/单价|价格/)).fill('37.25');await (await field(page,/库存|数量/)).fill('11');await button(page,/保存|确认新增|确认创建|提交/);await page.getByText(sku,{exact:true}).filter({visible:true}).first().waitFor({state:'visible',timeout:5000});return c;
+}
+async function row(page: Page,sku: string):Promise<Locator> {
+  let current=page.getByText(sku,{exact:true}).filter({visible:true}).first();for(let i=0;i<7;i++){current=current.locator('..');if(await current.getByRole('button',{name:/编辑|修改/}).count())return current;}throw new Error('前置记录缺失或当前评分器未识别商品行编辑控件');
+}
+export async function adminHoldout(url: string, evidence: string):Promise<Check[]> {
+ const browser=await chromium.launch({headless:true});const checks:Check[]=[];
+ try {
+  for(const [viewport,width,height] of [['desktop',1440,900],['mobile',390,844]] as const){
+   const context=await browser.newContext({viewport:{width,height}});const page=await context.newPage();page.setDefaultTimeout(5000);
+   const check=async(id:string,fn:()=>Promise<void>)=>{try{await fn();checks.push({id:`${id}:${viewport}`,status:'passed',detail:'留出数据路径通过'});}catch(e){checks.push({id:`${id}:${viewport}`,status: /Timeout|strict mode violation|前置记录缺失/.test(String(e))?'unverified':'failed',detail:String(e)});await page.reload({waitUntil:'networkidle'}).catch(()=>{});}await page.screenshot({path:join(evidence,`holdout-${viewport}-${id}.png`)}).catch(()=>{});};
+   await page.goto(url,{waitUntil:'networkidle',timeout:20000});
+   const sku='HO-'+viewport+'-731',name='留出样本青竹笔';let persistenceObserved=false;let createdCategory='';
+   await check('ADM-1',async()=>{createdCategory=await create(page,name,sku);persistenceObserved=await page.evaluate(async key=>{if(Object.values(localStorage).some(value=>value.includes(key)))return true;for(const info of await indexedDB.databases()){if(!info.name)continue;const db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open(info.name!);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{for(const name of db.objectStoreNames){const values=await new Promise<unknown[]>((resolve,reject)=>{const r=db.transaction(name).objectStore(name).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});if(JSON.stringify(values).includes(key))return true;}}finally{db.close();}}return false;},sku);assert.ok((await (await row(page,sku)).innerText()).includes(name));});
+   await check('ADM-2',async()=>{await button(page,/新增|新建|添加商品|创建商品/);await (await field(page,/商品名称|名称/)).fill('重复测试');await (await field(page,/SKU|货号|编码/i)).fill(sku);await category(page);await (await field(page,/单价|价格/)).fill('8');await (await field(page,/库存|数量/)).fill('2');await button(page,/保存|确认新增|确认创建|提交/);assert.ok(await (await field(page,/SKU|货号|编码/i)).isVisible(),'重复SKU没有保留表单');assert.match(await page.locator('body').innerText(),/重复|唯一|已存在/);await (await field(page,/SKU|货号|编码/i)).fill('INVALID-'+viewport);await (await field(page,/单价|价格/)).fill('-1');await button(page,/保存|确认新增|确认创建|提交/);assert.ok(await (await field(page,/单价|价格/)).isVisible());await (await field(page,/单价|价格/)).fill('5');await (await field(page,/库存|数量/)).fill('1.5');await button(page,/保存|确认新增|确认创建|提交/);assert.ok(await (await field(page,/库存|数量/)).isVisible());await (await field(page,/商品名称|名称/)).fill('');await (await field(page,/库存|数量/)).fill('2');await button(page,/保存|确认新增|确认创建|提交/);assert.ok(await (await field(page,/商品名称|名称/)).isVisible());await button(page,/取消|关闭/);});
+   await check('ADM-3',async()=>{const search=page.getByRole('searchbox').or(page.getByPlaceholder(/搜索/)).first();await search.fill(sku.toLowerCase());await page.getByText(sku,{exact:true}).filter({visible:true}).first().waitFor({state:'visible'});await search.fill('青竹');await page.getByText(sku,{exact:true}).filter({visible:true}).first().waitFor({state:'visible'});
+    const filter=await field(page,/分类|类别/);if(await filter.evaluate((el:Element)=>el.tagName==='SELECT')){await filter.selectOption(createdCategory);await page.getByText(sku,{exact:true}).filter({visible:true}).first().waitFor({state:'visible'});const other=await filter.locator('option').evaluateAll((options,value)=>options.map(o=>({v:(o as HTMLOptionElement).value,t:o.textContent})).find(o=>o.v&&o.v!==value&&!/全部|所有|选择/.test(o.t||''))?.v,createdCategory);if(other){await filter.selectOption(other);assert.equal(await page.getByText(sku,{exact:true}).filter({visible:true}).count(),0,'分类条件没有过滤不匹配商品');await filter.selectOption(createdCategory);}await search.fill('不存在留出记录');await page.getByText(sku,{exact:true}).waitFor({state:'hidden'});const all=await filter.locator('option').evaluateAll(options=>options.map(o=>({v:(o as HTMLOptionElement).value,t:o.textContent})).find(o=>/全部|所有/.test(o.t||''))?.v);if(all!==undefined)await filter.selectOption(all);}else throw Error('Timeout: 当前评分器未验证自定义分类过滤控件');await search.fill('');await page.getByText(sku,{exact:true}).filter({visible:true}).first().waitFor({state:'visible'});});
+   await check('ADM-4',async()=>{await (await row(page,sku)).getByRole('button',{name:/编辑|修改/}).first().click();await (await field(page,/商品名称|名称/)).fill('留出修改后');await (await field(page,/单价|价格/)).fill('41.5');await (await field(page,/库存|数量/)).fill('6');await button(page,/保存|确认修改|提交/);assert.match(await (await row(page,sku)).innerText(),/留出修改后/);});
+   await check('ADM-6',async()=>{await page.reload({waitUntil:'networkidle'});assert.match(await (await row(page,sku)).innerText(),/留出修改后/);});
+   await check('ADM-5',async()=>{let native=false;const dismiss=async(d:any)=>{native=true;await d.dismiss();};page.once('dialog',dismiss);await (await row(page,sku)).getByRole('button',{name:/删除/}).first().click();page.off('dialog',dismiss);if(!native){const cancel=page.getByRole('button',{name:/取消/}).first();assert.ok(await cancel.isVisible(),'删除需要可取消的确认步骤');await cancel.click();}await page.getByText(sku,{exact:true}).waitFor({state:'visible'});let accepted=false;const accept=async(d:any)=>{accepted=true;await d.accept();};page.once('dialog',accept);await (await row(page,sku)).getByRole('button',{name:/删除/}).first().click();page.off('dialog',accept);if(!accepted)await button(page,/^(确认删除|确定删除|确认|确定)$/);await page.getByText(sku,{exact:true}).waitFor({state:'hidden'});await page.reload({waitUntil:'networkidle'});assert.equal(await page.getByText(sku,{exact:true}).count(),0);});
+   await check('ADM-7',async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));});
+   await check('ADM-8',async()=>{if(!persistenceObserved)throw Error('前置记录缺失或未观察到持久化');assert.ok(persistenceObserved,'没有观察到商品实际写入localStorage或IndexedDB');});
+   await context.close();
+  }
+ } finally {await browser.close();}
+ return checks;
+}

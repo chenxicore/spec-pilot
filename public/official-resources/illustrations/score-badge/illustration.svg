@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" fill="none">
+  <defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="17" flood-color="#51866F" flood-opacity=".16"/></filter></defs>
+  <rect width="800" height="600" rx="40" fill="#F1FAF6"/>
+  <circle cx="107" cy="105" r="58" fill="#D5F0E3"/><circle cx="699" cy="477" r="80" fill="#E8DEFF"/>
+  <g filter="url(#shadow)"><circle cx="400" cy="276" r="158" fill="#FFF"/><circle cx="400" cy="276" r="128" fill="#68B99A"/><path d="m400 165 30 62 69 10-50 48 12 68-61-33-61 33 12-68-50-48 69-10 30-62Z" fill="#FFF1B5"/><path d="M303 432h194" stroke="#B9DDCD" stroke-width="18" stroke-linecap="round"/><text x="400" y="329" fill="#4F8C72" font-family="system-ui,sans-serif" font-size="30" font-weight="800" text-anchor="middle">挑战完成</text></g>
+  <g fill="#F2B53D"><path d="m194 221 9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3 9-19Z"/><path d="m612 230 8 17 19 3-14 13 3 19-16-9-17 9 3-19-14-13 19-3 9-17Z"/><path d="m634 112 7 14 15 2-11 10 3 15-14-7-13 7 3-15-11-10 15-2 6-14Z"/></g>
+</svg>

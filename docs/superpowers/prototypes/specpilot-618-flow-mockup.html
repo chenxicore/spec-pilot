@@ -1,0 +1,1414 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SpecPilot 6.18 Flow Mockup</title>
+    <style>
+      :root {
+        --bg: #f7f6f2;
+        --paper: #fffdfa;
+        --ink: #17191c;
+        --muted: #75706a;
+        --line: #e8e2d9;
+        --line-strong: #d7cabd;
+        --accent: #c86b47;
+        --accent-strong: #a84c30;
+        --blue: #315f9f;
+        --green: #237a60;
+        --shadow: 0 18px 45px rgba(60, 45, 30, 0.09);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at top left, rgba(200, 107, 71, 0.09), transparent 36%),
+          linear-gradient(180deg, #fbfaf7 0%, var(--bg) 100%);
+        color: var(--ink);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 68px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      .rail {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 18px 10px;
+        border-right: 1px solid var(--line);
+        background: rgba(255, 253, 250, 0.72);
+        backdrop-filter: blur(18px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .mark,
+      .rail-button {
+        width: 38px;
+        height: 38px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+      }
+
+      .mark {
+        background: #15221f;
+        color: #fff;
+        font-weight: 800;
+        letter-spacing: 0;
+      }
+
+      .rail-button {
+        border: 1px solid transparent;
+        color: #6c675f;
+        font-size: 18px;
+      }
+
+      .rail-button.active {
+        border-color: #ead7ca;
+        background: #fff1eb;
+        color: var(--accent-strong);
+      }
+
+      .rail-spacer {
+        flex: 1;
+      }
+
+      .shell {
+        width: min(1260px, calc(100vw - 92px));
+        margin: 0 auto;
+        padding: 34px 28px 46px;
+      }
+
+      .topline {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 34px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .topline strong {
+        color: var(--ink);
+        font-size: 17px;
+      }
+
+      .top-actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      .ghost {
+        border: 1px solid var(--line);
+        background: rgba(255, 253, 250, 0.78);
+        color: #4a4844;
+        border-radius: 999px;
+        padding: 9px 14px;
+        font-weight: 700;
+      }
+
+      .primary-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 310px;
+        gap: 28px;
+        align-items: start;
+      }
+
+      .hero {
+        max-width: 880px;
+        margin: 0 auto;
+        text-align: center;
+        padding-top: 22px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--accent-strong);
+        background: #fff1eb;
+        border: 1px solid #efd7ca;
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 800;
+      }
+
+      h1 {
+        margin: 18px 0 10px;
+        font-size: 44px;
+        line-height: 1.12;
+        letter-spacing: 0;
+      }
+
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 17px;
+      }
+
+      .composer {
+        margin-top: 26px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        border-radius: 22px;
+        overflow: hidden;
+        text-align: left;
+      }
+
+      .composer textarea {
+        display: block;
+        width: 100%;
+        min-height: 168px;
+        resize: none;
+        border: 0;
+        outline: 0;
+        padding: 28px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 19px;
+        line-height: 1.7;
+      }
+
+      .composer textarea::placeholder {
+        color: #a29b93;
+      }
+
+      .composer-bar {
+        border-top: 1px dashed var(--line);
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .composer-tools,
+      .mode-pills {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .icon-button {
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: #fff;
+        color: #625d56;
+        display: grid;
+        place-items: center;
+        font-weight: 900;
+      }
+
+      .run {
+        border: 0;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        padding: 11px 18px;
+        font-size: 15px;
+        font-weight: 900;
+        box-shadow: 0 10px 24px rgba(200, 107, 71, 0.28);
+      }
+
+      .pill {
+        border: 1px solid var(--line);
+        background: rgba(255, 253, 250, 0.84);
+        color: #58534c;
+        border-radius: 999px;
+        padding: 9px 13px;
+        font-size: 14px;
+        font-weight: 800;
+      }
+
+      .pill.active {
+        color: var(--accent-strong);
+        border-color: #e9c7b5;
+        background: #fff1eb;
+      }
+
+      .understanding {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 14px;
+      }
+
+      .under-card {
+        border: 1px solid var(--line);
+        background: rgba(255, 253, 250, 0.9);
+        border-radius: 18px;
+        padding: 16px;
+        text-align: left;
+      }
+
+      .under-card span,
+      .side-card span,
+      .recent-card span {
+        display: inline-block;
+        color: var(--accent-strong);
+        background: #fff1eb;
+        border-radius: 999px;
+        padding: 5px 9px;
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .under-card h3 {
+        margin: 13px 0 7px;
+        font-size: 18px;
+      }
+
+      .under-card p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.55;
+        font-size: 14px;
+      }
+
+      .side {
+        position: sticky;
+        top: 24px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .side-card {
+        background: rgba(255, 253, 250, 0.86);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 18px;
+      }
+
+      .side-card h2 {
+        margin: 12px 0 8px;
+        font-size: 20px;
+      }
+
+      .side-card p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.6;
+        font-size: 14px;
+      }
+
+      .steps {
+        margin: 16px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 10px;
+      }
+
+      .steps li {
+        display: grid;
+        grid-template-columns: 24px 1fr;
+        gap: 10px;
+        align-items: start;
+        color: #59544e;
+        font-size: 14px;
+      }
+
+      .dot {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #f2eee8;
+        color: #8a8278;
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .done .dot {
+        background: #e8f5ef;
+        color: var(--green);
+      }
+
+      .current .dot {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .delivery-preview {
+        margin-top: 32px;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 14px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 22px;
+      }
+
+      .section-head p {
+        margin: 4px 0 0;
+        color: var(--muted);
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .tab {
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #fffdfa;
+        color: #5f5a53;
+        font-weight: 800;
+      }
+
+      .tab.active {
+        background: #17201e;
+        color: #fff;
+        border-color: #17201e;
+      }
+
+      .preview-grid {
+        display: grid;
+        grid-template-columns: 1.25fr 0.9fr;
+        gap: 16px;
+      }
+
+      .artifact {
+        min-height: 296px;
+        background: #fffdfa;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        padding: 20px;
+        box-shadow: var(--shadow);
+      }
+
+      .artifact h3 {
+        margin: 0 0 14px;
+        font-size: 20px;
+      }
+
+      .browser-frame {
+        border: 1px solid var(--line-strong);
+        border-radius: 16px;
+        overflow: hidden;
+        background: #f6f8f8;
+      }
+
+      .browser-top {
+        height: 32px;
+        border-bottom: 1px solid var(--line);
+        background: #f2eee8;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 12px;
+      }
+
+      .browser-top i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #d2c8bd;
+      }
+
+      .prototype-page {
+        height: 198px;
+        padding: 18px;
+        background:
+          linear-gradient(135deg, rgba(49, 95, 159, 0.16), transparent 42%),
+          #ffffff;
+      }
+
+      .proto-nav,
+      .proto-cards {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .proto-brand {
+        width: 126px;
+        height: 18px;
+        border-radius: 999px;
+        background: #173a68;
+      }
+
+      .proto-lines {
+        margin-top: 30px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .proto-lines b {
+        width: 58%;
+        height: 24px;
+        border-radius: 999px;
+        background: #121820;
+      }
+
+      .proto-lines i {
+        width: 72%;
+        height: 10px;
+        border-radius: 999px;
+        background: #cad7e3;
+      }
+
+      .proto-cards {
+        margin-top: 26px;
+      }
+
+      .proto-card {
+        height: 44px;
+        flex: 1;
+        border-radius: 12px;
+        background: #eef3f7;
+        border: 1px solid #dce5ec;
+      }
+
+      .artifact-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .artifact-row {
+        display: grid;
+        grid-template-columns: 34px 1fr auto;
+        gap: 10px;
+        align-items: center;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+      }
+
+      .artifact-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: var(--blue);
+        font-weight: 900;
+      }
+
+      .artifact-row strong {
+        display: block;
+        font-size: 14px;
+      }
+
+      .artifact-row small {
+        color: var(--muted);
+      }
+
+      .status-chip {
+        color: var(--green);
+        background: #e8f5ef;
+        border-radius: 999px;
+        padding: 5px 8px;
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .recent {
+        margin-top: 34px;
+      }
+
+      .recent-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+
+      .recent-card {
+        min-height: 142px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(255, 253, 250, 0.86);
+        padding: 16px;
+      }
+
+      .recent-card h3 {
+        margin: 20px 0 6px;
+        font-size: 18px;
+      }
+
+      .recent-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .page-matrix {
+        margin-top: 42px;
+        padding-top: 34px;
+        border-top: 1px solid var(--line);
+      }
+
+      .matrix-lead {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 20px;
+        align-items: end;
+        margin-bottom: 18px;
+      }
+
+      .matrix-lead h2 {
+        margin: 0;
+        font-size: 28px;
+      }
+
+      .matrix-lead p {
+        margin: 7px 0 0;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .flow-strip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        color: #6f6860;
+        font-weight: 800;
+        font-size: 13px;
+      }
+
+      .flow-strip span {
+        border: 1px solid var(--line);
+        background: #fffdfa;
+        border-radius: 999px;
+        padding: 8px 11px;
+      }
+
+      .screen-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .screen-card {
+        background: rgba(255, 253, 250, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 18px;
+        min-height: 330px;
+      }
+
+      .screen-caption span {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 6px 10px;
+        background: #fff1eb;
+        color: var(--accent-strong);
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .screen-caption h3 {
+        margin: 14px 0 8px;
+        font-size: 22px;
+      }
+
+      .screen-caption p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.62;
+        font-size: 14px;
+      }
+
+      .screen-points {
+        margin: 16px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 9px;
+      }
+
+      .screen-points li {
+        display: flex;
+        gap: 8px;
+        color: #514d47;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+
+      .screen-points li::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        margin-top: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        flex: none;
+      }
+
+      .mini-screen {
+        border: 1px solid var(--line-strong);
+        background: #fbfaf7;
+        border-radius: 18px;
+        overflow: hidden;
+        min-height: 288px;
+        display: grid;
+        grid-template-rows: 34px 1fr;
+      }
+
+      .mini-bar {
+        border-bottom: 1px solid var(--line);
+        background: #f2eee8;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 12px;
+      }
+
+      .mini-bar i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #d3c8bc;
+      }
+
+      .mini-body {
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+        align-content: start;
+      }
+
+      .mini-hero {
+        text-align: center;
+        padding: 10px 0 4px;
+      }
+
+      .mini-title {
+        width: 62%;
+        height: 22px;
+        border-radius: 999px;
+        background: #17191c;
+        margin: 0 auto 10px;
+      }
+
+      .mini-subtitle {
+        width: 76%;
+        height: 9px;
+        border-radius: 999px;
+        background: #d4d0ca;
+        margin: 0 auto;
+      }
+
+      .mini-input {
+        height: 86px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: #fff;
+      }
+
+      .mini-row,
+      .mini-pill-row {
+        display: flex;
+        gap: 7px;
+      }
+
+      .mini-pill {
+        height: 24px;
+        min-width: 48px;
+        border-radius: 999px;
+        background: #f1ede8;
+        border: 1px solid var(--line);
+      }
+
+      .mini-pill.dark {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .mini-card-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .mini-block {
+        min-height: 58px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fffdfa;
+      }
+
+      .mini-two-col {
+        display: grid;
+        grid-template-columns: 0.68fr 1.32fr;
+        gap: 10px;
+      }
+
+      .mini-chat,
+      .mini-doc,
+      .mini-preview,
+      .mini-table,
+      .mini-console {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        min-height: 190px;
+        padding: 10px;
+        display: grid;
+        gap: 8px;
+        align-content: start;
+      }
+
+      .bubble {
+        min-height: 28px;
+        border-radius: 12px;
+        background: #f2eee8;
+      }
+
+      .bubble.accent {
+        background: #fff1eb;
+        border: 1px solid #efd7ca;
+      }
+
+      .doc-line {
+        height: 9px;
+        border-radius: 999px;
+        background: #d8d3cc;
+      }
+
+      .doc-line.strong {
+        width: 60%;
+        height: 18px;
+        background: #17191c;
+      }
+
+      .mini-preview {
+        background:
+          linear-gradient(135deg, rgba(49, 95, 159, 0.13), transparent 48%),
+          #fff;
+      }
+
+      .mini-preview .doc-line.strong {
+        width: 72%;
+        height: 22px;
+        background: #152342;
+      }
+
+      .mini-table {
+        grid-template-rows: repeat(5, 28px);
+      }
+
+      .mini-table-row {
+        border-radius: 10px;
+        background: #f5f2ed;
+        display: grid;
+        grid-template-columns: 38px 1fr 54px;
+        gap: 8px;
+        padding: 7px;
+      }
+
+      .mini-table-row b,
+      .mini-table-row i,
+      .mini-table-row em {
+        display: block;
+        border-radius: 999px;
+        background: #d5d0c9;
+      }
+
+      .mini-console {
+        background: #18201e;
+      }
+
+      .mini-console .doc-line {
+        background: #5e746e;
+      }
+
+      .mini-console .doc-line.strong {
+        background: #c6f2dc;
+      }
+
+      .mobile-map {
+        margin-top: 18px;
+        background: rgba(255, 253, 250, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: 0.8fr 1.2fr;
+        gap: 22px;
+      }
+
+      .mobile-phone {
+        width: 220px;
+        max-width: 100%;
+        margin: 0 auto;
+        border: 1px solid var(--line-strong);
+        border-radius: 28px;
+        padding: 14px;
+        background: #17191c;
+        box-shadow: 0 18px 35px rgba(23, 25, 28, 0.16);
+      }
+
+      .phone-screen {
+        min-height: 390px;
+        border-radius: 20px;
+        background: #fffdfa;
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+        align-content: start;
+      }
+
+      .bottom-nav {
+        margin-top: auto;
+        height: 44px;
+        border-radius: 16px;
+        background: #f2eee8;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+        padding: 8px;
+      }
+
+      .bottom-nav i {
+        border-radius: 999px;
+        background: #d7d0c7;
+      }
+
+      .mobile-notes {
+        align-self: center;
+      }
+
+      .mobile-notes h3 {
+        margin: 0 0 10px;
+        font-size: 22px;
+      }
+
+      .mobile-notes p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      @media (max-width: 1100px) {
+        .primary-layout,
+        .screen-card,
+        .mobile-map {
+          grid-template-columns: 1fr;
+        }
+
+        .side {
+          position: static;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+
+        .rail {
+          position: sticky;
+          z-index: 10;
+          height: auto;
+          flex-direction: row;
+          justify-content: center;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .shell {
+          width: 100%;
+          padding: 22px 16px 36px;
+        }
+
+        h1 {
+          font-size: 34px;
+        }
+
+        .understanding,
+        .preview-grid,
+        .recent-grid,
+        .screen-grid,
+        .matrix-lead {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="rail" aria-label="主导航">
+        <div class="mark">SP</div>
+        <div class="rail-button active">⌂</div>
+        <div class="rail-button">＋</div>
+        <div class="rail-button">□</div>
+        <div class="rail-button">◇</div>
+        <div class="rail-button">↗</div>
+        <div class="rail-spacer"></div>
+        <div class="rail-button">?</div>
+      </aside>
+
+      <main class="shell">
+        <header class="topline">
+          <div><strong>SpecPilot</strong> / 当前项目生成会话</div>
+          <div class="top-actions">
+            <button class="ghost">项目库</button>
+            <button class="ghost">连接 CLI</button>
+          </div>
+        </header>
+
+        <div class="primary-layout">
+          <section>
+            <div class="hero">
+              <div class="badge">6.18 流程原型 · 项目先理解再生成</div>
+              <h1>你想交付什么？</h1>
+              <p>一句话、截图、文档或代码目录都可以。先形成项目草稿，再生成 PRD、原型、方案、计划和任务包。</p>
+
+              <div class="composer">
+                <textarea readonly>我想做一个医疗器械公司的官网，重点展示产品、资质认证和联系方式。</textarea>
+                <div class="composer-bar">
+                  <div class="composer-tools">
+                    <button class="icon-button">↥</button>
+                    <button class="icon-button">⌘</button>
+                    <div class="mode-pills">
+                      <span class="pill active">官网</span>
+                      <span class="pill">SaaS 后台</span>
+                      <span class="pill">移动应用</span>
+                      <span class="pill">已有项目</span>
+                    </div>
+                  </div>
+                  <button class="run">生成项目草稿</button>
+                </div>
+              </div>
+
+              <div class="understanding">
+                <article class="under-card">
+                  <span>项目判断</span>
+                  <h3>官网 / 品牌展示</h3>
+                  <p>不是后台系统，优先组织品牌、产品、资质、咨询转化路径。</p>
+                </article>
+                <article class="under-card">
+                  <span>页面范围</span>
+                  <h3>5 个页面</h3>
+                  <p>首页、产品中心、产品详情、资质认证、联系我们。</p>
+                </article>
+                <article class="under-card">
+                  <span>待确认</span>
+                  <h3>3 个问题</h3>
+                  <p>产品分类、合规资质材料、主转化动作是否为电话咨询。</p>
+                </article>
+              </div>
+            </div>
+
+            <section class="delivery-preview">
+              <div class="section-head">
+                <div>
+                  <h2>生成后的交付工作台</h2>
+                  <p>确认范围后再进入这里，先看产物，再决定导出或交给 CLI 执行。</p>
+                </div>
+                <div class="tabs">
+                  <span class="tab active">原型</span>
+                  <span class="tab">PRD</span>
+                  <span class="tab">方案</span>
+                  <span class="tab">计划</span>
+                  <span class="tab">任务包</span>
+                </div>
+              </div>
+
+              <div class="preview-grid">
+                <article class="artifact">
+                  <h3>官网原型预览</h3>
+                  <div class="browser-frame">
+                    <div class="browser-top"><i></i><i></i><i></i></div>
+                    <div class="prototype-page">
+                      <div class="proto-nav">
+                        <div class="proto-brand"></div>
+                        <span class="pill">产品中心</span>
+                      </div>
+                      <div class="proto-lines">
+                        <b></b>
+                        <i></i>
+                        <i style="width: 52%"></i>
+                      </div>
+                      <div class="proto-cards">
+                        <div class="proto-card"></div>
+                        <div class="proto-card"></div>
+                        <div class="proto-card"></div>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="artifact">
+                  <h3>交付物清单</h3>
+                  <div class="artifact-list">
+                    <div class="artifact-row">
+                      <div class="artifact-icon">P</div>
+                      <div><strong>PRD 草案</strong><small>目标、范围、页面、验收</small></div>
+                      <span class="status-chip">可审阅</span>
+                    </div>
+                    <div class="artifact-row">
+                      <div class="artifact-icon">UI</div>
+                      <div><strong>HTML 原型</strong><small>可点击页面与视觉规范</small></div>
+                      <span class="status-chip">主产物</span>
+                    </div>
+                    <div class="artifact-row">
+                      <div class="artifact-icon">T</div>
+                      <div><strong>Agent 任务包</strong><small>最后再导出或执行</small></div>
+                      <span class="status-chip">后置</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </section>
+
+            <section class="recent">
+              <div class="section-head">
+                <div>
+                  <h2>最近项目</h2>
+                  <p>保留参考页的轻量项目入口，但不抢当前创建流程。</p>
+                </div>
+                <button class="ghost">查看全部</button>
+              </div>
+              <div class="recent-grid">
+                <article class="recent-card">
+                  <span>官网</span>
+                  <h3>医疗器械官网</h3>
+                  <p>已生成原型 · 2 分钟前</p>
+                </article>
+                <article class="recent-card">
+                  <span>SaaS</span>
+                  <h3>升级管理平台</h3>
+                  <p>PRD 审阅中 · 昨天</p>
+                </article>
+                <article class="recent-card">
+                  <span>已有项目</span>
+                  <h3>库存系统改造</h3>
+                  <p>任务包待执行 · 3 天前</p>
+                </article>
+              </div>
+            </section>
+          </section>
+
+          <aside class="side">
+            <article class="side-card">
+              <span>当前阶段</span>
+              <h2>系统理解中</h2>
+              <p>用户还在确认范围，暂不展示复杂执行入口。</p>
+              <ol class="steps">
+                <li class="done"><b class="dot">1</b><strong>输入想法 / 材料</strong></li>
+                <li class="current"><b class="dot">2</b><strong>系统理解与确认</strong></li>
+                <li><b class="dot">3</b><strong>生成交付物</strong></li>
+                <li><b class="dot">4</b><strong>审阅修改</strong></li>
+                <li><b class="dot">5</b><strong>导出或 CLI 执行</strong></li>
+              </ol>
+            </article>
+
+            <article class="side-card">
+              <span>材料收件箱</span>
+              <h2>2 份上下文</h2>
+              <p>一句主需求 + 一张产品截图。补材料是辅助动作，不作为首屏主入口。</p>
+            </article>
+
+            <article class="side-card">
+              <span>设计原则</span>
+              <h2>先会话，后工具</h2>
+              <p>左侧导航只负责切换项目；当前页面负责把想法变成交付物。</p>
+            </article>
+          </aside>
+        </div>
+
+        <section class="page-matrix" aria-label="完整页面矩阵">
+          <div class="matrix-lead">
+            <div>
+              <h2>完整页面矩阵</h2>
+              <p>这部分补齐“别的页面”：同一套视觉标准下，每个页面只服务一个主任务，工具入口按阶段逐步出现。</p>
+            </div>
+            <div class="flow-strip" aria-label="产品流程">
+              <span>输入</span>
+              <span>理解</span>
+              <span>生成</span>
+              <span>审阅</span>
+              <span>执行</span>
+              <span>沉淀</span>
+            </div>
+          </div>
+
+          <div class="screen-grid">
+            <article class="screen-card">
+              <div class="mini-screen" aria-hidden="true">
+                <div class="mini-bar"><i></i><i></i><i></i></div>
+                <div class="mini-body">
+                  <div class="mini-hero">
+                    <div class="mini-title"></div>
+                    <div class="mini-subtitle"></div>
+                  </div>
+                  <div class="mini-input"></div>
+                  <div class="mini-pill-row">
+                    <div class="mini-pill dark"></div>
+                    <div class="mini-pill"></div>
+                    <div class="mini-pill"></div>
+                    <div class="mini-pill"></div>
+                  </div>
+                  <div class="mini-card-grid">
+                    <div class="mini-block"></div>
+                    <div class="mini-block"></div>
+                    <div class="mini-block"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="screen-caption">
+                <span>01 启动页</span>
+                <h3>像参考页一样轻，只问“你想做什么”</h3>
+                <p>首屏不铺开材料、执行、导出和复杂设置。用户先输入一句话，系统只给项目类型和偏好选择。</p>
+                <ul class="screen-points">
+                  <li>主按钮：生成项目草稿</li>
+                  <li>辅助入口：上传材料、选择类型、最近项目</li>
+                  <li>不出现：任务包、CLI 执行、复杂交付物列表</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="screen-card">
+              <div class="mini-screen" aria-hidden="true">
+                <div class="mini-bar"><i></i><i></i><i></i></div>
+                <div class="mini-body">
+                  <div class="mini-card-grid">
+                    <div class="mini-block"></div>
+                    <div class="mini-block"></div>
+                    <div class="mini-block"></div>
+                  </div>
+                  <div class="mini-two-col">
+                    <div class="mini-chat">
+                      <div class="bubble accent"></div>
+                      <div class="bubble"></div>
+                      <div class="bubble"></div>
+                    </div>
+                    <div class="mini-doc">
+                      <div class="doc-line strong"></div>
+                      <div class="doc-line"></div>
+                      <div class="doc-line" style="width: 86%"></div>
+                      <div class="doc-line" style="width: 68%"></div>
+                      <div class="mini-row">
+                        <div class="mini-pill dark"></div>
+                        <div class="mini-pill"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="screen-caption">
+                <span>02 理解确认页</span>
+                <h3>先把系统理解摊开，让用户确认</h3>
+                <p>这里不是最终交付物，而是需求澄清页。系统说清楚项目判断、页面范围、默认假设和待确认问题。</p>
+                <ul class="screen-points">
+                  <li>主按钮：确认范围并生成</li>
+                  <li>辅助按钮：补充材料、改项目类型</li>
+                  <li>用户能看懂系统接下来会按什么方向生成</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="screen-card">
+              <div class="mini-screen" aria-hidden="true">
+                <div class="mini-bar"><i></i><i></i><i></i></div>
+                <div class="mini-body">
+                  <div class="mini-pill-row">
+                    <div class="mini-pill dark"></div>
+                    <div class="mini-pill"></div>
+                    <div class="mini-pill"></div>
+                    <div class="mini-pill"></div>
+                    <div class="mini-pill"></div>
+                  </div>
+                  <div class="mini-two-col">
+                    <div class="mini-preview">
+                      <div class="doc-line strong"></div>
+                      <div class="doc-line" style="width: 90%"></div>
+                      <div class="doc-line" style="width: 72%"></div>
+                      <div class="mini-card-grid">
+                        <div class="mini-block"></div>
+                        <div class="mini-block"></div>
+                        <div class="mini-block"></div>
+                      </div>
+                    </div>
+                    <div class="mini-doc">
+                      <div class="doc-line strong"></div>
+                      <div class="doc-line"></div>
+                      <div class="doc-line"></div>
+                      <div class="doc-line" style="width: 62%"></div>
+                      <div class="mini-block"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="screen-caption">
+                <span>03 交付工作台</span>
+                <h3>生成后直接看产物，不看工具堆</h3>
+                <p>PRD、原型、方案、计划、验收和任务包是同一个项目的多个视角。默认打开用户最关心的原型或决策。</p>
+                <ul class="screen-points">
+                  <li>主区域：当前交付物内容</li>
+                  <li>顶部动作：修改需求、重新生成</li>
+                  <li>导出和执行放在工作台后段，不抢主视线</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="screen-card">
+              <div class="mini-screen" aria-hidden="true">
+                <div class="mini-bar"><i></i><i></i><i></i></div>
+                <div class="mini-body">
+                  <div class="mini-two-col">
+                    <div class="mini-chat">
+                      <div class="bubble accent"></div>
+                      <div class="bubble"></div>
+                      <div class="bubble accent" style="height: 48px"></div>
+                      <div class="bubble"></div>
+                    </div>
+                    <div class="mini-preview">
+                      <div class="doc-line strong"></div>
+                      <div class="doc-line"></div>
+                      <div class="doc-line" style="width: 74%"></div>
+                      <div class="mini-card-grid">
+                        <div class="mini-block"></div>
+                        <div class="mini-block"></div>
+                        <div class="mini-block"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mini-pill-row">
+                    <div class="mini-pill dark"></div>
+                    <div class="mini-pill"></div>
+                    <div class="mini-pill"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="screen-caption">
+                <span>04 原型审阅页</span>
+                <h3>左边说怎么改，右边看结果</h3>
+                <p>这是 SpecPilot 最该强化的地方：用户不是填表单，而是围绕产物对话，边看边改。</p>
+                <ul class="screen-points">
+                  <li>左侧：修改对话和历史修改记录</li>
+                  <li>右侧：可点击原型或文档预览</li>
+                  <li>每次修改都回写到项目草稿和交付物</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="screen-card">
+              <div class="mini-screen" aria-hidden="true">
+                <div class="mini-bar"><i></i><i></i><i></i></div>
+                <div class="mini-body">
+                  <div class="mini-table">
+                    <div class="mini-table-row"><b></b><i></i><em></em></div>
+                    <div class="mini-table-row"><b></b><i></i><em></em></div>
+                    <div class="mini-table-row"><b></b><i></i><em></em></div>
+                    <div class="mini-table-row"><b></b><i></i><em></em></div>
+                    <div class="mini-table-row"><b></b><i></i><em></em></div>
+                  </div>
+                  <div class="mini-console">
+                    <div class="doc-line strong"></div>
+                    <div class="doc-line"></div>
+                    <div class="doc-line" style="width: 84%"></div>
+                    <div class="doc-line" style="width: 70%"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="screen-caption">
+                <span>05 任务包 / CLI 执行页</span>
+                <h3>确认后再执行，执行前能看清风险</h3>
+                <p>这里才出现 Codex CLI、Claude Code、Gemini、OpenCode。用户能选择执行器、看任务拆分和回滚风险。</p>
+                <ul class="screen-points">
+                  <li>主按钮：交给选中的 CLI 执行</li>
+                  <li>必须展示：任务、目标文件、测试命令、风险</li>
+                  <li>执行日志独立展示，不污染需求确认页</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="screen-card">
+              <div class="mini-screen" aria-hidden="true">
+                <div class="mini-bar"><i></i><i></i><i></i></div>
+                <div class="mini-body">
+                  <div class="mini-pill-row">
+                    <div class="mini-pill dark"></div>
+                    <div class="mini-pill"></div>
+                    <div class="mini-pill"></div>
+                  </div>
+                  <div class="mini-card-grid">
+                    <div class="mini-block" style="min-height: 92px"></div>
+                    <div class="mini-block" style="min-height: 92px"></div>
+                    <div class="mini-block" style="min-height: 92px"></div>
+                  </div>
+                  <div class="mini-table">
+                    <div class="mini-table-row"><b></b><i></i><em></em></div>
+                    <div class="mini-table-row"><b></b><i></i><em></em></div>
+                    <div class="mini-table-row"><b></b><i></i><em></em></div>
+                  </div>
+                </div>
+              </div>
+              <div class="screen-caption">
+                <span>06 项目库 / 历史项目</span>
+                <h3>像参考页一样能回到历史，但服务交付状态</h3>
+                <p>项目库不是模板市场，而是项目沉淀：每个项目显示当前阶段、交付物、执行记录和下一步动作。</p>
+                <ul class="screen-points">
+                  <li>卡片：项目类型、最近产物、当前状态</li>
+                  <li>筛选：全部、官网、SaaS、已有项目、已执行</li>
+                  <li>点击后回到对应项目的工作台状态</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+
+          <div class="mobile-map">
+            <div class="mobile-phone" aria-hidden="true">
+              <div class="phone-screen">
+                <div class="mini-title" style="width: 74%; height: 18px"></div>
+                <div class="mini-input"></div>
+                <div class="mini-block"></div>
+                <div class="mini-block"></div>
+                <div class="mini-pill dark" style="width: 100%"></div>
+                <div class="bottom-nav"><i></i><i></i><i></i><i></i></div>
+              </div>
+            </div>
+            <div class="mobile-notes">
+              <span class="badge">移动端原则</span>
+              <h3>手机上不做复杂三栏，只保留当前任务</h3>
+              <p>移动端按阶段纵向展开：输入、理解卡、主产物、下一步动作。底部导航只放当前项目、项目库、材料和设置，CLI 执行默认进入独立页，避免按钮挤在一起。</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

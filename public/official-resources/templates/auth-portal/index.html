@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>安全认证门户 · 企业级综合运营管理工作台</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="shell.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <a class="side-brand" href="index.html">
+        <span class="mark">SP</span>
+        <div>
+          <span>企业级综合运营管理工作台</span>
+          <small class="brand-sub">Enterprise Ops</small>
+        </div>
+      </a>
+      <div class="side-search">
+        <span>全局检索问题与模块...</span>
+        <kbd>⌘K</kbd>
+      </div>
+      <div class="side-section">业务功能矩阵</div>
+      <nav class="nav">
+        <a href="auth.html" class="nav-item active" data-page="auth">
+          <span class="nav-dot"></span>
+          <span>安全认证门户</span>
+        </a>
+        <a href="index.html" class="nav-item" data-page="index">
+          <span class="nav-dot"></span>
+          <span>运营监控主工作台</span>
+        </a>
+        <a href="dashboard.html" class="nav-item" data-page="dashboard">
+          <span class="nav-dot"></span>
+          <span>个人驾驶舱</span>
+        </a>
+        <a href="responsibility.html" class="nav-item" data-page="responsibility">
+          <span class="nav-dot"></span>
+          <span>责任分派台</span>
+        </a>
+        <a href="poc-risk.html" class="nav-item" data-page="poc-risk">
+          <span class="nav-dot"></span>
+          <span>POC 风险看板</span>
+        </a>
+        <a href="analytics.html" class="nav-item" data-page="analytics">
+          <span class="nav-dot"></span>
+          <span>BI 分析大盘</span>
+        </a>
+        <a href="system-admin.html" class="nav-item" data-page="system-admin">
+          <span class="nav-dot"></span>
+          <span>系统配置后台</span>
+        </a>
+      </nav>
+      <div class="side-user">
+        <span class="user-avatar">李</span>
+        <div class="user-meta">
+          <strong>李明 · 研发一组</strong>
+          <span>主任工程师 · 在线</span>
+        </div>
+        <span class="status-online" title="在线"></span>
+        <a href="login.html" class="side-logout" data-action="logout" title="退出登录">退出登录</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button type="button" class="side-toggle-btn" id="sidebarToggleBtn" title="折叠/展开侧边栏" aria-label="切换侧边栏">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div class="crumbs">
+          <span>企业级综合运营管理工作台</span>
+          <span>安全认证门户</span>
+        </div>
+        <div class="pill-live">
+          <span class="dot"></span>
+          <span>企业统一身份认证 (LDAP / SSO) 已启用</span>
+        </div>
+      </header>
+
+      <div class="page">
+        <div class="auth-split">
+          <section class="auth-policy">
+            <div>
+              <span class="mono-id" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.2);color:#93c5fd;">ENTERPRISE SECURITY · IAM</span>
+              <h1 style="font-size:26px;margin:14px 0 10px;color:#fff;letter-spacing:-0.02em;">企业级账户安全与凭证中心</h1>
+              <p style="color:rgba(255,255,255,0.75);font-size:13.5px;line-height:1.6;margin:0 0 24px;">
+                支持研发、测试与质量管理员通过域账号快速切换视角，遵循等保三级口令复杂度规范并记录完整登录审计轨迹。
+              </p>
+              <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;color:rgba(255,255,255,0.88);">
+                <div style="display:flex;justify-content:space-between;padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:8px;">
+                  <span>当前登录域账号</span>
+                  <strong style="font-family:var(--font-mono);">liming@sec-rd.corp</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:8px;">
+                  <span>所属职能角色</span>
+                  <strong>研发工程师 / 模块负责人</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:10px 14px;background:rgba(255,255,255,0.06);border-radius:8px;">
+                  <span>平台 API 访问令牌</span>
+                  <span style="color:#4ade80;font-weight:600;">已绑定 · 有效期剩余 62 天</span>
+                </div>
+              </div>
+            </div>
+            <div style="padding-top:20px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;color:rgba(255,255,255,0.6);">
+              最近登录：2026-10-16 09:05 · 内网研发专区 (10.24.18.92)
+            </div>
+          </section>
+
+          <section class="auth-card state-container" data-prototype-surface="data">
+            <div class="state-loading" data-prototype-state="loading" hidden role="status">正在校验安全凭证...</div>
+            <div class="state-error" data-prototype-state="error" hidden role="alert">原密码或验证码校验未通过，请重新输入</div>
+            <div class="state-populated" data-prototype-state="populated">
+              <div class="card-head" style="margin-bottom:18px;">
+                <div>
+                  <h2 style="font-size:18px;margin:0;">账号登录切换与密码修改</h2>
+                  <span class="card-sub">首次登录或定期轮换口令需至少 10 位并包含大小写字母与数字</span>
+                </div>
+                <span class="pill ok">会话安全</span>
+              </div>
+
+              <form id="authSecurityForm" style="display:flex;flex-direction:column;gap:14px;" onsubmit="return false;">
+                <div>
+                  <label for="authAccountInput" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;">企业工号 / 邮箱账号</label>
+                  <input id="authAccountInput" class="field" type="text" value="liming@sec-rd.corp" style="width:100%;" />
+                </div>
+                <div>
+                  <label for="authRoleSelect" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;">当前工作台检验角色视角</label>
+                  <select id="authRoleSelect" class="field" style="width:100%;">
+                    <option value="dev">研发工程师 (可更新根因、提交补丁与复盘)</option>
+                    <option value="qa">测试验证工程师 (可录入问题、回归关闭与打回)</option>
+                    <option value="admin">质量与系统管理员 (可配置同步规则与导出全量报表)</option>
+                  </select>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                  <div>
+                    <label for="oldPwdInput" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;">当前密码</label>
+                    <input id="oldPwdInput" class="field" type="password" placeholder="输入当前登录密码" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label for="newPwdInput" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;">新设安全密码</label>
+                    <input id="newPwdInput" class="field" type="password" placeholder="至少 10 位混合字符" style="width:100%;" />
+                  </div>
+                </div>
+                <div style="display:flex;gap:10px;padding-top:8px;">
+                  <a href="index.html" class="btn btn-primary" data-action="login" style="flex:1;justify-content:center;text-decoration:none;">登录并进入工作台</a>
+                  <button type="button" class="btn btn-secondary" data-action="save">修改密码</button>
+                  <button type="button" class="btn btn-secondary" data-action="sync">刷新 SSO 令牌</button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

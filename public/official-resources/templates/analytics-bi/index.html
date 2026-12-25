@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BI 分析大盘 · 企业级综合运营管理工作台</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="shell.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <a class="side-brand" href="index.html">
+        <span class="mark">SP</span>
+        <div>
+          <span>企业级综合运营管理工作台</span>
+          <small class="brand-sub">Enterprise Ops</small>
+        </div>
+      </a>
+      <div class="side-search">
+        <span>全局检索问题与模块...</span>
+        <kbd>⌘K</kbd>
+      </div>
+      <div class="side-section">业务功能矩阵</div>
+      <nav class="nav">
+        <a href="auth.html" class="nav-item" data-page="auth">
+          <span class="nav-dot"></span>
+          <span>安全认证门户</span>
+        </a>
+        <a href="index.html" class="nav-item" data-page="index">
+          <span class="nav-dot"></span>
+          <span>运营监控主工作台</span>
+        </a>
+        <a href="dashboard.html" class="nav-item" data-page="dashboard">
+          <span class="nav-dot"></span>
+          <span>个人驾驶舱</span>
+        </a>
+        <a href="responsibility.html" class="nav-item" data-page="responsibility">
+          <span class="nav-dot"></span>
+          <span>责任分派台</span>
+        </a>
+        <a href="poc-risk.html" class="nav-item" data-page="poc-risk">
+          <span class="nav-dot"></span>
+          <span>POC 风险看板</span>
+        </a>
+        <a href="analytics.html" class="nav-item active" data-page="analytics">
+          <span class="nav-dot"></span>
+          <span>BI 分析大盘</span>
+        </a>
+        <a href="system-admin.html" class="nav-item" data-page="system-admin">
+          <span class="nav-dot"></span>
+          <span>系统配置后台</span>
+        </a>
+      </nav>
+      <div class="side-user">
+        <span class="user-avatar">李</span>
+        <div class="user-meta">
+          <strong>李明 · 研发一组</strong>
+          <span>主任工程师 · 在线</span>
+        </div>
+        <span class="status-online" title="在线"></span>
+        <a href="login.html" class="side-logout" data-action="logout" title="退出登录">退出登录</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button type="button" class="side-toggle-btn" id="sidebarToggleBtn" title="折叠/展开侧边栏" aria-label="切换侧边栏">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div class="crumbs">
+          <span>企业级综合运营管理工作台</span>
+          <span>BI 分析大盘</span>
+        </div>
+        <div class="product-pills" role="tablist" aria-label="统计周期切换">
+          <button type="button" class="seg-pill active">近 30 天</button>
+          <button type="button" class="seg-pill">2026 Q3</button>
+          <button type="button" class="seg-pill">2026 Q4 (当前)</button>
+        </div>
+        <div class="pill-live">
+          <span class="dot"></span>
+          <span>BI 数据集已更新 · 10:00</span>
+        </div>
+      </header>
+
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h1>多产品线质量趋势与根因分布大盘</h1>
+            <p>按产品版本、缺陷根因、发现阶段与模块密度量化评估研发逃逸率与现场稳定性</p>
+          </div>
+          <div class="page-actions">
+            <button type="button" class="btn btn-secondary" data-action="sync">刷新统计口径</button>
+            <button type="button" class="btn btn-primary" data-action="export">导出质量月报 CSV</button>
+          </div>
+        </div>
+
+        <section class="kpis" aria-label="全局统计指标">
+          <article class="kpi">
+            <div class="kpi-top"><span class="kpi-label">月度业务事件总量</span><span class="kpi-delta up">-14.2% 环比下降</span></div>
+            <div class="kpi-val">128</div>
+            <div class="kpi-foot">
+              <span class="card-sub">上月同期 149 单</span>
+              <svg class="spark-mini" viewBox="0 0 88 28" fill="none" aria-hidden="true">
+                <path d="M2 8L20 12L38 10L56 17L72 19L86 24" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </article>
+          <article class="kpi">
+            <div class="kpi-top"><span class="kpi-label">版本升级引入占比</span><span class="kpi-delta warn">重点治理项</span></div>
+            <div class="kpi-val">26.5%</div>
+            <div class="kpi-foot">
+              <span class="card-sub">主要集中在配置迁移</span>
+              <svg class="spark-mini" viewBox="0 0 88 28" fill="none" aria-hidden="true">
+                <path d="M2 18L20 16L38 19L56 12L72 14L86 11" stroke="#d97706" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </article>
+          <article class="kpi">
+            <div class="kpi-top"><span class="kpi-label">测试漏测逃逸率</span><span class="kpi-delta up">-2.1% 改善</span></div>
+            <div class="kpi-val">8.4%</div>
+            <div class="kpi-foot">
+              <span class="card-sub">自动化回归覆盖提升</span>
+              <svg class="spark-mini" viewBox="0 0 88 28" fill="none" aria-hidden="true">
+                <path d="M2 10L20 12L38 15L56 18L72 20L86 23" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </article>
+          <article class="kpi">
+            <div class="kpi-top"><span class="kpi-label">复盘改进项落实率</span><span class="kpi-delta up">+6.8%</span></div>
+            <div class="kpi-val">91.8%</div>
+            <div class="kpi-foot">
+              <span class="card-sub">45 / 49 项已合入主干</span>
+              <svg class="spark-mini" viewBox="0 0 88 28" fill="none" aria-hidden="true">
+                <path d="M2 22L20 19L38 16L56 13L72 9L86 5" stroke="#0d9488" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </article>
+        </section>
+
+        <div class="chart-grid">
+          <section class="card" style="margin-bottom:0;">
+            <div class="card-head">
+              <div>
+                <h3>近 8 周新增业务事件与闭环趋势对比</h3>
+                <span class="card-sub">蓝色：每周新增问题单 · 绿色：每周闭环归档单</span>
+              </div>
+              <span class="pill ok">净收敛 -19 单</span>
+            </div>
+            <svg viewBox="0 0 560 210" style="width:100%;height:210px;display:block;" role="img" aria-label="新增与闭环趋势折线图">
+              <defs>
+                <linearGradient id="areaBlue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#2563eb" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#2563eb" stop-opacity="0.0"/>
+                </linearGradient>
+              </defs>
+              <g stroke="#e2e8f0" stroke-dasharray="3 3">
+                <line x1="40" y1="30" x2="540" y2="30"/>
+                <line x1="40" y1="80" x2="540" y2="80"/>
+                <line x1="40" y1="130" x2="540" y2="130"/>
+                <line x1="40" y1="180" x2="540" y2="180"/>
+              </g>
+              <path d="M40 120 L110 95 L180 110 L250 75 L320 90 L390 105 L460 125 L530 140 L530 180 L40 180 Z" fill="url(#areaBlue)"/>
+              <path d="M40 120 L110 95 L180 110 L250 75 L320 90 L390 105 L460 125 L530 140" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M40 135 L110 115 L180 100 L250 85 L320 70 L390 88 L460 102 L530 112" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-dasharray="5 3" stroke-linecap="round"/>
+              <g fill="#64748b" font-size="11" font-family="monospace">
+                <text x="35" y="198">W1</text><text x="105" y="198">W2</text><text x="175" y="198">W3</text><text x="245" y="198">W4</text>
+                <text x="315" y="198">W5</text><text x="385" y="198">W6</text><text x="455" y="198">W7</text><text x="520" y="198">W8</text>
+              </g>
+            </svg>
+          </section>
+
+          <section class="card" style="margin-bottom:0;">
+            <div class="card-head">
+              <div>
+                <h3>缺陷根因分类占比 (Top 4)</h3>
+                <span class="card-sub">基于已完成五问法复盘的 112 单归因统计</span>
+              </div>
+            </div>
+            <div class="krs">
+              <div class="kr" style="padding:10px 4px;">
+                <div class="kr-name"><strong>高并发资源竞争与超时</strong><small>核心计算引擎调度 · 42 单</small></div>
+                <div class="kr-bar"><span class="kr-fill" style="width: 37%"></span></div>
+                <div class="kr-pct">37.5%</div>
+              </div>
+              <div class="kr" style="padding:10px 4px;">
+                <div class="kr-name"><strong>跨版本升级配置兼容性</strong><small>节点端口与策略迁移 · 31 单</small></div>
+                <div class="kr-bar"><span class="kr-fill warn" style="width: 28%"></span></div>
+                <div class="kr-pct">27.7%</div>
+              </div>
+              <div class="kr" style="padding:10px 4px;">
+                <div class="kr-name"><strong>国产化信创环境内核适配</strong><small>麒麟/统信探针驱动 · 23 单</small></div>
+                <div class="kr-bar"><span class="kr-fill danger" style="width: 20%"></span></div>
+                <div class="kr-pct">20.5%</div>
+              </div>
+              <div class="kr" style="padding:10px 4px;">
+                <div class="kr-name"><strong>第三方组件与报表渲染异常</strong><small>PDF 导出与离线包 · 16 单</small></div>
+                <div class="kr-bar"><span class="kr-fill" style="width: 14%"></span></div>
+                <div class="kr-pct">14.3%</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="state-container" data-prototype-surface="collection">
+          <div class="card state-loading" data-prototype-state="loading" hidden role="status">正在汇总各产品线质量指标...</div>
+          <div class="card state-error" data-prototype-state="error" hidden role="alert">报表数据加载失败</div>
+          <div class="card state-empty" data-prototype-state="empty" hidden>当前筛选周期暂无统计数据</div>
+          <div class="state-populated" data-prototype-state="populated">
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>产品线与主干版本</th>
+                    <th>本月问题总数</th>
+                    <th>P0/P1 严重占比</th>
+                    <th>平均定位耗时 (MTTR)</th>
+                    <th>SLA 达成率</th>
+                    <th>主要高频根因模块</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>CoreEngine 8.0.x</strong><div class="bug-sub">漏洞扫描与资产测绘</div></td>
+                    <td>54 单</td>
+                    <td><span class="tag p1">22.2% (12单)</span></td>
+                    <td>4.2h</td>
+                    <td><span class="status done">96.3%</span></td>
+                    <td>分布式任务分片调度、插件热更新</td>
+                  </tr>
+                  <tr>
+                    <td><strong>DataHub 3.4.x</strong><div class="bug-sub">综合安全管理平台</div></td>
+                    <td>42 单</td>
+                    <td><span class="tag p2">14.3% (6单)</span></td>
+                    <td>3.8h</td>
+                    <td><span class="status done">95.2%</span></td>
+                    <td>多租户离线报表导出、SSO 映射</td>
+                  </tr>
+                  <tr>
+                    <td><strong>主机加固 Agent 5.2</strong><div class="bug-sub">终端白名单与内核防护</div></td>
+                    <td>32 单</td>
+                    <td><span class="tag p0">28.1% (9单)</span></td>
+                    <td>6.5h</td>
+                    <td><span class="status progress">89.4%</span></td>
+                    <td>麒麟 V10 SP3 内核驱动、高负载心跳</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" rx="40" fill="#FFF2F0"/>
+  <circle cx="128" cy="120" r="62" fill="#FFD5CB"/><circle cx="677" cy="491" r="78" fill="#FFE4B2"/>
+  <g transform="translate(201 102)"><rect width="398" height="396" rx="32" fill="#FFF" stroke="#F3D9D3" stroke-width="3"/><circle cx="199" cy="157" r="84" fill="#FFE1DC"/><circle cx="199" cy="157" r="61" fill="#EA755D"/><path d="m170 128 58 58M228 128l-58 58" stroke="#FFF5F2" stroke-width="13" stroke-linecap="round"/><text x="199" y="293" fill="#9A4B3E" font-family="system-ui,sans-serif" font-size="27" font-weight="800" text-anchor="middle">再想一步</text><rect x="105" y="327" width="188" height="10" rx="5" fill="#F3E7E2"/><rect x="105" y="327" width="88" height="10" rx="5" fill="#EA755D"/></g>
+  <path d="M117 398c24-25 46-25 70 0" stroke="#D16D58" stroke-width="7" stroke-linecap="round"/><path d="M614 126c20-23 38-23 58 0" stroke="#9C7BDA" stroke-width="7" stroke-linecap="round"/>
+</svg>

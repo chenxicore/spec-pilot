@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>系统配置后台 · 企业级综合运营管理工作台</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="shell.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <a class="side-brand" href="index.html">
+        <span class="mark">SP</span>
+        <div>
+          <span>企业级综合运营管理工作台</span>
+          <small class="brand-sub">Enterprise Ops</small>
+        </div>
+      </a>
+      <div class="side-search">
+        <span>全局检索问题与模块...</span>
+        <kbd>⌘K</kbd>
+      </div>
+      <div class="side-section">业务功能矩阵</div>
+      <nav class="nav">
+        <a href="auth.html" class="nav-item" data-page="auth">
+          <span class="nav-dot"></span>
+          <span>安全认证门户</span>
+        </a>
+        <a href="index.html" class="nav-item" data-page="index">
+          <span class="nav-dot"></span>
+          <span>运营监控主工作台</span>
+        </a>
+        <a href="dashboard.html" class="nav-item" data-page="dashboard">
+          <span class="nav-dot"></span>
+          <span>个人驾驶舱</span>
+        </a>
+        <a href="responsibility.html" class="nav-item" data-page="responsibility">
+          <span class="nav-dot"></span>
+          <span>责任分派台</span>
+        </a>
+        <a href="poc-risk.html" class="nav-item" data-page="poc-risk">
+          <span class="nav-dot"></span>
+          <span>POC 风险看板</span>
+        </a>
+        <a href="analytics.html" class="nav-item" data-page="analytics">
+          <span class="nav-dot"></span>
+          <span>BI 分析大盘</span>
+        </a>
+        <a href="system-admin.html" class="nav-item active" data-page="system-admin">
+          <span class="nav-dot"></span>
+          <span>系统配置后台</span>
+        </a>
+      </nav>
+      <div class="side-user">
+        <span class="user-avatar">李</span>
+        <div class="user-meta">
+          <strong>李明 · 研发一组</strong>
+          <span>系统管理员 · 在线</span>
+        </div>
+        <span class="status-online" title="在线"></span>
+        <a href="login.html" class="side-logout" data-action="logout" title="退出登录">退出登录</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button type="button" class="side-toggle-btn" id="sidebarToggleBtn" title="折叠/展开侧边栏" aria-label="切换侧边栏">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div class="crumbs">
+          <span>企业级综合运营管理工作台</span>
+          <span>系统配置后台</span>
+        </div>
+        <div class="product-pills" role="tablist" aria-label="管理模块切换">
+          <button type="button" class="seg-pill active">数据同步与字典配置</button>
+          <button type="button" class="seg-pill">RBAC 角色权限矩阵</button>
+          <button type="button" class="seg-pill">操作审计日志</button>
+        </div>
+        <div class="pill-live">
+          <span class="dot"></span>
+          <span>连接器健康度 100%</span>
+        </div>
+      </header>
+
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h1>系统集成、自动分派规则与权限管理中心</h1>
+            <p>管理企业主数据双向同步连接器、SLA 预警阈值、产品模块责任人映射字典及多角色访问控制</p>
+          </div>
+          <div class="page-actions">
+            <button type="button" class="btn btn-secondary" data-action="sync">立即触发全量同步</button>
+            <button type="button" class="btn btn-primary" data-action="save">保存系统配置</button>
+          </div>
+        </div>
+
+        <section class="connector-grid" aria-label="外部数据源连接状态">
+          <article class="card" style="margin-bottom:0;">
+            <div class="card-head">
+              <strong>企业主数据同步网关 (Sync Hub)</strong>
+              <span class="pill ok">已连接 · 正常</span>
+            </div>
+            <p style="font-size:12.5px;color:var(--ink-muted);margin:0 0 10px;">双向同步 Bug 单、严重度、指派人与解决版本状态</p>
+            <div class="mono-id" style="display:block;margin-bottom:10px;">https://zentao.internal.corp/api/v2/bugs</div>
+            <div style="font-size:12px;color:var(--ink-muted);">上次同步：5 分钟前 · 增量拉取 14 条</div>
+          </article>
+          <article class="card" style="margin-bottom:0;">
+            <div class="card-head">
+              <strong>企微 / 飞书 SLA 告警机器人</strong>
+              <span class="pill ok">已启用 · 正常</span>
+            </div>
+            <p style="font-size:12.5px;color:var(--ink-muted);margin:0 0 10px;">P0/P1 级问题距 SLA 截止不足 4 小时自动推送升级群</p>
+            <div class="mono-id" style="display:block;margin-bottom:10px;">webhook://im-alert-gateway/ops-sla-channel</div>
+            <div style="font-size:12px;color:var(--ink-muted);">今日已发送预警：3 次 · 成功率 100%</div>
+          </article>
+          <article class="card" style="margin-bottom:0;">
+            <div class="card-head">
+              <strong>GitLab 补丁合并流水线</strong>
+              <span class="pill info">只读关联合并</span>
+            </div>
+            <p style="font-size:12.5px;color:var(--ink-muted);margin:0 0 10px;">自动校验 Hotfix Commit 是否携带问题单号与复盘链接</p>
+            <div class="mono-id" style="display:block;margin-bottom:10px;">https://git.internal.corp/sec-products/*</div>
+            <div style="font-size:12px;color:var(--ink-muted);">关联合并请求：本周 27 个 MR</div>
+          </article>
+        </section>
+
+        <div class="split-layout">
+          <div class="state-container" data-prototype-surface="collection">
+            <div class="card state-loading" data-prototype-state="loading" hidden role="status">正在加载角色权限与模块映射表...</div>
+            <div class="card state-error" data-prototype-state="error" hidden role="alert">配置读取失败</div>
+            <div class="card state-empty" data-prototype-state="empty" hidden>暂无角色权限策略</div>
+            <div class="state-populated" data-prototype-state="populated">
+              <div class="table-wrap" style="margin-bottom:0;">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>系统角色名称</th>
+                      <th>关联人员数</th>
+                      <th>工单查看与检索</th>
+                      <th>根因复盘编辑</th>
+                      <th>责任改派与驳回</th>
+                      <th>系统配置与导出</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>系统管理员 (Admin)</strong><div class="bug-sub">质量部与平台管理员</div></td>
+                      <td>6 人</td>
+                      <td><span class="status done">全产品线读写</span></td>
+                      <td><span class="status done">允许编辑/审核</span></td>
+                      <td><span class="status done">允许跨组改派</span></td>
+                      <td><span class="status done">完全控制</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>模块负责人 (Tech Lead)</strong><div class="bug-sub">各产品研发组长</div></td>
+                      <td>14 人</td>
+                      <td><span class="status done">全产品线可读</span></td>
+                      <td><span class="status done">本模块审核</span></td>
+                      <td><span class="status done">组内分派/认领</span></td>
+                      <td><span class="status progress">仅限报表导出</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>研发工程师 (Developer)</strong><div class="bug-sub">一线问题定位与修复</div></td>
+                      <td>68 人</td>
+                      <td><span class="status done">全量检索/详情</span></td>
+                      <td><span class="status done">名下工单填写</span></td>
+                      <td><span class="status">需申请转派</span></td>
+                      <td><span class="status">无权限</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>测试与技术支持 (QA / TSE)</strong><div class="bug-sub">现场问题录入与回归验证</div></td>
+                      <td>32 人</td>
+                      <td><span class="status done">全量检索/录入</span></td>
+                      <td><span class="status progress">补充复现环境</span></td>
+                      <td><span class="status done">验证通过/打回</span></td>
+                      <td><span class="status progress">仅限报表导出</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <aside class="card" style="margin-bottom:0;">
+            <div class="card-head">
+              <h3>SLA 与同步策略参数</h3>
+              <span class="tag info">全局生效</span>
+            </div>
+            <form id="adminConfigForm" style="display:flex;flex-direction:column;gap:14px;" onsubmit="return false;">
+              <div>
+                <label for="syncIntervalSelect" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;">增量同步轮询间隔</label>
+                <select id="syncIntervalSelect" class="field" style="width:100%;">
+                  <option value="5">每 5 分钟自动同步 (推荐)</option>
+                  <option value="15">每 15 分钟自动同步</option>
+                  <option value="30">每 30 分钟自动同步</option>
+                </select>
+              </div>
+              <div>
+                <label for="slaP0Input" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;">P0 阻塞问题响应时限 (小时)</label>
+                <input id="slaP0Input" class="field" type="number" value="2" style="width:100%;" />
+              </div>
+              <div>
+                <label for="slaP1Input" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;">P1 严重问题闭环时限 (小时)</label>
+                <input id="slaP1Input" class="field" type="number" value="24" style="width:100%;" />
+              </div>
+              <div>
+                <label for="defaultNotifyInput" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;">超期升级抄送群组标识</label>
+                <input id="defaultNotifyInput" class="field" type="text" value="sec-rd-leads@internal.corp" style="width:100%;" />
+              </div>
+              <button type="button" class="btn btn-primary" data-action="save" style="width:100%;">保存并下发策略</button>
+            </form>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

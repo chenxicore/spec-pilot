@@ -1,0 +1,45 @@
+name: Native desktop and host staging
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      CODEX_HOME: ${{ github.workspace }}/.ci-empty-codex
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.2.2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run desktop:typecheck
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap fonts-noto-cjk
+      - if: runner.os != 'Windows'
+        run: pnpm exec playwright install chromium
+      - if: runner.os != 'Windows'
+        run: pnpm run desktop:test
+      - if: runner.os == 'Windows'
+        run: pnpm --filter @specpilot/ui run test
+      # Windows runs client tests only; no POSIX server or sandbox claim.
+      - if: runner.os == 'Windows'
+        working-directory: packages/desktop
+        run: node --import tsx --test --test-name-pattern="host URLs|picker is" test/hosts.check.ts
+      - run: pnpm run desktop:build
+      - if: runner.os == 'macOS'
+        run: node packages/desktop/scripts/package-mac.mjs
+      - if: runner.os == 'Linux'
+        run: |
+          node packages/orchestrator/scripts/package-server.mjs
+          node packages/desktop/scripts/package-thin.mjs --target linux-desktop
+      - if: runner.os == 'Windows'
+        run: node packages/desktop/scripts/package-thin.mjs --target win-thin

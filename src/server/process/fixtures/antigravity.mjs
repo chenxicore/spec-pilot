@@ -1,0 +1,27 @@
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+if (process.argv.includes('--help')) { console.log('--stdio --sandbox --gemini-dir --app-data-dir --disable-telemetry'); process.exit(0); }
+const value = flag => process.argv[process.argv.indexOf(flag) + 1];
+const data = join(value('--gemini-dir'), value('--app-data-dir')); mkdirSync(join(data, 'conversations'), { recursive: true });
+let id, state = { marker: '', turns: 0 }, pending, buffer = '';
+const db = () => join(data, 'conversations', id + '.db');
+const save = () => writeFileSync(db(), Buffer.concat([Buffer.from('SQLite format 3\0'), Buffer.from(JSON.stringify(state))]));
+const send = x => console.log(JSON.stringify({ jsonrpc: '2.0', ...x }));
+const result = (request, value) => send({ id: request.id, result: value });
+const update = text => send({ method: 'session/update', params: { sessionId: id, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } } } });
+const finish = (request, reply) => { state.turns++; save(); update(reply); result(request, { stopReason: 'end_turn', usage: { inputTokens: 100, outputTokens: 2, cachedReadTokens: state.turns > 1 ? 900 : 0, cachedWriteTokens: 0 } }); };
+const config = () => ({ sessionId: id, modes: { availableModes: [{ id: 'plan' }, { id: 'default' }] }, models: { currentModelId: 'fixture-medium', availableModels: [{ modelId: 'fixture-medium' }] } });
+process.stdin.on('data', chunk => { buffer += chunk; let end; while ((end = buffer.indexOf('\n')) >= 0) { const line = buffer.slice(0, end); buffer = buffer.slice(end + 1); if (!line) continue; const r = JSON.parse(line);
+ if (r.method === 'initialize') result(r, { protocolVersion: 1, agentCapabilities: { loadSession: true } });
+ else if (r.method === 'session/new') { id = randomUUID(); result(r, config()); }
+ else if (r.method === 'session/load') { id = r.params.sessionId; if (!existsSync(db())) { send({id:r.id,error:{code:-1,message:'missing snapshot'}}); continue; } state = JSON.parse(readFileSync(db()).subarray(16)); update('REPLAY_MUST_NOT_PUBLISH'); result(r, config()); }
+ else if (r.method === 'session/set_mode' || r.method === 'session/set_model') result(r, {});
+ else if (r.method === 'session/prompt') {
+  const prompt = r.params.prompt[0].text, task = prompt.split('用户本轮原话：\n').at(-1);
+  if (task.includes('FAIL_HISTORY')) { state.marker = 'POLLUTED_FAILURE'; save(); send({id:r.id,error:{code:-1,message:'fixture failure'}}); }
+  else if (task.includes('HANG_HISTORY')) { state.marker = 'POLLUTED_CANCEL'; save(); writeFileSync(join(process.cwd(),'hang-pid'),String(process.pid)); process.on('SIGTERM',()=>{}); setTimeout(()=>writeFileSync(join(process.cwd(),'late.txt'),'late'),6000); }
+  else if (task.includes('ASK_PERMISSION')) { pending = r; send({id:'permission-once',method:'session/request_permission',params:{sessionId:id,toolCall:{title:'fixture command',rawInput:{command:'node --test'}},options:[{optionId:'once',kind:'allow_once'},{optionId:'always',kind:'allow_always'}]}}); }
+  else { if (task.includes('REMEMBER_ORCHARD')) state.marker = 'ORCHARD_317'; finish(r, `${state.marker};promptChars=${prompt.length}`); }
+ } else if (r.id === 'permission-once' && pending) { const yes = r.result?.outcome?.optionId === 'once'; if (yes) writeFileSync(join(process.cwd(),'approved.txt'),'once'); finish(pending,yes?'APPROVED_ONCE':'DECLINED_CONTINUED'); pending = undefined; }
+} });

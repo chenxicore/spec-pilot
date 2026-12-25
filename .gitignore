@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+release/
+coverage/
+.vite/
+
+# Local env / secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs and local browser/test artifacts
+*.log
+.playwright-cli/
+playwright-report/
+test-results/
+reports/*.png
+reports/**/*.png
+reports/prototype-p0/
+reports/template-preview-matrix/
+reports/prototype-generation-check/
+reports/website-replay-v21/
+reports/visual-reference-inheritance/
+reports/release-readiness-ui/
+reports/startup-check-ui/
+
+# SpecPilot generated runtime state
+.specpilot/
+exec
+task*.yml
+specpilot-*.yml
+
+# Package manager temp files
+.npm/
+.pnpm-store/
+
+# Local agent config, progress logs, and ad-hoc dumps
+.agents/
+AGENTS.md
+progress.md
+docs/progress-archive/
+reports/
+inferences.ndjson

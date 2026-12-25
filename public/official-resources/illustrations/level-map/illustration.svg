@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" fill="none">
+  <defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#7659AE" flood-opacity=".16"/></filter></defs>
+  <rect width="800" height="600" rx="40" fill="#F8F5FF"/>
+  <circle cx="102" cy="104" r="52" fill="#FFE3AC"/><circle cx="699" cy="478" r="74" fill="#DBF4E8"/>
+  <path d="M122 424c101-127 181-64 270-147 85-79 136-78 271-132" stroke="#C6B9E9" stroke-width="18" stroke-linecap="round" stroke-dasharray="2 25"/>
+  <path d="M122 424c101-127 181-64 270-147 85-79 136-78 271-132" stroke="#806AC8" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 25"/>
+  <g filter="url(#shadow)"><circle cx="120" cy="425" r="53" fill="#FFF"/><circle cx="120" cy="425" r="40" fill="#F2A35D"/><path d="m120 394 9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3 9-19Z" fill="#FFF4D5"/></g>
+  <g filter="url(#shadow)"><circle cx="392" cy="277" r="53" fill="#FFF"/><circle cx="392" cy="277" r="40" fill="#8C73D8"/><text x="392" y="292" fill="#FFF" font-family="system-ui,sans-serif" font-size="38" font-weight="800" text-anchor="middle">2</text></g>
+  <g filter="url(#shadow)"><circle cx="666" cy="147" r="53" fill="#FFF"/><circle cx="666" cy="147" r="40" fill="#66BCA0"/><text x="666" y="162" fill="#FFF" font-family="system-ui,sans-serif" font-size="38" font-weight="800" text-anchor="middle">3</text></g>
+  <path d="m248 153 10 21 23 3-17 16 4 23-20-11-21 11 4-23-17-16 23-3 11-21Z" fill="#F2B53D"/><path d="m598 376 7 15 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2 7-15Z" fill="#F2B53D"/>
+</svg>
