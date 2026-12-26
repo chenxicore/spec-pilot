@@ -55,6 +55,7 @@ export function CopyText({ text, code = false, iconLabel }: {
   return (
     <button
       className="copyText"
+      data-copied={copied || undefined}
       title={code ? tr('copyCode') : iconLabel}
       aria-label={iconLabel && (copied ? tr('copiedCommand') : iconLabel)}
       onClick={(e) => {

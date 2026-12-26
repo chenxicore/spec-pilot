@@ -6,15 +6,15 @@
     'PingFang SC',
     sans-serif;
   color-scheme: light dark;
-  --ink: light-dark(#111827, #eceff4);
-  --canvas: light-dark(#fff, #0d0f12);
-  --quiet: light-dark(#f5f6f8, #111418);
-  --panel: light-dark(#fff, #161a20);
-  --hover: light-dark(#e9ecf1, #1d222b);
-  --line: light-dark(rgb(15 23 42/0.09), rgb(255 255 255/0.08));
-  --muted: light-dark(#6b7280, #8b95a5);
-  --accent: #3b82f6;
-  --active: light-dark(#e4e9f2, #242b37);
+  --ink: light-dark(#0d0d0d, #f2f2f2);
+  --canvas: light-dark(#fff, #1b1b1c);
+  --quiet: light-dark(#f7f7f8, #151516);
+  --panel: light-dark(#fff, #262627);
+  --hover: light-dark(rgb(0 0 0 / 4.5%), rgb(255 255 255 / 6%));
+  --active: light-dark(rgb(0 0 0 / 7.5%), rgb(255 255 255 / 10%));
+  --line: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 10%));
+  --muted: light-dark(#6e6e73, #b0b0b5);
+  --accent: light-dark(#286bc0, #83baff);
   --warn: light-dark(#b13133, #ff9494);
   --shadow: 0 4px 22px #0000000a, 0 2px 5px #00000008;
   --inset: 78px;
@@ -144,16 +144,15 @@ footer button {
 .folder {
   font-weight: 550;
 }
-.thread {
-  padding-left: 23px;
-  color: var(--muted);
-}
 .thread i {
-  width: 7px;
-  height: 7px;
-  flex: none;
+  position: absolute;
+  left: 13px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #86908d;
+}
+.thread :is(i.pending, i.waiting_approval) {
+  background: light-dark(#a66808, #edb459);
 }
 i.done {
   background: var(--accent);
@@ -197,7 +196,10 @@ footer {
   flex-direction: column;
 }
 .streamInner:has(.turn) {
-  padding-bottom: 32px;
+  padding-bottom: 0;
+}
+.streamInner > :last-child > .turn:last-child {
+  margin-bottom: 14px;
 }
 .empty {
   flex: 1;
@@ -288,7 +290,7 @@ footer {
 .prose code:not(pre > code) {
   padding: 2px 6px;
   border-radius: 6px;
-  background: light-dark(#f2f3f5, #24272e);
+  background: light-dark(#f3f3f4, #303032);
   color: var(--ink);
   font-size: 0.87em;
   line-height: inherit;
@@ -433,8 +435,8 @@ footer {
   padding: 10px 16px;
   font-size: 14.5px;
   line-height: 1.6;
-  border-radius: 18px;
-  background: light-dark(#f3f3f5, #25272b);
+  border-radius: 20px;
+  background: light-dark(#f3f3f4, #303032);
   white-space: pre-wrap;
 }
 .messageTools,
@@ -478,6 +480,18 @@ footer {
 }
 .replyFooter {
   margin-top: 10px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .replyFooter:not([data-attention]) {
+    opacity: 0;
+  }
+  .turn:is(:hover, :focus-within) > .replyFooter,
+  .replyFooter:has([data-copied]) {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .replyFooter { transition: opacity 160ms ease; }
 }
 .replyFooter .meta {
   flex: 1 1 155px;
@@ -526,11 +540,26 @@ footer {
   }
 }
 .turn .liveAgent {
-  gap: 6px;
-  line-height: 1.5;
-  margin-bottom: 9px;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 20px;
+  margin-bottom: 10px;
 }
-.turn .liveAgent:has(+ .stepLog) { margin-bottom: 2px; }
+.turn .liveAgent strong {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 500;
+}
+.turn .liveAgent:has(+ .stepLog) {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: 0 12px 10px 0;
+  max-width: calc(100% - 12px);
+}
+.turn .stepLog:not([open]) {
+  display: inline-block;
+  vertical-align: middle;
+}
 .turn .stepLog {
   margin: 0 0 10px;
   line-height: 1.5;
@@ -540,10 +569,11 @@ footer {
 }
 .stepLog summary {
   width: fit-content;
-  padding: 2px 0;
-  gap: 3px;
+  gap: 4px;
+  line-height: 20px;
   cursor: pointer;
 }
+.stepLog summary:hover { color: var(--ink); }
 .stepLog summary svg {
   width: 13px;
   height: 13px;
@@ -556,9 +586,10 @@ footer {
 .turn .stepRows {
   display: grid;
   border-left: 1px solid var(--line);
-  padding: 0 0 0 11px;
-  margin: 10px 0 12px 6px;
-  gap: 4px;
+  padding: 0 0 0 12px;
+  margin: 8px 0 14px 6px;
+  gap: 5px;
+  line-height: 1.6;
   color: var(--muted);
   font-size: 12px;
 }
@@ -587,7 +618,6 @@ details {
     11px ui-monospace,
     monospace;
   letter-spacing: 0.025em;
-  opacity: 0.76;
 }
 .meta strong {
   color: var(--ink);
@@ -658,6 +688,37 @@ fieldset input {
 footer {
   padding-top: 6px;
 }
+/* Keep the jump control outside the scrollport, without moving the composer. */
+.chatFooter {
+  position: relative;
+  padding-top: 46px;
+}
+.chatFooter::before {
+  content: '';
+  position: absolute;
+  inset: -18px 0 auto;
+  height: 18px;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--canvas));
+}
+.chatFooter .scrollBottom {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 2px 8px #0001, 0 1px 3px #0001;
+}
+.chatFooter .scrollBottom:hover {
+  background: var(--quiet);
+}
 footer > :is([role='alert'], [role='status']) {
   display: flex;
   align-items: center;
@@ -686,10 +747,10 @@ footer > :is([role='alert'], [role='status']) > button {
   color: var(--ink);
 }
 .compose {
-  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-  border-radius: 16px;
-  padding: 10px 12px 8px;
-  box-shadow: 0 2px 8px #00000008;
+  border: 1px solid light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 12%));
+  border-radius: 22px;
+  padding: 12px 14px 10px;
+  box-shadow: 0 2px 6px #00000006, 0 5px 20px #00000005;
   background: var(--panel);
 }
 .compose textarea {
@@ -697,6 +758,10 @@ footer > :is([role='alert'], [role='status']) > button {
   max-height: 28vh;
   padding: 2px 4px;
   line-height: 22px;
+}
+.compose textarea::placeholder, .filter input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 .draftNotice {
   border-radius: 8px;
@@ -787,7 +852,7 @@ textarea {
     padding-inline: 7px;
   }
   .compose {
-    padding: 7px;
+    padding: 10px 10px 8px;
   }
   .prose, .user {
     font-size: 14px;
@@ -909,8 +974,20 @@ nav button {
 }
 nav .thread {
   width: 100%;
-  padding: 8px 12px 8px 29px;
-  border-radius: 11px;
+  min-height: 37px;
+  padding: 8px 10px 8px 30px;
+  gap: 6px;
+  border-radius: 9px;
+  background: transparent;
+  color: light-dark(#414144, #d2d2d5);
+}
+nav .thread[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 500;
+}
+.thread > svg:first-child {
+  position: absolute;
+  left: 9px;
 }
 .thread span {
   flex: 1;
@@ -1061,7 +1138,9 @@ details[open] summary svg:last-child {
   margin-top: 8px;
 }
 .compose .end button {
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
   padding: 8px;
   justify-content: center;
 }
@@ -1236,6 +1315,7 @@ nav .treeRow .thread {
 }
 .treeRow:has(.thread[aria-pressed='true']) {
   background: var(--active);
+  --muted: light-dark(#606065, #bdbdc2);
 }
 .rowActions {
   opacity: 0;
@@ -1396,7 +1476,6 @@ nav .archiveToggle {
 .thread small {
   font: 10px ui-monospace;
   color: var(--muted);
-  opacity: 0.8;
 }
 .thread svg {
   width: 14px;
@@ -2797,11 +2876,14 @@ main[inert] {
   flex: none;
   margin-top: 1px;
 }
+nav > header,
+.center > header {
+  border-bottom: 0;
+}
 .center > header,
 .results > .tabBar {
   height: 50px;
   min-height: 50px;
-  border-bottom: 1px solid var(--line);
   -webkit-app-region: drag;
 }
 :is(nav, .center, .results) > header button:focus-visible {
@@ -2813,6 +2895,7 @@ main[inert] {
   overflow: hidden;
 }
 .results .tabBar {
+  border-bottom: 1px solid var(--line);
   padding: 9px 10px;
   gap: 4px;
   flex: none;
@@ -3931,6 +4014,7 @@ details.mailQuestion {
 }
 .compose .choice > button,
 .compose .bar > button {
+  font-size: 12.5px;
   padding: 6px;
   gap: 4px;
 }

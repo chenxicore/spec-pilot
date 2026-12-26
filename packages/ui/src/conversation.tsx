@@ -215,6 +215,7 @@ export function Conversation({
   const pending = turn.pending && JSON.parse(turn.pending);
   const running = turn.status === 'running';
   const final = ['done', 'passed', 'failed', 'rejected', 'cancelled', 'interrupted'].includes(turn.status);
+  const successful = turn.status === 'done' || turn.status === 'passed';
   const showEvidence = detail.race === 'candidate'
     ? ['done', 'passed'].includes(turn.status) && detail.files > 0
     : detail.files !== 0;
@@ -267,7 +268,7 @@ export function Conversation({
       {detail.tokenWarning && <small>{tr('tokenWarningThresholdExceeded')}</small>}
       {detail.evidence && showEvidence && <small>{tr(detail.evidence)}</small>}
       {final && !stopped && (
-        <div className="replyFooter">
+        <div className="replyFooter" data-attention={!successful || !!turn.error || undefined}>
           {turn.reply.trim() && <CopyText text={turn.reply} />}
           {retry}
           <div
@@ -278,7 +279,7 @@ export function Conversation({
           >
             <small>
               {[
-                !['done', 'passed'].includes(turn.status) && statuses[turn.status],
+                !successful && statuses[turn.status],
                 ratio !== undefined ? tr('cacheRatio') + ' ' + ratio + '%' : !usage && tr('noUsage'),
                 detail.ended && detail.started && ((detail.ended - detail.started) / 1000).toFixed(1) + 's',
               ]

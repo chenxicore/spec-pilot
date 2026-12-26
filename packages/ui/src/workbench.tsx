@@ -21,6 +21,7 @@ import { MailRows, cancelledPrompt } from './conversation';
 import { useLayoutEffect, useEffect, useRef, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUp,
   SlidersHorizontal,
@@ -148,7 +149,14 @@ function Workbench({ initial }: { initial: Preferences }) {
   const providers = data.filter((a) => a.selectable && a.enabled);
   const uploads = useRef<HTMLInputElement>(null),
     stream = useRef<HTMLDivElement>(null),
-    follow = useRef(true);
+    follow = useRef(true),
+    returning = useRef(false);
+  const [atBottom, setAtBottom] = useState(true);
+  const measureBottom = useCallback((box: HTMLElement) => {
+    const gap = box.scrollHeight - box.scrollTop - box.clientHeight;
+    setAtBottom(gap <= 120);
+    return gap;
+  }, []);
   const [shell, showShell] = useState(false);
   const [activeShell, setActiveShell] = useState<{ stop: () => void }>();
   const [selected, pick] = useState(''),
@@ -476,6 +484,7 @@ function Workbench({ initial }: { initial: Preferences }) {
     requestDiff(undefined);
     space(id);
     graph(task);
+    returning.current = false;
     follow.current = true;
     if (innerWidth <= 820) {
       side(false);
@@ -522,10 +531,21 @@ function Workbench({ initial }: { initial: Preferences }) {
       narrow.removeEventListener('change', resize);
     };
   }, []);
+  useLayoutEffect(() => {
+    const box = stream.current;
+    if (box && follow.current) {
+      box.scrollTop = box.scrollHeight;
+      setAtBottom(true);
+    }
+  }, [state.seq, gid, docked, full]);
   useEffect(() => {
     const box = stream.current;
-    if (box && follow.current) box.scrollTop = box.scrollHeight;
-  }, [state.seq, gid, docked, full]);
+    if (!box) return;
+    const resize = new ResizeObserver(() => measureBottom(box));
+    resize.observe(box);
+    resize.observe(box.firstElementChild!);
+    return () => resize.disconnect();
+  }, [hosted, measureBottom]);
   const add = (files: File[]) => {
     if (files.length + draft.files.length > 6 || files.some((f) => f.size > 2 ** 21))
       return warn(tr('upToSixAttachmentsMiBEach'));
@@ -856,8 +876,10 @@ function Workbench({ initial }: { initial: Preferences }) {
             key={g.id}
             onClick={() => select(g.workspaceId, g.id)}
           >
-            <i className={status} />
-            {g.pinned ? <Pin className="pinnedMark" aria-label={tr('pinChat')} /> : branch ? <GitBranch /> : <MessageSquare />}
+            {['running', 'pending', 'waiting_approval', 'failed'].includes(status) && (
+              <i className={status} aria-label={statuses[status]} />
+            )}
+            {g.pinned ? <Pin className="pinnedMark" aria-label={tr('pinChat')} /> : branch && <GitBranch />}
             {!!g.archived && q && <Archive aria-label={tr('archivedChats')} />}
             <span>{g.title}</span>
             {branch && (
@@ -994,8 +1016,28 @@ function Workbench({ initial }: { initial: Preferences }) {
       <Plus />
     </button>
   );
+  const chatFooter = turns.length > 0 && !docked && !full;
   const footer = (
-    <footer className={docked ? 'dockFooter' : undefined}>
+    <footer className={docked ? 'dockFooter' : chatFooter ? 'chatFooter' : undefined}>
+      {chatFooter && !atBottom && (
+        <button
+          className="scrollBottom"
+          aria-label={tr('scrollBottom')}
+          title={tr('scrollBottom')}
+          onClick={() => {
+            const box = stream.current!;
+            // Intermediate smooth-scroll frames are not a request to stop following.
+            returning.current = 'onscrollend' in box;
+            follow.current = true;
+            box.scrollTo({
+              top: box.scrollHeight,
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+            });
+          }}
+        >
+          <ArrowDown />
+        </button>
+      )}
       {docked && (
         <div className="dockStatus">
           {current && (
@@ -1500,8 +1542,12 @@ function Workbench({ initial }: { initial: Preferences }) {
               className="stream"
               ref={stream}
               onScroll={(e) => {
-                const s = e.currentTarget;
-                follow.current = s.scrollHeight - s.scrollTop - s.clientHeight < 60;
+                const gap = measureBottom(e.currentTarget);
+                if (!returning.current) follow.current = gap < 60;
+              }}
+              onScrollEnd={(e) => {
+                returning.current = false;
+                follow.current = measureBottom(e.currentTarget) < 60;
               }}
             >
               <div className="streamInner">

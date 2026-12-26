@@ -378,6 +378,9 @@ test('candidate conversation keeps identity, limits active steps and labels only
   assert.doesNotMatch(live, /t1\.ts|File |completed|未审查/);
   const done = render('passed', 0);
   assert.match(done, /liveAgent.*AGY.*neon/);
+  assert.match(done, /class="meta liveAgent".*<strong>AGY<\/strong>/);
+  assert.match(done, /class="replyFooter">.*class="copyText".*class="meta"/);
+  assert.match(render('failed', 1), /class="replyFooter" data-attention="true"/);
   assert.match(done, /stepLog/);
   assert.doesNotMatch(done, /未审查/);
   assert.doesNotMatch(render('failed', 1), /未审查/);
