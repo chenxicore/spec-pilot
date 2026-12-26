@@ -85,7 +85,6 @@ export async function phase8(app: ElectronApplication, page: Page, f: { base: st
   await page.locator('.turn').getByText('read-only local/tiny fresh', { exact: true }).waitFor();
   await button('Agent').click();
   await button(zh.modelFollow).click();
-  await page.getByText(zh.modelReset, { exact: true }).waitFor();
   await button('Agent').click();
   await page.locator('.turn .meta').getByText(new RegExp(zh.noUsage)).waitFor();
   await shot('composer-light');

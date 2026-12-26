@@ -283,10 +283,14 @@ function Workbench({ initial }: { initial: Preferences }) {
   }
   const [books, setBooks] = useState<Book[]>();
   const loadBooks = async () => setBooks(await api<Book[]>('playbooks'));
+  const lastDirect = turns.filter((t) => (!current?.lead || t.provider === current.lead) && !t.slot).at(-1);
+  const lastDirectDetail = lastDirect ? details(lastDirect) : {};
   // Only a new conversation inherits a binding. null explicitly means single-agent.
   const draft: Draft = drafts[key] ?? {
     ...blank,
     agent: current?.lead ?? '',
+    model: lastDirectDetail.model || undefined,
+    effort: lastDirectDetail.effort || undefined,
     permission: lastDetail.requestedPermission,
     playbookId: turns.length ? lastDetail.playbookId ?? null : undefined,
   };
@@ -353,10 +357,6 @@ function Workbench({ initial }: { initial: Preferences }) {
   const steerable = admin && running && !activeBatch && actual?.status === 'running' && !!actual.writeAccess &&
     !actual.pending && details(actual).permission !== 'read-only' &&
     details(actual).orchestrationMode === 'direct' && !details(actual).dynamic;
-  const previous = turns
-    .filter((t) => t.provider === agent?.id && (coordinated ? t.slot === 'lead' : !t.slot))
-    .at(-1);
-  const resetModel = previous && !draft.race && !draft.discuss && (model || agent?.model) !== details(previous).model;
   function chooseTeam(chosen: Book) {
     setTuning(false);
     update({ discuss: undefined, race: undefined, playbookId: chosen.id === book?.id ? null : chosen.id });
@@ -1099,7 +1099,6 @@ function Workbench({ initial }: { initial: Preferences }) {
             lead={{ provider: agent.id, model }} change={(discuss) => update({ discuss })} />
         )}
         <div className="draftItems">
-          {resetModel && <small role="status">{tr('modelReset')}</small>}
           {book && (
             <span className="teamChip">
               <button disabled={!admin || running || busy} onClick={() => configure('playbooks')}>
