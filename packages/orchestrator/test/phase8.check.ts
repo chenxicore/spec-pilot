@@ -15,6 +15,7 @@ test('Phase 8 SQLite v5 → v6 → v5 → v6 preserves history, 0600', () => {
   db.exec(
     "INSERT INTO workspaces(id,path) VALUES('w','path');INSERT INTO task_graphs(id,workspaceId,title) VALUES('g','w','keep');INSERT INTO local_agents VALUES('local-x','{}');INSERT INTO agent_private VALUES('local-x','{}')",
   );
+  db.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-remote-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase12b-down.sql', import.meta.url), 'utf8'));
@@ -44,7 +45,8 @@ test('Phase 8 SQLite v5 → v6 → v5 → v6 preserves history, 0600', () => {
   assert.equal(db.prepare("SELECT 1 FROM sqlite_master WHERE name='agent_private'").get(), undefined);
   db.close();
   const upgraded = database(root);
-  assert.equal(upgraded.prepare('PRAGMA user_version').get()?.user_version, 13);
+  assert.equal(upgraded.prepare('PRAGMA user_version').get()?.user_version, 14);
+  upgraded.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
   upgraded.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
   upgraded.exec(readFileSync(new URL('phase-remote-down.sql', import.meta.url), 'utf8'));
   upgraded.exec(readFileSync(new URL('phase12b-down.sql', import.meta.url), 'utf8'));

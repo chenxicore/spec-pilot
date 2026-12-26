@@ -12,7 +12,7 @@ import { tr, setLanguage, message } from './i18n';
 import { type Skill } from './capabilities';
 import { Capsule, openCapsule } from './capsule';
 import { Choice } from './choice';
-import { Search, Check, Users, X, GitBranch, ChevronRight, ChevronDown } from 'lucide-react';
+import { Archive, Pin, Search, Check, Users, X, GitBranch, ChevronRight, ChevronDown } from 'lucide-react';
 import type { Preferences } from '../../desktop/src/index';
 import { Rail, Decisions, Branches, Settings } from './flow';
 import { useTurnQueue } from './turn-queue';
@@ -38,12 +38,12 @@ import {
   Settings as Gear,
   MessageSquare,
 } from 'lucide-react';
-import { api, isAdmin, native, setSession, type AuthSession, names, type Turn, statuses, type Space, type State, upload } from './index';
+import { api, isAdmin, native, setSession, type AuthSession, type Graph, type GraphPatch, names, type Turn, statuses, type Space, type State, upload } from './index';
 import { DiscussPicker, DiscussCard, discussionTab, type Discussion } from './discuss';
 import { Conversation, Delegation, TeamProgress, workerLabel, WorkerSession } from './conversation';
 import { favoritesKey, readFavorites } from './model-families';
 import { TurnOptions, usageDetails, slashItems } from './turn-options';
-import { Results } from './results';
+import { Results, TablePreviewCover } from './results';
 import './workbench.css';
 
 const desktop = window.desktop;
@@ -77,6 +77,9 @@ function Workbench({ initial }: { initial: Preferences }) {
   const admin = isAdmin();
   const local = native();
   const [prefs, setPrefs] = useState(initial);
+  const [archives, expandArchives] = useState<Record<string, boolean>>({});
+  const [rowOverlay, setRowOverlay] = useState(false);
+  const [tableOpen, setTableOpen] = useState(false);
   const [collapsed, fold] = useState<Record<string, boolean>>({});
   function prefer(p: Partial<Preferences>) {
     const next = { ...prefs, ...p };
@@ -97,22 +100,12 @@ function Workbench({ initial }: { initial: Preferences }) {
   const q = filter.toLowerCase().trim();
   const hits = useHits(q);
   const hit = (s: string) => s.toLowerCase().includes(q);
-  async function mutate(type: 'tasks' | 'workspaces', id: string, title?: string) {
-    try {
-      await api(
-        type + '/' + id,
-        title === undefined ? undefined : { title },
-        title === undefined ? 'DELETE' : 'PATCH',
-      );
-      const next = await api<State>('state');
-      set(next);
-      if (title === undefined && (gid === id || active?.id === id))
-        select(type === 'tasks' ? (active?.id ?? '') : (next.workspaces[0]?.id ?? ''));
-      return true;
-    } catch (e) {
-      fail(e as Error);
-      return false;
-    }
+  async function mutate(type: 'tasks' | 'workspaces', id: string, changes?: GraphPatch) {
+    await api(type + '/' + id, changes, changes ? 'PATCH' : 'DELETE');
+    const next = await api<State>('state');
+    set(old => changes && old.seq > next.seq ? old : next);
+    if (!changes && (gid === id || active?.id === id))
+      select(type === 'tasks' ? (active?.id ?? '') : (next.workspaces[0]?.id ?? ''));
   }
   const [state, set] = useState<State>({ workspaces: [], nodes: [], graphs: [], artifacts: [], seq: 0 });
   const [sid, space] = useState(''),
@@ -693,7 +686,7 @@ function Workbench({ initial }: { initial: Preferences }) {
     })),
     ...state.graphs.map((g) => ({
       title: g.title,
-      group: tr('threadGroup'),
+      group: tr(g.archived ? 'archivedChats' : 'threadGroup'),
       run: () => {
         closeSettings();
         select(g.workspaceId, g.id);
@@ -848,6 +841,41 @@ function Workbench({ initial }: { initial: Preferences }) {
       act={(a, v) => act(a, { ...(v as object), node: t.id })}
     />
   );
+  function chatRow(g: Graph) {
+    const branch = state.trees?.find((t) => t.graphId === g.id);
+    const status = state.nodes.some((n) => n.graphId === g.id && n.pending)
+      ? 'pending'
+      : g.status;
+    return (
+      <div key={g.id}>
+        <TreeRow chat={g} branch={branch?.branch} cover={setRowOverlay} mutate={(v) => mutate('tasks', g.id, v)}>
+          <button
+            className="thread"
+            title={g.title + ' · ' + statuses[status]}
+            aria-pressed={gid === g.id}
+            key={g.id}
+            onClick={() => select(g.workspaceId, g.id)}
+          >
+            <i className={status} />
+            {g.pinned ? <Pin className="pinnedMark" aria-label={tr('pinChat')} /> : branch ? <GitBranch /> : <MessageSquare />}
+            {!!g.archived && q && <Archive aria-label={tr('archivedChats')} />}
+            <span>{g.title}</span>
+            {branch && (
+              <small title={branch.branch}>
+                {branch.branch.split('/').at(-1)?.slice(0, 7)}
+              </small>
+            )}
+          </button>
+        </TreeRow>
+        <WorkerTree
+          participants={state.participants}
+          turns={state.nodes.filter((t) => t.graphId === g.id)}
+          selected={gid === g.id && visible ? workerTabs.active : undefined}
+          open={(t) => openWorker(g.workspaceId, t)}
+        />
+      </div>
+    );
+  }
   const sidebar = (
     <>
       {showSidebar && (
@@ -876,6 +904,7 @@ function Workbench({ initial }: { initial: Preferences }) {
               <button key={i} className="historyHit" onClick={() => jump(h)}>
                 <small>
                   {h.workspace} · {h.agent}
+                  {!!state.graphs.find(g => g.id === h.graphId)?.archived && ' · ' + tr('archivedChats')}
                 </small>
                 <Highlight hit={h} />
               </button>
@@ -883,9 +912,12 @@ function Workbench({ initial }: { initial: Preferences }) {
             <small>{tr('workspace')}</small>
             {state.workspaces
               .filter((w) => hit(w.path) || state.graphs.some((g) => g.workspaceId === w.id && hit(g.title)))
-              .map((w) => (
-                <div key={w.id}>
+              .map((w) => {
+                const chats = state.graphs.filter(g => g.workspaceId === w.id && (hit(w.path) || hit(g.title)));
+                const archived = chats.filter(g => g.archived);
+                return <div key={w.id}>
                   <TreeRow
+                    cover={setRowOverlay}
                     project={{
                       name: w.path.split('/').pop() || w.path,
                       create: (isolated) => newProjectChat(w.id, isolated),
@@ -915,45 +947,20 @@ function Workbench({ initial }: { initial: Preferences }) {
                       </button>
                     </div>
                   </TreeRow>
-                  {(!collapsed[w.id] || q) &&
-                    state.graphs
-                      .filter((g) => g.workspaceId === w.id && (hit(w.path) || hit(g.title)))
-                      .map((g) => {
-                        const branch = state.trees?.find((t) => t.graphId === g.id);
-                        const status = state.nodes.some((n) => n.graphId === g.id && n.pending)
-                          ? 'pending'
-                          : g.status;
-                        return (
-                          <div key={g.id}>
-                            <TreeRow title={g.title} mutate={(v) => mutate('tasks', g.id, v)}>
-                              <button
-                                className="thread"
-                                title={g.title + ' · ' + statuses[status]}
-                                aria-pressed={gid === g.id}
-                                key={g.id}
-                                onClick={() => select(w.id, g.id)}
-                              >
-                                <i className={status} />
-                                {branch ? <GitBranch /> : <MessageSquare />}
-                                <span>{g.title}</span>
-                                {branch && (
-                                  <small title={branch.branch}>
-                                    {branch.branch.split('/').at(-1)?.slice(0, 7)}
-                                  </small>
-                                )}
-                              </button>
-                            </TreeRow>
-                            <WorkerTree
-                              participants={state.participants}
-                              turns={state.nodes.filter((t) => t.graphId === g.id)}
-                              selected={gid === g.id && visible ? workerTabs.active : undefined}
-                              open={(t) => openWorker(w.id, t)}
-                            />
-                          </div>
-                        );
-                      })}
-                </div>
-              ))}
+                  {(!collapsed[w.id] || q) && <>
+                    {chats.filter(g => !g.archived).map(chatRow)}
+                    {archived.length > 0 && !q && (
+                      <button className="archiveToggle" aria-expanded={!!archives[w.id]}
+                        data-current={archived.some(g => g.id === gid)}
+                        onClick={() => expandArchives({ ...archives, [w.id]: !archives[w.id] })}>
+                        {archives[w.id] ? <ChevronDown /> : <ChevronRight />}
+                        {tr('archivedChats')} ({archived.length})
+                      </button>
+                    )}
+                    {(q || archives[w.id]) && archived.map(chatRow)}
+                  </>}
+                </div>;
+              })}
           </div>
           {hostName && <button className="hostSwitch" aria-label="切换主机" onClick={() => local ? configure('general') : showSwitcher(true)}>
             <span>{hostName}</span>切换主机
@@ -1635,7 +1642,7 @@ function Workbench({ initial }: { initial: Preferences }) {
             full={full}
             toggleFocus={full ? exitFocus : enterFocus}
             toggleComposer={() => hideCapsule(!capsuleHidden)}
-            coverPreview={choiceOpen || (docked && matches.length > 0) || (narrowWindow && showSidebar)}
+            coverPreview={tableOpen || rowOverlay || choiceOpen || (docked && matches.length > 0) || (narrowWindow && showSidebar)}
             suspended={
               closingTree === 'race' ||
               !!settings ||
@@ -1744,7 +1751,7 @@ function Workbench({ initial }: { initial: Preferences }) {
   );
   return (
     <>
-      {workspace}
+      <TablePreviewCover.Provider value={setTableOpen}>{workspace}</TablePreviewCover.Provider>
       {switcher && <dialog className="hostDialog" ref={node => { if (node && !node.open) node.showModal(); }}
         onClose={() => showSwitcher(false)}>
         <button aria-label="关闭" onClick={() => showSwitcher(false)}><X /></button>

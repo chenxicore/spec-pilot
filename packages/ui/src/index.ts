@@ -35,7 +35,11 @@ export function native(capability: keyof AuthSession['capabilities'] = 'localAct
 }
 
 export type Space = { id: string; path: string };
+export type GraphPatch = { title?: string; pinned?: boolean; archived?: boolean };
 export type Graph = {
+  pinned?: number;
+  archived?: number;
+  updated?: number;
   lead?: string;
   planVersion?: number;
   policy?: string;

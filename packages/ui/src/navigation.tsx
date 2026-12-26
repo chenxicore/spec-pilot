@@ -1,6 +1,15 @@
-import { useState, useRef, useLayoutEffect, type ReactNode } from 'react';
+import { useState, useRef, useLayoutEffect, useEffect, useId, type ReactNode } from 'react';
 import { panelLimits } from '../../desktop/src/index';
 import {
+  Pin,
+  PinOff,
+  Archive,
+  ArchiveRestore,
+  ChevronLeft,
+  ChevronRight,
+  Type,
+  Copy,
+  Hash,
   PanelLeft,
   SquarePen,
   Pencil,
@@ -87,42 +96,151 @@ export function Strength({
     />
   );
 }
-export function TreeRow({
-  children,
-  title,
-  project,
-  mutate,
-}: {
+type ChatRow = Pick<Graph, 'id' | 'title' | 'pinned' | 'archived'>;
+type RowProps = {
   children: ReactNode;
-  project?: { name: string; create: (isolated: boolean) => void; reveal?: () => void };
-  title?: string;
-  mutate: (title?: string) => Promise<boolean>;
+  branch?: string;
+  mutate: (changes?: GraphPatch) => Promise<void>;
+  cover: (visible: boolean) => void;
+} & (
+  | { chat: ChatRow; project?: never }
+  | { chat?: never; project: { name: string; create: (isolated: boolean) => void; reveal?: () => void } }
+);
+
+function RemoveDialog({
+  name,
+  project,
+  branch,
+  busy,
+  error,
+  cancel,
+  submit,
+}: {
+  name: string;
+  project: boolean;
+  branch?: string;
+  busy: boolean;
+  error: string;
+  cancel: () => void;
+  submit: () => void;
 }) {
-  const [mode, set] = useState(''),
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="removeDialog"
+      aria-labelledby={titleId}
+      onKeyDown={(e) => e.stopPropagation()}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) cancel();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) cancel();
+      }}
+    >
+      <div>
+        <h2 id={titleId}>{tr(project ? 'askRemoveProject' : 'askDeleteChat')}</h2>
+        <p dir="auto">{name}</p>
+        <small>{tr(project ? 'removeProjectHint' : 'deleteChatHint')}</small>
+        {branch && (
+          <small>
+            {tr('worktreeDeleteHint')} <bdi>{branch}</bdi>
+          </small>
+        )}
+        {error && <small role="alert">{error}</small>}
+        <div className="confirmRow">
+          <button autoFocus disabled={busy} onClick={cancel}>
+            {tr('cancel')}
+          </button>
+          <button disabled={busy} onClick={submit}>
+            {tr(project ? 'confirmRemove' : 'confirmDelete')}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+export function TreeRow({ children, chat, project, branch, mutate, cover }: RowProps) {
+  const [mode, set] = useState<'' | 'menu' | 'copy' | 'edit' | 'delete'>(''),
     [value, edit] = useState(''),
+    [error, warn] = useState(''),
     [busy, lock] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null),
     popup = useRef<HTMLDivElement>(null);
+  const [cursor, point] = useState<{ x: number; y: number }>();
+  const [copied, feedback] = useState('');
+  const [manual, fallback] = useState('');
+  const admin = isAdmin();
   const menuLabel = tr(project ? 'projectMenu' : 'threadMenu');
-  const opened = mode === 'menu' || mode === 'delete';
+  const opened = mode === 'menu' || mode === 'copy';
+  const pin = tr(chat?.pinned ? 'unpinChat' : 'pinChat');
+  const archive = tr(chat?.archived ? 'unarchiveChat' : 'archiveChat');
+  const PinIcon = chat?.pinned ? PinOff : Pin;
+  const ArchiveIcon = chat?.archived ? ArchiveRestore : Archive;
+
+  function open(at?: { x: number; y: number }) {
+    point(at);
+    warn('');
+    set('menu');
+  }
   function dismiss() {
     set('');
-    trigger.current?.focus({ preventScroll: true });
+    warn('');
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) trigger.current?.focus({ preventScroll: true });
+    });
   }
-  // The Chromium top layer is independent of the scrolling sidebar's clipping rect.
+  function rename() {
+    edit(chat!.title);
+    set('edit');
+  }
+  async function submit(changes?: GraphPatch) {
+    if (busy) return;
+    lock(true);
+    warn('');
+    try {
+      await mutate(changes);
+      dismiss();
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      lock(false);
+    }
+  }
+  useLayoutEffect(() => {
+    if (!opened && mode !== 'delete') return;
+    cover(true);
+    return () => cover(false);
+  }, [opened, mode, cover]);
+
+  // Keep both menu levels in the top layer, anchored to the click or the ellipsis.
   useLayoutEffect(() => {
     if (!opened) return;
     const panel = popup.current!,
       anchor = trigger.current!;
     panel.showPopover();
-    const box = anchor.getBoundingClientRect();
-    const top =
-      box.bottom + 5 + panel.offsetHeight <= innerHeight - 8
-        ? box.bottom + 5
-        : box.top - panel.offsetHeight - 5;
-    panel.style.top = Math.max(8, top) + 'px';
-    panel.style.left =
-      Math.max(8, Math.min(innerWidth - panel.offsetWidth - 8, box.right - panel.offsetWidth)) + 'px';
+    function position() {
+      const box = anchor.getBoundingClientRect();
+      const fit = (start: number, limit: number) => Math.max(8, Math.min(start, limit - 8));
+      const top =
+        box.bottom + 5 + panel.offsetHeight <= innerHeight - 8
+          ? box.bottom + 5
+          : box.top - panel.offsetHeight - 5;
+      panel.style.top = fit(cursor?.y ?? top, innerHeight - panel.offsetHeight) + 'px';
+      panel.style.left =
+        fit(cursor?.x ?? box.right - panel.offsetWidth, innerWidth - panel.offsetWidth) + 'px';
+    }
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(panel);
     panel.querySelector('button')?.focus({ preventScroll: true });
     const close = () => set('');
     const outside = (event: Event) => {
@@ -134,28 +252,107 @@ export function TreeRow({
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('focusin', outside, true);
     return () => {
+      observer.disconnect();
       folders?.removeEventListener('scroll', close);
       window.removeEventListener('resize', close);
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('focusin', outside, true);
       panel.hidePopover();
     };
-  }, [mode, opened]);
-  async function submit() {
-    lock(true);
-    try {
-      if (await mutate(mode === 'edit' ? value : undefined)) set('');
-    } finally {
-      lock(false);
+  }, [mode, opened, cursor]);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => feedback(''), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  function copyItem(label: string, text: string, icon: ReactNode) {
+    return (
+      <button
+        onClick={async (e) => {
+          if (!e.isTrusted) return;
+          try {
+            if (window.desktop) {
+              // Electron grants only the focused document's user-initiated Copy action.
+              let written = false;
+              const write = (event: ClipboardEvent) => {
+                if (!event.clipboardData) return;
+                event.preventDefault();
+                event.clipboardData.setData('text/plain', text);
+                written = true;
+              };
+              document.addEventListener('copy', write, { once: true });
+              try {
+                document.execCommand('copy');
+              } finally {
+                document.removeEventListener('copy', write);
+              }
+              if (!written) throw Error();
+            } else await navigator.clipboard.writeText(text);
+            fallback('');
+            feedback(label);
+          } catch {
+            feedback('');
+            fallback(text);
+          }
+        }}
+      >
+        {copied === label ? (
+          <>
+            <Check />
+            {tr('copyDone')}
+          </>
+        ) : (
+          <>
+            {icon}
+            {label}
+          </>
+        )}
+      </button>
+    );
+  }
+
+  function menuKey(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (
+      e.nativeEvent.isComposing ||
+      e.altKey ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      !(e.target instanceof HTMLButtonElement)
+    )
+      return;
+    const key = e.key.toLowerCase();
+    if (key === 'arrowdown' || key === 'arrowup') {
+      e.preventDefault();
+      const buttons = Array.from(
+        e.currentTarget.querySelectorAll('button:not(:disabled)'),
+      ) as HTMLButtonElement[];
+      const i = buttons.indexOf(e.target);
+      buttons[(i + (key === 'arrowdown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+    } else if (mode === 'copy' && key === 'arrowleft') {
+      set('menu');
+    } else if (admin && chat && mode === 'menu' && !e.repeat && ['p', 'r', 'a'].includes(key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (key === 'r') rename();
+      else void submit(key === 'p' ? { pinned: !chat.pinned } : { archived: !chat.archived });
     }
   }
+
   return (
     <div
       className="treeRow"
+      onContextMenu={(e) => {
+        if (mode === 'edit' || mode === 'delete' || popup.current?.contains(e.target as Node)) return;
+        e.preventDefault();
+        if (admin || chat) open({ x: e.clientX, y: e.clientY });
+      }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          dismiss();
+        if (mode && e.key === 'Escape' && !e.nativeEvent.isComposing) {
           e.stopPropagation();
+          if (mode === 'copy') set('menu');
+          else dismiss();
         }
       }}
     >
@@ -164,7 +361,7 @@ export function TreeRow({
           className="bar"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit();
+            void submit({ title: value });
           }}
         >
           <input
@@ -178,7 +375,7 @@ export function TreeRow({
           <button disabled={busy || !value.trim()} aria-label={tr('saveName')}>
             <Check />
           </button>
-          <button type="button" aria-label={tr('cancel')} onClick={() => set('')}>
+          <button type="button" aria-label={tr('cancel')} onClick={dismiss}>
             <X />
           </button>
         </form>
@@ -195,15 +392,39 @@ export function TreeRow({
                 <Plus />
               </button>
             )}
-            {isAdmin() && <button
-              ref={trigger}
-              title={menuLabel}
-              aria-label={menuLabel}
-              aria-expanded={opened}
-              onClick={() => set(opened ? '' : 'menu')}
-            >
-              <Ellipsis />
-            </button>}
+            {chat && admin && (
+              <>
+                <button
+                  className="rowQuick"
+                  disabled={busy}
+                  title={pin}
+                  aria-label={pin}
+                  onClick={() => submit({ pinned: !chat.pinned })}
+                >
+                  <PinIcon />
+                </button>
+                <button
+                  className="rowQuick"
+                  disabled={busy}
+                  title={archive}
+                  aria-label={archive}
+                  onClick={() => submit({ archived: !chat.archived })}
+                >
+                  <ArchiveIcon />
+                </button>
+              </>
+            )}
+            {(admin || chat) && (
+              <button
+                ref={trigger}
+                title={menuLabel}
+                aria-label={menuLabel}
+                aria-expanded={opened}
+                onClick={() => (opened ? set('') : open())}
+              >
+                <Ellipsis />
+              </button>
+            )}
           </div>
           {opened && (
             <div
@@ -212,26 +433,24 @@ export function TreeRow({
               className="rowPopup"
               role="group"
               aria-label={menuLabel}
-              onKeyDown={(e) => {
-                if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-                e.preventDefault();
-                const buttons = Array.from(e.currentTarget.querySelectorAll('button'));
-                const current = buttons.indexOf(e.target as HTMLButtonElement);
-                buttons[
-                  (current + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length
-                ]?.focus();
-              }}
+              onKeyDown={menuKey}
             >
-              {mode === 'delete' ? (
+              {mode === 'copy' && chat ? (
                 <>
-                  <strong>{tr(project ? 'askRemoveProject' : 'askDeleteChat')}</strong>
-                  <small>{project?.name ?? title}</small>
-                  <div className="confirmRow">
-                    <button onClick={dismiss}>{tr('cancel')}</button>
-                    <button disabled={busy} onClick={submit}>
-                      {tr(project ? 'confirmRemove' : 'confirmDelete')}
-                    </button>
-                  </div>
+                  <button onClick={() => set('menu')}>
+                    <ChevronLeft />
+                    {tr('copyMessage')}
+                  </button>
+                  <hr />
+                  {copyItem(tr('copyTitle'), chat.title, <Type />)}
+                  {copyItem(tr('copyChatId'), chat.id, <Hash />)}
+                  {branch && copyItem(tr('copyBranchName'), branch, <GitBranch />)}
+                  {manual && (
+                    <label>
+                      {tr('manualCopy')}
+                      <input readOnly value={manual} onFocus={(e) => e.target.select()} />
+                    </label>
+                  )}
                 </>
               ) : (
                 <>
@@ -246,37 +465,85 @@ export function TreeRow({
                         <GitBranch />
                         {tr('newWorktreeChat')}
                       </button>
-                      {project.reveal && <button
-                        onClick={() => {
-                          dismiss();
-                          project.reveal?.();
-                        }}
-                      >
-                        <FolderOpen />
-                        {tr('showInFinder')}
-                      </button>}
+                      {project.reveal && (
+                        <button
+                          onClick={() => {
+                            dismiss();
+                            project.reveal?.();
+                          }}
+                        >
+                          <FolderOpen />
+                          {tr('showInFinder')}
+                        </button>
+                      )}
                     </>
                   ) : (
-                    <button
-                      onClick={() => {
-                        edit(title ?? '');
-                        set('edit');
-                      }}
-                    >
-                      <Pencil />
-                      {tr('renameChat')}
-                    </button>
+                    <>
+                      {admin && (
+                        <>
+                          <button disabled={busy} onClick={() => submit({ pinned: !chat.pinned })}>
+                            <PinIcon />
+                            {pin}
+                            <kbd aria-hidden="true">P</kbd>
+                          </button>
+                          <button onClick={rename}>
+                            <Pencil />
+                            {tr('renameChat')}
+                            <kbd aria-hidden="true">R</kbd>
+                          </button>
+                        </>
+                      )}
+                      <button
+                        onClick={() => {
+                          fallback('');
+                          feedback('');
+                          set('copy');
+                        }}
+                      >
+                        <Copy />
+                        {tr('copyMessage')}
+                        <ChevronRight className="menuEnd" />
+                      </button>
+                      {admin && (
+                        <>
+                          <hr />
+                          <button disabled={busy} onClick={() => submit({ archived: !chat.archived })}>
+                            <ArchiveIcon />
+                            {archive}
+                            <kbd aria-hidden="true">A</kbd>
+                          </button>
+                        </>
+                      )}
+                    </>
                   )}
-                  <button className="destructive" onClick={() => set('delete')}>
-                    <Trash2 />
-                    {tr(project ? 'removeSpace' : 'removeChat')}
-                  </button>
+                  {admin && (
+                    <>
+                      <hr />
+                      <button className="destructive" onClick={() => set('delete')}>
+                        <Trash2 />
+                        {tr(project ? 'removeSpace' : 'removeChat')}
+                      </button>
+                    </>
+                  )}
                 </>
               )}
+              {error && <small role="alert">{error}</small>}
             </div>
+          )}
+          {mode === 'delete' && (
+            <RemoveDialog
+              name={project?.name ?? chat!.title}
+              project={!!project}
+              branch={branch}
+              busy={busy}
+              error={error}
+              cancel={dismiss}
+              submit={() => submit()}
+            />
           )}
         </>
       )}
+      {error && !opened && mode !== 'delete' && <small role="alert">{error}</small>}
     </div>
   );
 }
@@ -327,7 +594,7 @@ export function Splitter({
   );
 }
 
-import { isAdmin, names, statuses, type Turn } from './index';
+import { isAdmin, names, statuses, type Turn, type Graph, type GraphPatch } from './index';
 import { workerLabel } from './conversation';
 export function workerRows(turns: Turn[]) {
   const latest = new Map<string, Turn>();

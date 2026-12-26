@@ -22,6 +22,8 @@ test('v12 → v13 → v12 → v13: offline guard, cascade and preserved devices'
   let db = f.db;
   db.exec("INSERT INTO devices VALUES('id','name','operator','hash',0,0,NULL)");
   for (let i = 0; i < 2; i++) {
+    db.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
+    assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 13);
     db.exec(
       "INSERT INTO webhooks VALUES('id','test','generic',1,'[]','…',0,0); INSERT INTO webhook_private VALUES('id','{}')",
     );
@@ -33,8 +35,8 @@ test('v12 → v13 → v12 → v13: offline guard, cascade and preserved devices'
     assert(!db.prepare('SELECT 1 FROM webhook_private').get());
     db.exec(down);
     assert.throws(() => db.prepare('SELECT * FROM webhook_private'), /no such table/);
-    for (const version of [12, 13]) {
-      if (version === 13) {
+    for (const version of [12, 14]) {
+      if (version === 14) {
         db.close();
         db = database(f.root);
       }

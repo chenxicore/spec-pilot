@@ -6,7 +6,7 @@ import type { Live } from '../../core-runtime/src/pool';
 type Frame = { attempt?: string; planVersion?: number; id: string; graphId: string } & (
   | Live
   | { type: 'running'; graph: Graph; node: Turn; tree?: NonNullable<State['trees']>[number] }
-  | { type: 'done' | 'failed' | 'cancelled' | 'mailbox' }
+  | { type: 'done' | 'failed' | 'cancelled' | 'mailbox' | 'sidebar' }
 );
 type Apply = (update: (old: State) => State) => void;
 
@@ -20,7 +20,9 @@ function patch(old: State, frame: Frame, seq: number): State {
       trees: frame.tree
         ? [...(old.trees ?? []).filter((t) => t.id !== frame.tree?.id), frame.tree]
         : old.trees,
-      graphs: [frame.graph, ...old.graphs.filter((g) => g.id !== frame.graphId)],
+      graphs: [frame.graph, ...old.graphs.filter((g) => g.id !== frame.graphId)].sort(
+        (a, b) => (b.pinned ?? 0) - (a.pinned ?? 0) || (b.updated ?? 0) - (a.updated ?? 0),
+      ),
       nodes: old.nodes.some((n) => n.id === frame.id)
         ? old.nodes.map((n) => (n.id === frame.id ? frame.node : n))
         : [...old.nodes, frame.node],
@@ -136,7 +138,7 @@ export function subscribe(set: Apply, ready: () => void, warn: (message: string)
             );
             return;
           }
-          if (['done', 'failed', 'cancelled', 'waiting_approval'].includes(frame.type)) {
+          if (['done', 'failed', 'cancelled', 'waiting_approval', 'sidebar'].includes(frame.type)) {
             await sync();
             return;
           }

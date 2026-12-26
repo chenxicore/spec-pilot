@@ -3,6 +3,38 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Conversation, shortSession } from '../src/conversation';
+import { Prose } from '../src/results';
+
+test('Markdown tables keep native alignment, controls and plain inline code', () => {
+  const html = renderToStaticMarkup(createElement(Prose, {
+    text: '| Name | Status | Count |\n| --- | :---: | ---: |\n| `const` | **Ready** | 12 |',
+  }));
+  assert.match(html, /class="tableBlock"/);
+  assert.match(html, /class="tableScroll"><table>/);
+  assert.match(html, /<th>Name<\/th>/);
+  assert.match(html, /<th style="text-align:center">Status<\/th>/);
+  assert.match(html, /<td style="text-align:right">12<\/td>/);
+  assert.match(html, /<td><code>const<\/code><\/td>/);
+  assert.match(html, /aria-label="复制表格"/);
+  assert.match(html, /aria-label="放大查看"/);
+  assert.doesNotMatch(html, /<dialog/);
+});
+
+test('Markdown highlights fenced code only and keeps links, images and raw HTML inert', () => {
+  const html = renderToStaticMarkup(createElement(Prose, {
+    text: [
+      '`return true` [docs](https://example.org) ![logo](https://example.org/logo.png)',
+      '<img src="https://example.org/image"><script>alert(1)</script>',
+      '```ts', 'const ok = true;', '```',
+    ].join('\n\n'),
+  }));
+  assert.match(html, /<code>return true<\/code>/);
+  assert.match(html, /<span>docs<\/span> <span>logo<\/span>/);
+  assert.doesNotMatch(html, /<(?:a|img|script|link)\b/i);
+  assert.match(html, /class="codeTitle"><span>ts<\/span>/);
+  assert.match(html, /<pre><code>\s*<b>const<\/b> ok = <b>true<\/b>;/);
+});
+
 test('native session tag never renders a path, credential or full UUID', () => {
   assert.equal(shortSession('ae739bc2-879d-4eb5-b7ac-fe733b04c202'), 'ae739bc2');
   for (const id of [
@@ -114,6 +146,9 @@ test('SSE patches streaming turns without pulling /state; terminal and reconnect
   source!.onopen!(new Event('open'));
   await tick();
   assert.equal(count, 3);
+  send(413, 'sidebar');
+  await tick();
+  assert.equal(count, 4);
 });
 
 import { StageActions, Splitter } from '../src/navigation';

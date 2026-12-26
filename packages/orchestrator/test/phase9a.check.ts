@@ -47,6 +47,7 @@ test('AGY review gets bounded diff evidence, not a host-only path or a worker in
 
 test('Phase 9A v7 slot PK, running cwd exclusion, idle v6 downgrade and re-upgrade', () => {
   const { db, root, graphId, workingDir } = repository();
+  db.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-remote-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase12b-down.sql', import.meta.url), 'utf8'));
@@ -72,7 +73,8 @@ test('Phase 9A v7 slot PK, running cwd exclusion, idle v6 downgrade and re-upgra
   assert.equal(db.prepare('PRAGMA integrity_check').get()?.integrity_check, 'ok');
   db.close();
   const up = database(root);
-  assert.equal(up.prepare('PRAGMA user_version').get()?.user_version, 13);
+  assert.equal(up.prepare('PRAGMA user_version').get()?.user_version, 14);
+  up.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
   up.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
   up.exec(readFileSync(new URL('phase-remote-down.sql', import.meta.url), 'utf8'));
   up.exec(readFileSync(new URL('phase12b-down.sql', import.meta.url), 'utf8'));

@@ -13,6 +13,7 @@ import type { Job } from '../src/threads';
 
 test('v10 → v9 → v10 offline backup preserves v9 rows, FTS and invalidates native memory', () => {
   const { db, root, graphId } = repository();
+  db.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-remote-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase12b-down.sql', import.meta.url), 'utf8'));
@@ -39,7 +40,7 @@ test('v10 → v9 → v10 offline backup preserves v9 rows, FTS and invalidates n
   check(db, 9);
   db.close();
   const up = database(root);
-  check(up, 13);
+  check(up, 14);
   const thread = up.prepare('SELECT * FROM role_threads').get()!;
   assert.equal(thread.status, 'invalidated');
   assert.equal(thread.memoryVersion, 0);

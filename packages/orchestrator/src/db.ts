@@ -57,7 +57,7 @@ export function database(root: string) {
  CREATE TABLE events(seq INTEGER PRIMARY KEY,graphId TEXT REFERENCES task_graphs ON DELETE CASCADE,nodeId TEXT REFERENCES task_nodes ON DELETE CASCADE,body TEXT NOT NULL);
  PRAGMA user_version=1;`),
     );
-  else if (typeof version !== 'number' || version < 1 || version > 13) throw Error('未知数据库版本');
+  else if (typeof version !== 'number' || version < 1 || version > 14) throw Error('未知数据库版本');
   if (Number(version) < 2)
     transaction(db, () =>
       db.exec(`
@@ -249,5 +249,18 @@ export function database(root: string) {
       valuesJson TEXT NOT NULL);
     PRAGMA user_version=13;`),
     );
+  if (Number(version) < 14)
+    transaction(db, () => {
+      db.exec(`
+        ALTER TABLE task_graphs ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0,1));
+        ALTER TABLE task_graphs ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1));`);
+      // Only an offline v14 downgrade leaves flags to restore.
+      if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='sidebar_v14_backup'").get())
+        db.exec(`
+          UPDATE task_graphs SET pinned=b.pinned, archived=b.archived
+          FROM sidebar_v14_backup b WHERE task_graphs.id=b.id;
+          DROP TABLE sidebar_v14_backup;`);
+      db.exec('PRAGMA user_version=14');
+    });
   return db;
 }

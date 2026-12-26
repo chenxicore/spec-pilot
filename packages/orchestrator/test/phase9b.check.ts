@@ -14,6 +14,7 @@ test('v8 → v7 → v8 offline only, integrity and FK', () => {
   const f = repository(),
     db = f.db,
     down = readFileSync(new URL('phase9b-down.sql', import.meta.url), 'utf8');
+  db.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-remote-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase12b-down.sql', import.meta.url), 'utf8'));
@@ -28,6 +29,7 @@ test('v8 → v7 → v8 offline only, integrity and FK', () => {
   assert.equal(db.prepare('PRAGMA integrity_check').get()?.integrity_check, 'ok');
   db.close();
   const up = database(f.root);
+  up.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
   up.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
   up.exec(readFileSync(new URL('phase-remote-down.sql', import.meta.url), 'utf8'));
   up.exec(readFileSync(new URL('phase12b-down.sql', import.meta.url), 'utf8'));

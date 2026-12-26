@@ -16,30 +16,36 @@ import {
 } from 'lucide-react';
 import { browserAddress, type Viewport } from '../../desktop/src/index';
 import { resource, useLive, type Changes, type Tree } from './live';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, Maximize2, X } from 'lucide-react';
 import { Delivery } from './delivery';
 import { Diff } from './diff';
-import { isValidElement, useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createContext, isValidElement, useContext, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Markdown from 'react-markdown';
 import gfm from 'remark-gfm';
 import { AppWindow, Monitor, Smartphone, Crosshair, Globe, FileCode, ArrowUpRight } from 'lucide-react';
 import { isAdmin, native, type Artifact } from './index';
 export function Prose({ text }: { text: string }) {
   return (
-    <Markdown
-      remarkPlugins={[gfm]}
-      components={{
-        img: ({ alt }) => <span>{alt}</span>,
-        a: ({ children }) => <span>{children}</span>,
-        pre: Block,
-        code: ({ children }) => <Code text={String(children)} />,
-      }}
-    >
-      {text}
-    </Markdown>
+    <div className="prose">
+      <Markdown
+        remarkPlugins={[gfm]}
+        components={{
+          img: ({ alt }) => <span>{alt}</span>,
+          a: ({ children }) => <span>{children}</span>,
+          pre: Block,
+          table: TableBlock,
+        }}
+      >
+        {text}
+      </Markdown>
+    </div>
   );
 }
-export function CopyText({ text, code = false }: { text: string; code?: boolean }) {
+export function CopyText({ text, code = false, iconLabel }: {
+  text: string | (() => string);
+  code?: boolean;
+  iconLabel?: string;
+}) {
   const [copied, set] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -49,7 +55,8 @@ export function CopyText({ text, code = false }: { text: string; code?: boolean 
   return (
     <button
       className="copyText"
-      title={code ? tr('copyCode') : undefined}
+      title={code ? tr('copyCode') : iconLabel}
+      aria-label={iconLabel && (copied ? tr('copiedCommand') : iconLabel)}
       onClick={(e) => {
         // Use the focused document's user-initiated Copy action. Electron
         // intentionally grants neither clipboard-read nor background writes.
@@ -58,7 +65,7 @@ export function CopyText({ text, code = false }: { text: string; code?: boolean 
         const write = (event: ClipboardEvent) => {
           if (!event.clipboardData) return;
           event.preventDefault();
-          event.clipboardData.setData('text/plain', text);
+          event.clipboardData.setData('text/plain', typeof text === 'string' ? text : text());
           set(true);
         };
         doc.addEventListener('copy', write, { once: true });
@@ -70,20 +77,100 @@ export function CopyText({ text, code = false }: { text: string; code?: boolean 
       }}
     >
       {copied ? <Check /> : <Copy />}
-      {copied ? tr('copiedCommand') : tr('copyMessage')}
+      {!iconLabel && (copied ? tr('copiedCommand') : tr('copyMessage'))}
     </button>
   );
 }
+
+export const TablePreviewCover = createContext<((open: boolean) => void) | null>(null);
+
+function TableBlock({ children }: { children?: React.ReactNode }) {
+  const table = useRef<HTMLTableElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [expanded, expand] = useState(false);
+  const cover = useContext(TablePreviewCover);
+  // A scrolling header can slide behind the tools. Give them a separate row in that case.
+  useLayoutEffect(() => {
+    const el = table.current!;
+    const scroll = el.parentElement!;
+    const observer = new ResizeObserver(() => {
+      scroll.toggleAttribute('data-wide', scroll.scrollWidth > scroll.clientWidth);
+    });
+    observer.observe(el);
+    observer.observe(scroll);
+    return () => observer.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    const el = dialog.current!;
+    cover?.(true);
+    el.showModal();
+    return () => {
+      el.close();
+      cover?.(false);
+    };
+  }, [expanded, cover]);
+
+  // Read the current rendered cells only on copy, including offscreen columns.
+  const tsv = () =>
+    Array.from(table.current!.rows, (row) =>
+      Array.from(row.cells, (cell) => cell.textContent.replace(/[\r\n\t]+/g, ' ').trim()).join('\t'),
+    ).join('\n');
+  const copy = <CopyText text={tsv} iconLabel={tr('copyTable')} />;
+  return (
+    <div className="tableBlock">
+      <div className="tableTools">
+        {copy}
+        <button
+          title={tr('expandTable')}
+          aria-label={tr('expandTable')}
+          aria-haspopup="dialog"
+          onClick={() => expand(true)}
+        >
+          <Maximize2 />
+        </button>
+      </div>
+      <div className="tableScroll">
+        <table ref={table}>{children}</table>
+      </div>
+      {expanded && (
+        <dialog
+          ref={dialog}
+          className="tableDialog"
+          aria-label={tr('tableView')}
+          onKeyDown={(e) => e.stopPropagation()}
+          onClose={() => expand(false)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) e.currentTarget.close();
+          }}
+        >
+          <div className="tableTools">
+            <strong>{tr('tableView')}</strong>
+            {copy}
+            <button autoFocus aria-label={tr('close')} onClick={() => dialog.current?.close()}>
+              <X />
+            </button>
+          </div>
+          <div className="tableScroll">
+            <table>{children}</table>
+          </div>
+        </dialog>
+      )}
+    </div>
+  );
+}
+
 function Block({ children }: { children?: React.ReactNode }) {
   const props = isValidElement<{ className?: string; children?: unknown }>(children) ? children.props : {};
   const language = props.className?.match(/(?:^|\s)language-([\w+.#-]+)/)?.[1] ?? 'text';
+  const text = String(props.children ?? '');
   return (
     <div className="block">
       <div className="codeTitle">
         <span>{language}</span>
-        <CopyText code text={String(props.children ?? '').replace(/\n$/, '')} />
+        <CopyText code text={text.replace(/\n$/, '')} />
       </div>
-      <pre>{children}</pre>
+      <pre><Code text={text} /></pre>
     </div>
   );
 }

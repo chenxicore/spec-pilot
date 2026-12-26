@@ -172,7 +172,7 @@ test('custom CLI trust, user-only config, private env, sandbox, worktree, downgr
   assert.equal(db.prepare('SELECT * FROM agent_private').get(), undefined);
   await call('local-cli', request);
   assert.equal(db.prepare('PRAGMA integrity_check').get()?.integrity_check, 'ok');
-  assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 13);
+  assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 14);
 });
 
 test('CLI discovery skips missing tools, coalesces scans and drains a timed-out version group', async (t) => {

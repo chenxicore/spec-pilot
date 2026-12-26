@@ -13,7 +13,8 @@ import { browserTarget } from '../src/browser-target';
 test('v9 → v8 → v9: backfill, Unicode, redaction, metadata filters, update and cascade', () => {
   const { db, root, graphId } = repository();
   const version = 'PRAGMA user_version';
-  assert.equal(db.prepare(version).get()?.user_version, 13);
+  assert.equal(db.prepare(version).get()?.user_version, 14);
+  db.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-remote-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase12b-down.sql', import.meta.url), 'utf8'));
@@ -34,7 +35,7 @@ test('v9 → v8 → v9: backfill, Unicode, redaction, metadata filters, update a
   db.exec("INSERT INTO artifacts(id,nodeId,path) VALUES('file','node','docs/handbook.txt')");
   db.close();
   const up = database(root);
-  assert.equal(up.prepare(version).get()?.user_version, 13);
+  assert.equal(up.prepare(version).get()?.user_version, 14);
   const query = (q: string, provider?: string) => searchHistory(up, { q, workspaceId: 'w', provider }, []);
   for (const q of ['开票', '库存', 'invoice', 'handbook', 'codex']) assert.ok(query(q).length, q);
   assert.equal(query('receipt', 'claude').length, 0);

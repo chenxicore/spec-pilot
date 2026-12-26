@@ -26,6 +26,7 @@ const book = {
 
 test('v11 → v10 → v11: offline guard, memory and historical graph preserved', () => {
   const { db, root, graphId } = repository();
+  db.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('phase-remote-down.sql', import.meta.url), 'utf8'));
   const sql = readFileSync(new URL('phase12b-down.sql', import.meta.url), 'utf8');
@@ -48,7 +49,7 @@ test('v11 → v10 → v11: offline guard, memory and historical graph preserved'
   check(db, 10);
   db.close();
   const up = database(root);
-  check(up, 13);
+  check(up, 14);
   assert.deepEqual(listPlaybooks(up, token), []);
   up.close();
 });
@@ -312,7 +313,7 @@ test('Phase 15: v11 legacy reads are lossless; zero, two and four member teams a
       Object.assign(caps, { [k]: original });
     }
   }
-  assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 13);
+  assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 14);
 });
 test('Phase 15: roster controls parallel writers, research, and fresh Pi reviews in separate trees', async (t) => {
   const { db, token, turn, playbookId, base, workingDir, r } = setup(t);

@@ -74,7 +74,7 @@ test('desktop sharing: same history, distinct credentials, revoke and stop live 
   assert(running.enabled && running.running);
   assert.equal(lstatSync(file).mode & 0o777, 0o600);
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { ...cfg, trustedProxies: ['127.0.0.1'] });
-  assert.equal(bridge.runner.db.prepare('PRAGMA user_version').get()?.user_version, 13);
+  assert.equal(bridge.runner.db.prepare('PRAGMA user_version').get()?.user_version, 14);
   assert.equal(
     (await fetch(base(port) + '/api/state', { headers: { authorization: 'Bearer ' + bridge.config.token } }))
       .status,

@@ -970,7 +970,7 @@ function registerRoutes(
         .all(),
       graphs: db
         .prepare(
-          "SELECT *,json_remove(policy,'$.playbook') AS publicPolicy FROM task_graphs ORDER BY updated DESC",
+          "SELECT *,json_remove(policy,'$.playbook') AS publicPolicy FROM task_graphs ORDER BY pinned DESC, updated DESC",
         )
         .all()
         .map(({ publicPolicy, ...g }) => ({ ...g, policy: publicPolicy })),
@@ -981,21 +981,29 @@ function registerRoutes(
   );
   app.patch('/api/tasks/:id', (req, res) => {
     const id = z.string().uuid().parse(req.params.id);
-    const { title } = z
+    const patch = z
       .object({
-        title: z
-          .string()
-          .trim()
-          .min(1)
-          .max(80)
-          .regex(/^[^\r\n\t]+$/),
+        title: z.string().trim().min(1).max(80).regex(/^[^\r\n\t]+$/).optional(),
+        pinned: z.boolean().optional(),
+        archived: z.boolean().optional(),
       })
       .strict()
+      .refine((v) => Object.keys(v).length > 0)
       .parse(req.body);
-    if (!interactionSafe(title, [...runner.redactions, scoped])) throw Error(zh.invalidTitle);
-    if (!db.prepare('UPDATE task_graphs SET title=? WHERE id=?').run(title, id).changes)
-      throw Error('任务不存在');
-    res.json({ id, title });
+    const { title, pinned, archived } = patch;
+    if (title !== undefined && !interactionSafe(title, [...runner.redactions, scoped]))
+      throw Error(zh.invalidTitle);
+    // Keep conversation recency tied to turns. Replay only an invalidation, never the title.
+    const body = JSON.stringify({ type: 'sidebar' });
+    const seq = transaction(db, () => {
+      const result = db.prepare(
+        'UPDATE task_graphs SET title=coalesce(?,title), pinned=coalesce(?,pinned), archived=coalesce(?,archived) WHERE id=?',
+      ).run(title ?? null, pinned === undefined ? null : +pinned, archived === undefined ? null : +archived, id);
+      if (!result.changes) throw Error('任务不存在');
+      return db.prepare('INSERT INTO events(body) VALUES(?)').run(body).lastInsertRowid;
+    });
+    runner.events.emit('frame', seq, body);
+    res.json({ id, ...patch });
   });
   app.delete(
     '/api/tasks/:id',

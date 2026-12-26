@@ -196,6 +196,9 @@ footer {
   display: flex;
   flex-direction: column;
 }
+.streamInner:has(.turn) {
+  padding-bottom: 32px;
+}
 .empty {
   flex: 1;
   display: flex;
@@ -245,17 +248,171 @@ footer {
   line-height: 1.68;
   margin: 10px 0 30px;
 }
-.turn :is(ul, ol) {
-  margin: 10px 0;
-  padding-inline-start: 1.45em;
+.prose {
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
-.turn li + li {
-  margin-top: 5px;
+.prose p {
+  margin: 12px 0;
 }
-.turn p {
-  margin: 10px 0;
+.prose :is(h1, h2, h3, h4) {
+  margin: 24px 0 10px;
+  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
-.turn :not(pre) > code,
+.prose h1 { font-size: 19px; }
+.prose h2 { font-size: 16.5px; }
+.prose h3 { font-size: 15px; margin: 18px 0 8px; }
+.prose h4 { font-size: 14px; margin: 16px 0 6px; }
+.prose :is(ul, ol) {
+  margin: 10px 0 14px;
+  padding-inline-start: 1.55em;
+}
+.prose li + li { margin-top: 6px; }
+.prose li::marker { color: var(--muted); }
+.prose li :is(ul, ol) { margin-block: 6px; }
+.prose blockquote {
+  margin: 16px 0;
+  padding: 3px 14px;
+  border-inline-start: 3px solid var(--active);
+  color: var(--muted);
+}
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 20px 0;
+}
+.prose code:not(pre > code) {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: light-dark(#f2f3f5, #24272e);
+  color: var(--ink);
+  font-size: 0.87em;
+  line-height: inherit;
+  box-decoration-break: clone;
+}
+.prose :is(.block, .tableBlock) {
+  margin: 16px 0;
+}
+.prose > :first-child, .prose blockquote > :first-child { margin-top: 0; }
+.prose > :last-child, .prose blockquote > :last-child { margin-bottom: 0; }
+.turn > strong + .prose { margin-top: 10px; }
+.tableBlock {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.tableScroll {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.tableScroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.tableScroll :is(th, td) {
+  min-width: 112px;
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.tableScroll th {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.tableScroll tbody tr:last-child td { border-bottom: 0; }
+.tableScroll :is(th, td):first-child { min-width: 144px; }
+.tableScroll :is(th, td):last-child { min-width: 14em; }
+.tableBlock > .tableScroll th:last-child { padding-right: 78px; }
+.tableTools {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  gap: 2px;
+}
+.tableBlock > .tableTools {
+  position: absolute;
+  top: 5px;
+  right: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+.tableBlock:is(:hover, :focus-within) > .tableTools {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tableBlock:has(> .tableScroll[data-wide]) {
+  padding-top: 36px;
+}
+.tableTools button {
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.tableTools button:hover { color: var(--ink); }
+.tableDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(1120px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 20px 64px #0002;
+}
+.tableDialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tableDialog::backdrop { background: light-dark(#12172552, #0008); }
+.tableDialog .tableTools {
+  padding: 8px 12px 8px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.tableDialog strong {
+  margin-right: auto;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+}
+.tableDialog .tableScroll {
+  padding-inline: 4px;
+  overscroll-behavior: contain;
+}
+.tableDialog th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  box-shadow: 0 1px var(--line);
+}
+@media (max-width: 820px), (hover: none) {
+  .tableBlock > .tableTools {
+    opacity: 1;
+    pointer-events: auto;
+    top: 0;
+  }
+  .tableBlock .tableTools button { width: 40px; height: 40px; }
+  .tableBlock > .tableScroll th:last-child { padding-right: 92px; }
+}
+@media (max-width: 820px) {
+  .tableScroll :is(th, td) { min-width: 96px; padding-inline: 10px; }
+  .tableScroll :is(th, td):first-child { min-width: 126px; }
+  .tableDialog { width: calc(100vw - 20px); }
+  .tableDialog .tableScroll :is(th, td) { min-width: 82px; padding-inline: 8px; }
+  .tableDialog .tableScroll :is(th, td):first-child { min-width: 108px; }
+}
 .stepRows code {
   font-size: 0.92em;
   padding: 2px 5px;
@@ -266,12 +423,17 @@ footer {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  margin-bottom: 10px;
+  margin-bottom: 18px;
+}
+.userMessage:has(.messageTools) {
+  margin-bottom: 4px;
 }
 .user {
   max-width: min(78%, 580px);
-  padding: 9px 14px;
-  border-radius: 14px;
+  padding: 10px 16px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  border-radius: 18px;
   background: light-dark(#f3f3f5, #25272b);
   white-space: pre-wrap;
 }
@@ -363,7 +525,15 @@ footer {
     opacity: 0.38;
   }
 }
+.turn .liveAgent {
+  gap: 6px;
+  line-height: 1.5;
+  margin-bottom: 9px;
+}
+.turn .liveAgent:has(+ .stepLog) { margin-bottom: 2px; }
 .turn .stepLog {
+  margin: 0 0 10px;
+  line-height: 1.5;
   border: 0;
   background: none;
   padding: 0;
@@ -456,10 +626,6 @@ code b {
 p,
 pre {
   margin: 8px 0;
-}
-table {
-  display: block;
-  overflow: auto;
 }
 .decision {
   border: 1px solid var(--line);
@@ -623,7 +789,7 @@ textarea {
   .compose {
     padding: 7px;
   }
-  .turn {
+  .prose, .user {
     font-size: 14px;
   }
 }
@@ -841,15 +1007,18 @@ details[open] summary svg:last-child {
 .block {
   position: relative;
   overflow: hidden;
+  border-radius: 12px;
+  background: var(--quiet);
 }
-.block pre {
+.prose .block pre {
   margin: 0;
   border-radius: 0;
-  padding: 12px 14px;
+  background: transparent;
+  padding: 14px 16px;
 }
 .codeTitle {
   justify-content: space-between;
-  padding: 3px 8px 3px 14px;
+  padding: 4px 10px 4px 16px;
   border-bottom: 1px solid var(--line);
 }
 .codeTitle span {
@@ -1108,43 +1277,110 @@ nav .treeRow .thread {
   inset: auto;
   margin: 0;
   padding: 5px;
-  width: min(216px, calc(100vw - 16px));
+  width: min(224px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
   background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow:
-    0 6px 26px #0002,
-    0 2px 5px #0001;
+  border-radius: 13px;
+  box-shadow: 0 10px 32px #00000014, 0 2px 6px #0000000d;
 }
 .rowPopup > button {
   width: 100%;
   gap: 10px;
-  padding: 8px 10px;
-}
-.rowPopup .destructive,
-.confirmRow button:last-child {
-  color: var(--warn);
-}
-.rowPopup > strong,
-.rowPopup > small {
-  display: block;
-  margin: 7px 10px;
-  font-size: 13px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
   white-space: normal;
+}
+.rowPopup button:not(.destructive) svg { color: var(--muted); }
+.rowPopup kbd, .rowPopup .menuEnd {
+  margin-left: auto;
+  border: 0;
+  color: var(--muted);
+  opacity: .8;
+}
+.rowPopup hr {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+  border: 0;
+}
+.rowPopup .destructive, .treeRow [role='alert'] { color: var(--warn); }
+.rowPopup .destructive:hover { background: color-mix(in srgb, var(--warn) 9%, transparent); }
+.rowPopup label, .treeRow > small {
+  display: block;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rowPopup input { width: 100%; padding: 6px 0; color: var(--ink); }
+.treeRow:has(> small) { flex-wrap: wrap; }
+.treeRow > small { width: 100%; }
+.rowActions svg, .archiveToggle svg { width: 15px; height: 15px; }
+nav .archiveToggle {
+  width: 100%;
+  padding: 8px 10px 8px 28px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.archiveToggle[data-current='true'][aria-expanded='false'] {
+  background: var(--active);
+  color: var(--ink);
+}
+.thread .pinnedMark { transform: rotate(28deg); color: var(--ink); }
+.treeRow:is(:hover, :focus-within, :has(:popover-open)) .thread small { display: none; }
+.removeDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(424px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 20px 64px #0002, 0 4px 14px #0001;
   overflow-wrap: anywhere;
 }
-.rowPopup > small {
-  font-size: 12px;
-  max-height: 4.8em;
-  overflow: auto;
+.removeDialog::backdrop { background: light-dark(#12172552, #0008); }
+.removeDialog > div { padding: 22px 24px 20px; }
+.removeDialog h2 { font-size: 17px; font-weight: 600; }
+.removeDialog p { margin: 10px 0 6px; white-space: pre-wrap; }
+.removeDialog small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
 }
 .confirmRow {
   justify-content: flex-end;
-  margin: 8px 3px 3px;
+  gap: 8px;
+  margin-top: 24px;
+  flex-wrap: wrap;
 }
-.confirmRow button:last-child {
-  background: color-mix(in srgb, var(--warn) 9%, transparent);
+.confirmRow button {
+  padding: 8px 16px;
+  background: var(--quiet);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 500;
+}
+.confirmRow button:hover { background: var(--hover); }
+.confirmRow button:last-child { background: #c63639; color: white; }
+.confirmRow button:last-child:hover { background: #ae292d; }
+@media (max-width: 820px), (hover: none) {
+  .treeRow .rowActions {
+    opacity: 1;
+    width: auto;
+    padding-right: 3px;
+    pointer-events: auto;
+  }
+  .rowActions .rowQuick, .rowPopup kbd { display: none; }
+  .rowActions button { padding: 10px; }
+  .rowPopup > button, .confirmRow button { min-height: 42px; }
+  .removeDialog > div { padding: 20px; }
 }
 .utilities button {
   width: 100%;
@@ -5196,9 +5432,7 @@ details.mailQuestion {
   margin-bottom: 0;
 }
 .raceAnswer pre,
-.raceReport pre,
-.raceAnswer table,
-.raceReport table {
+.raceReport pre {
   display: block;
   max-width: 100%;
   overflow-x: auto;

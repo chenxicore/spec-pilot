@@ -710,12 +710,14 @@ export async function phase5(
   await drag(0, 210 - restored.leftWidth);
   assert.equal((await page.locator('nav').boundingBox())!.width, 210);
   const confirmFits = async () => {
-    const panel = page.locator('.rowPopup:popover-open');
+    const panel = page.locator('dialog.removeDialog:modal');
     await panel.locator('.confirmRow').waitFor();
     assert.ok(
       await panel.evaluate((el) => {
         const box = el.getBoundingClientRect();
         return (
+          Math.abs(box.x + box.width / 2 - innerWidth / 2) <= 1 &&
+          Math.abs(box.y + box.height / 2 - innerHeight / 2) <= 1 &&
           box.left >= 0 &&
           box.right <= innerWidth &&
           box.top >= 0 &&

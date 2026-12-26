@@ -56,6 +56,7 @@ test('v11 → v12 → v11 → v12: offline only, drop secrets but preserve histo
     assert.equal(db.prepare('SELECT id FROM task_graphs').get()?.id, f.graphId);
   };
   for (let i = 0; i < 2; i++) {
+    db.exec(readFileSync(new URL('phase-sidebar-down.sql', import.meta.url), 'utf8'));
     db.exec(readFileSync(new URL('phase-b-down.sql', import.meta.url), 'utf8'));
     check(12);
     assert.equal(db.prepare('SELECT * FROM pairing_codes').get(), undefined);
@@ -72,7 +73,7 @@ test('v11 → v12 → v11 → v12: offline only, drop secrets but preserve histo
     db.close();
     db = database(f.root);
   }
-  check(13);
+  check(14);
   db.close();
 });
 
