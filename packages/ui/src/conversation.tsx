@@ -3,12 +3,12 @@ export { steps };
 import { tr, message } from './i18n';
 import { DecisionForm, type ProjectMemoryUI } from './project-memory';
 import { Bot, ChevronDown, BookmarkPlus, ChevronRight, Pencil, Check, Minus, X, RotateCcw } from 'lucide-react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useContext, useLayoutEffect } from 'react';
 import type { Interaction } from '../../core-runtime/src/pool';
 import { isAdmin, api, names, statuses, type Turn, type State } from './index';
 import { containsCredentialMarker } from '../../../src/server/process/credential-markers.mjs';
 import { PickerIcon } from './picker-icon';
-import { Prose, CopyText } from './results';
+import { Prose, CopyText, TablePreviewCover } from './results';
 type Act = (action: string, value?: unknown) => void;
 export function ReviewReply({ turn }: { turn: Turn }) {
   const { verdict } = JSON.parse(turn.detail || '{}');
@@ -110,10 +110,131 @@ export function cancelledPrompt(turns: Turn[], graph: string, batch: string) {
 }
 
 type MessageActions = {
-  edit: (text: string) => void;
+  editing?: string;
+  edit: (id?: string) => void;
+  resend: (turn: Turn, text: string, mode: 'keep-files' | 'rollback-files', version: number) => Promise<void>;
   retry: (text: string) => void;
   disabled: boolean;
 };
+type EditImpact = { hasFileChanges: boolean; canRollback: boolean; targetTurns: number; version: number };
+
+function InlineEdit({ turn, actions }: { turn: Turn; actions: MessageActions }) {
+  const [text, setText] = useState(turn.prompt);
+  const [impact, confirm] = useState<EditImpact>();
+  const [rollback, setRollback] = useState(false);
+  const [error, warn] = useState('');
+  const [busy, lock] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const cover = useContext(TablePreviewCover);
+  const check = useRef<AbortController>(null);
+  useLayoutEffect(() => {
+    const el = field.current!;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(el.value.length, el.value.length);
+    el.parentElement!.scrollIntoView({ block: 'nearest' });
+    return () => check.current?.abort();
+  }, []);
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    if (!el) return;
+    cover?.(true);
+    el.showModal();
+    return () => {
+      el.close();
+      cover?.(false);
+      field.current?.focus();
+    };
+  }, [impact, cover]);
+
+  async function submit(mode: 'keep-files' | 'rollback-files' = 'keep-files') {
+    if (busy || actions.disabled || !text.trim()) return;
+    lock(true);
+    warn('');
+    try {
+      let plan = impact;
+      if (!plan) {
+        check.current = new AbortController();
+        const { signal } = check.current;
+        plan = await api<EditImpact>(`tasks/${turn.graphId}/edit-impact/${turn.id}`, undefined, 'GET', signal);
+        if (signal.aborted) return;
+        if (plan.hasFileChanges) {
+          setRollback(false);
+          return confirm(plan);
+        }
+      }
+      await actions.resend(turn, text.trim(), mode, plan.version);
+    } catch (e) {
+      confirm(undefined);
+      warn((e as Error).message);
+    } finally {
+      lock(false);
+    }
+  }
+
+  return (
+    <div className="userMessage">
+      <div className="inlineEdit">
+        <textarea
+          ref={field} value={text} aria-label={tr('edit')} maxLength={32000} readOnly={busy}
+          onChange={e => setText(e.target.value)}
+          onKeyDown={e => {
+            if (e.nativeEvent.isComposing || busy) return;
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              actions.edit();
+            } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+        />
+        {error && <p role="alert">{error}</p>}
+        <div>
+          <button disabled={busy} onClick={() => actions.edit()}>{tr('cancel')}</button>
+          <button className="primary" disabled={busy || actions.disabled || !text.trim()} onClick={() => submit()}>
+            {tr('saveResend')}
+          </button>
+        </div>
+      </div>
+      {impact && (
+        <dialog ref={dialog} className="removeDialog editDialog" aria-labelledby="editTitle"
+          onKeyDown={e => e.stopPropagation()}
+          onCancel={e => { e.preventDefault(); if (!busy) confirm(undefined); }}
+          onClick={e => { if (e.target === e.currentTarget && !busy) confirm(undefined); }}>
+          <div>
+            <h2 id="editTitle">{tr('editFiles')}</h2>
+            <p>{tr('editImpact').replace('{n}', String(impact.targetTurns))}</p>
+            {impact.canRollback ? (
+              <label className="editCheck">
+                <input
+                  type="checkbox"
+                  checked={rollback}
+                  disabled={busy}
+                  onChange={e => setRollback(e.target.checked)}
+                />
+                <span>{tr('editRollback')}</span>
+              </label>
+            ) : (
+              <small>{tr('editDrift')}</small>
+            )}
+            <div className="confirmRow">
+              <button autoFocus disabled={busy} onClick={() => confirm(undefined)}>{tr('cancel')}</button>
+              <button
+                className={rollback ? 'danger' : 'primary'}
+                disabled={busy}
+                onClick={() => submit(rollback ? 'rollback-files' : 'keep-files')}
+              >
+                {tr('editKeep')}
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
+    </div>
+  );
+}
+
 function UserMessage({
   turn,
   memory,
@@ -125,14 +246,16 @@ function UserMessage({
 }) {
   const [open, show] = useState(false);
   const eligible = userPrompt(turn);
+  if (eligible && isAdmin() && actions?.editing === turn.id)
+    return <InlineEdit turn={turn} actions={actions} />;
   return (
     <>
       <div className="userMessage">
         <div className="user">{turn.prompt}</div>
         {eligible && (
           <div className="messageTools" data-open={open}>
-            {actions && (
-              <button disabled={actions.disabled} onClick={() => actions.edit(turn.prompt)}>
+            {actions && isAdmin() && (
+              <button disabled={actions.disabled} onClick={() => actions.edit(turn.id)}>
                 <Pencil />
                 {tr('edit')}
               </button>

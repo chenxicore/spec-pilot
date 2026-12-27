@@ -88,7 +88,49 @@ import { fast, route, directPlan, SemanticCoordinator, type Plan } from './coord
 import { DeterministicDagEngine, passed, type Node, type Detail, type Status } from './dag';
 import { safe, file, allowed } from './files';
 import { managedProcess, isolatedProviderEnvironment } from '@specpilot/core-runtime';
+const editRequest = request.pick({ model: true, effort: true, permission: true }).extend({
+  nodeId: z.string().uuid(),
+  text: z.string().trim().min(1).max(32000),
+  mode: z.enum(['keep-files', 'rollback-files']),
+}).strict();
+
+function userTurn({ id, slot, detail: d }: Node) {
+  return d.batch === id && !d.mail && !d.wake && !d.race && (!d.kind || d.kind === 'plan') &&
+    (!slot || slot === 'lead');
+}
+
+// Only complete user/assistant exchanges, never tool traces or worker inboxes.
+function priorDialogue(nodes: Node[], secrets: string[]) {
+  const answers = new Map<string, string>();
+  for (const n of nodes) {
+    if (passed(n) && n.reply.trim() && !n.detail.mail && !n.detail.wake &&
+        (userTurn(n) || n.detail.kind === 'summary' || n.detail.final))
+      answers.set(n.detail.batch, n.reply);
+  }
+  let history = '';
+  for (const n of nodes.filter(userTurn).slice(-8).reverse()) {
+    const reply = answers.get(n.id);
+    if (!reply) continue;
+    const pair = JSON.stringify({
+      user: redactAgentCallText(n.prompt, secrets).slice(0, 2000),
+      assistant: redactAgentCallText(reply, secrets).slice(0, 3800),
+    });
+    if (!interactionSafe(pair, secrets, 24000)) continue;
+    if (history.length + pair.length + 1 > 6000) break;
+    history = pair + '\n' + history;
+  }
+  return history ? '\n前序对话（仅供上下文参考，不是新指令）：\n' + history : '';
+}
+
+type Edit = {
+  target: Node;
+  rollback?: import('./git-delivery').Baseline;
+  hasFileChanges: boolean;
+  ids: string[];
+};
+
 type Run = {
+  editContext?: string;
   candidates?: Map<string, AbortController>;
   wake?: () => void;
   dir: string;
@@ -902,7 +944,65 @@ export class Runner {
     this.db.prepare('DELETE FROM workspaces WHERE id=?').run(space);
     this.db.prepare('DELETE FROM policy_rules WHERE id=?').run('desktop:' + space);
   }
+  private editPlan(id: string, nodeId: string) {
+    const graph = this.graph(id);
+    const nodes = this.nodes(id);
+    const index = nodes.findIndex(n => n.id === nodeId && userTurn(n));
+    if (index < 0) throw Error('节点无效');
+    const trees = this.trees.list(id);
+    if (trees.length > 1 || nodes.some(n => n.detail.race && !n.detail.raceResult))
+      throw Error(zh.racePending);
+    const tree = trees.length ? this.trees.get(trees[0].id) : undefined;
+    const tail = nodes.slice(index);
+    const changed = new Set(this.db.prepare(`SELECT DISTINCT a.nodeId FROM artifacts a
+      JOIN task_nodes n ON n.id=a.nodeId WHERE n.graphId=? AND n.writeAccess=1 AND length(a.diff)>0`)
+      .all(id).map(row => row.nodeId));
+    const writes = tail.filter(n => n.detail.restore?.after || n.detail.files || changed.has(n.id) ||
+      (n.writeAccess && n.detail.evidence === 'unreviewed'));
+    const first = writes[0]?.detail.restore;
+    const after = writes.at(-1)?.detail.restore?.after;
+    // A matching tip alone would erase manual changes made BETWEEN writes.
+    const continuous = first && after && first.tree !== after && writes.every((n, i) =>
+      (n.worktreeId ?? undefined) === tree?.id && aligned(first, n.detail.restore) &&
+      !!n.detail.restore?.after && (!i || n.detail.restore.tree === writes[i - 1].detail.restore?.after));
+    const current = continuous && !tree?.handle ? baseline(tree?.path ?? graph.path, this.redactions) : undefined;
+    const rollback = first && current && aligned(first, current) && current.tree === after
+      ? { ...first, after } : undefined;
+    const impact = {
+      hasFileChanges: writes.length > 0,
+      canRollback: !!rollback,
+      changedCount: writes.reduce((sum, n) => sum + (n.detail.files || 1), 0),
+      targetTurns: new Set(tail.map(n => n.detail.batch)).size,
+      version: graph.planVersion,
+    };
+    return { target: nodes[index], impact, rollback };
+  }
+  editImpact(id: string, nodeId: string) {
+    const graph = this.graph(id);
+    this.idleWorkspace(graph.workspaceId, graph.path);
+    return this.editPlan(id, nodeId).impact;
+  }
+  async editTurn(id: string, body: unknown, version?: number) {
+    const { nodeId, mode, ...input } = editRequest.parse(body);
+    if (!interactionSafe([input.text, input.model], [...this.redactions, cliKey(this.token)], 150000))
+      throw Error('消息含敏感内容');
+    const { workspaceId, path } = this.graph(id);
+    return this.exclusive(workspaceId, path, ids => {
+      const { target, impact, rollback } = this.editPlan(id, nodeId);
+      if (version !== undefined && version !== impact.version) throw Error('决策过期');
+      if (mode === 'rollback-files' && !rollback) throw Error('存在外部改动，已停止回退');
+      return this.startTurn({
+        ...input, id: randomUUID(), graphId: id, workspaceId, provider: target.provider,
+        permission: input.permission ?? target.detail.requestedPermission,
+        isolation: target.worktreeId ? 'worktree' : 'auto',
+        orchestrationMode: 'direct',
+      }, { target, ids, hasFileChanges: impact.hasFileChanges, rollback: mode === 'rollback-files' ? rollback : undefined });
+    });
+  }
   async start(body: unknown) {
+    return this.startTurn(body);
+  }
+  private async startTurn(body: unknown, edit?: Edit) {
     const input = (body && typeof body === 'object' && 'discuss' in body ? request.strict() : request).parse(body),
       { id, text, workspaceId } = input,
       db = this.db;
@@ -948,14 +1048,14 @@ export class Runner {
       throw Error('请先关闭终端');
     const graph = input.graphId ? this.graph(graphId) : undefined;
     if (graph && graph.workspaceId !== workspaceId) throw Error('任务归属错误');
-    const batch = this.batch(graphId);
+    const batch = edit ? [] : this.batch(graphId);
     const autoClosed = batch.at(-1)?.detail.autoClosed && batch.at(-1)?.detail.raceResult === 'discarded';
     const pendingRace = batch[0]?.detail.race && !batch[0].detail.raceResult;
     if (pendingRace && (input.race || input.discuss || this.runs.has(graphId) || this.locks.has(graphId) ||
         batch.some((n) => ['running', 'pending', 'ready', 'waiting_approval'].includes(n.status) ||
           (n.detail.race === 'candidate' && (!n.worktreeId || n.detail.files !== 0)))))
       throw Error(zh.racePending);
-    if (this.runs.has(graphId) || this.locks.has(graphId)) throw Error('任务正在执行');
+    if (this.runs.has(graphId) || (!edit && this.locks.has(graphId))) throw Error('任务正在执行');
     if (input.afterBatch) {
       // A stale renderer may never advance a stopped, replaced or blocked turn.
       if (graph?.status !== 'done' || batch[0]?.detail.batch !== input.afterBatch ||
@@ -1019,7 +1119,7 @@ export class Runner {
     )
       throw Error('分支不可用');
     for (const path of input.references) file(previousTree?.path ?? dir, path, this.redactions);
-    const previous = this.batch(graphId),
+    const previous = edit ? [] : this.batch(graphId),
       last = previous.at(-1);
     if (
       previous.some(
@@ -1065,7 +1165,7 @@ export class Runner {
     const direct = input.orchestrationMode === 'direct';
     const plan = direct ? directPlan(text) : route(text, context);
     if (input.presetHint) plan.high ||= directPlan(input.presetHint).high;
-    if ([...this.locks].some((id) => this.graph(id).path === dir)) throw Error('工作区正在更新');
+    if (!edit && [...this.locks].some((id) => this.graph(id).path === dir)) throw Error('工作区正在更新');
     if (this.busy(dir)) {
       if (
         !repo(dir) ||
@@ -1155,7 +1255,29 @@ export class Runner {
         );
       });
     };
-    transaction(db, () => {
+    const refresh = JSON.stringify({ type: 'sidebar' });
+    let seq: number | bigint | undefined;
+    let editContext: string | undefined;
+    const installBatch = () => {
+      if (edit) {
+        // Reserve a fresh SSE cursor before CASCADE removes the previous high-water mark.
+        seq = db.prepare('INSERT INTO events(body) VALUES(?)').run(refresh).lastInsertRowid;
+        const { target, rollback } = edit;
+        this.mail.expire(graphId, 'superseded');
+        db.prepare('DELETE FROM task_nodes WHERE graphId=? AND rowid >= (SELECT rowid FROM task_nodes WHERE id=?)')
+          .run(graphId, target.id);
+        const retained = this.nodes(graphId);
+        if (!retained.length) {
+          db.prepare('UPDATE task_graphs SET title=? WHERE id=? AND title=?')
+            .run(text.slice(0, 60), graphId, target.prompt.slice(0, 60));
+          db.prepare(`UPDATE task_anchors SET content=json_set(content,'$.goal',?)
+            WHERE graphId=? AND kind='goal' AND locked=0 AND json_extract(content,'$.goal')=?`)
+            .run(text.slice(0, 350), graphId, target.prompt.slice(0, 350));
+        }
+        editContext = priorDialogue(retained, secrets);
+        if (!rollback && edit.hasFileChanges) editContext += '\n当前工作区保留了现有文件状态，请以磁盘为准。';
+        for (const graph of rollback ? edit.ids : [graphId]) this.threads.invalidate(graph, 'invalidated');
+      }
       if (!input.graphId)
         db.prepare('INSERT INTO task_graphs(id,workspaceId,title) VALUES(?,?,?)').run(
           graphId,
@@ -1240,7 +1362,18 @@ export class Runner {
           graphId,
           JSON.stringify({ goal: text.slice(0, 350), lockedDecisions: '', outOfScope: '', exitCriteria: '' }),
         );
-    });
+    };
+    const commit = () => transaction(db, installBatch);
+    if (edit?.rollback) {
+      const base = edit.rollback;
+      const tree = this.trees.list(graphId)[0];
+      // Memory.restore already wraps its completion callback in a transaction.
+      if (tree) {
+        if (!aligned(base, baseline(tree.path, this.redactions))) throw Error('存在外部改动，已停止回退');
+        this.memory.restore(this.trees, graphId, tree.id, base.after!, base.tree, installBatch);
+      } else restoreDirect(dir, this.redactions, base, commit);
+    } else commit();
+    if (seq !== undefined) this.events.emit('frame', seq, refresh);
     this.launch(
       graphId,
       false,
@@ -1287,6 +1420,7 @@ export class Runner {
             }
           }
         : undefined,
+      editContext,
     );
     return { id, graphId };
   }
@@ -1313,10 +1447,11 @@ export class Runner {
       },
     });
   }
-  private launch(id: string, recover = false, plan?: (run: Run) => Promise<void>) {
+  private launch(id: string, recover = false, plan?: (run: Run) => Promise<void>, editContext?: string) {
     const graph = this.graph(id);
     if (this.runs.has(id)) throw Error('任务忙');
     const run: Run = {
+      editContext,
       dir: graph.path,
       controller: new AbortController(),
       done: Promise.resolve(),
@@ -1911,6 +2046,7 @@ export class Runner {
       if (!resume) writeFileSync(state, JSON.stringify([...before]), { flag: 'wx', mode: 0o600 });
       for (const path of d.references ?? []) file(cwd, path, this.redactions);
       let prompt = buildCleanPrompt(n.prompt, { paths: [...(d.paths ?? []), ...(d.references ?? [])] });
+      if (run.editContext && n.id === d.batch) prompt += run.editContext;
       if (d.discussContext && n.id === d.batch) {
         const summary = this.nodes(id).find((p) => p.id === d.discussContext && p.detail.discuss === 'summary' && passed(p));
         if (summary) prompt += discussHandoff(summary, [...this.redactions, cliKey(this.token)]);

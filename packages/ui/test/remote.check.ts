@@ -6,7 +6,7 @@ import { subscribe } from '../src/events';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HostDelivery, Webhooks } from '../src/host';
-import { Decision } from '../src/conversation';
+import { Decision, Conversation } from '../src/conversation';
 
 const session: AuthSession = {
   mode: 'remote', scope: 'operator', deviceId: 'phone', csrfToken: 'in-memory',
@@ -138,4 +138,19 @@ test('desktop bearer reconnect keeps native actions off and rejects transport ch
   assert(!native() && !native('nativePreview') && !native('nativePicker') && !isAdmin());
   next = session;
   await assert.rejects(refreshSession(), { status: 401 });
+});
+
+test('only admins can enter the inline editor for a user turn', t => {
+  t.after(() => setSession());
+  const render = (editing?: string) => renderToStaticMarkup(createElement(Conversation, {
+    turn: { id: 'n', graphId: 'g', provider: 'codex', status: 'done', prompt: 'Hello', reply: 'World',
+      detail: '{"batch":"n"}', tools: '[]', pending: null, usage: null, error: null },
+    actions: { editing, edit() {}, retry() {}, async resend() {}, disabled: false },
+    act() {},
+  }));
+  setSession(session);
+  assert.doesNotMatch(render('n'), /编辑|inlineEdit/);
+  setSession({ ...session, scope: 'admin' });
+  assert.match(render(), /编辑/);
+  assert.match(render('n'), /inlineEdit.*textarea.*Hello.*保存并重新发送/);
 });

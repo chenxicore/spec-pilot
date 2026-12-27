@@ -317,7 +317,7 @@ test('cancel restores only the interrupted user batch with no body; tool steps c
   ]);
   const render = (turn: import('../src/index').Turn) =>
     renderToStaticMarkup(
-      createElement(Conversation, { turn, actions: { edit() {}, retry() {}, disabled: false }, act() {} }),
+      createElement(Conversation, { turn, actions: { edit() {}, async resend() {}, retry() {}, disabled: false }, act() {} }),
     );
   assert.match(render(t), /stoppedTurn/);
   assert.doesNotMatch(render({ ...t, reply: 'partial' }), /stoppedTurn/);

@@ -1019,6 +1019,13 @@ function registerRoutes(
       res.json(await runner.revert(z.string().uuid().parse(req.params.id), node));
     }),
   );
+  app.get('/api/tasks/:id/edit-impact/:nodeId', (req, res) => {
+    res.json(runner.editImpact(z.string().uuid().parse(req.params.id), z.string().uuid().parse(req.params.nodeId)));
+  });
+  app.post('/api/tasks/:id/edit-turn', route(async (req, res) => {
+    const version = z.coerce.number().int().positive().optional().parse(req.query.version);
+    res.json(await runner.editTurn(z.string().uuid().parse(req.params.id), req.body, version));
+  }));
   app.post('/api/turns', route(async (req, res) => {
     res.json(await runner.start(req.body));
   }));

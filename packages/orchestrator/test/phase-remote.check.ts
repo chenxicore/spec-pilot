@@ -179,7 +179,7 @@ test('trusted proxy, operator default deny, CSRF refresh and dynamic redaction',
     ['POST','settings/w'], ['POST','skills'], ['GET','devices'], ['DELETE','devices/x'],
     ['POST','tasks/x/merge'], ['POST','tasks/x/adopt'], ['POST','tasks/x/approve'],
     ['POST','local-agents'], ['POST','tasks/x/discardAll'], ['POST','tasks/x/steer'],
-    ['POST','tasks/x/revert'], ['POST','unknown'], ['POST','turns'], ['POST','cli/pair'],
+    ['GET','tasks/x/edit-impact/y'], ['POST','tasks/x/edit-turn'], ['POST','tasks/x/revert'], ['POST','unknown'], ['POST','turns'], ['POST','cli/pair'],
   ]) assert.equal((await send('/api/' + path, method === 'POST' ? { permission: 'managed' } : undefined, headers, method)).status, 403, path);
   for (const bad of [
     { 'x-specpilot-csrf': '' }, { 'x-specpilot-csrf': 'incorrect' }, { origin: 'https://wrong.ts.net' },

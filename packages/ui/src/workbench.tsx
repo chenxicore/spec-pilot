@@ -55,7 +55,7 @@ import { RacePicker, RacePanel, RaceCard, canFollowRace, details, entrants, titl
 type Permission = 'read-only' | 'workspace-write' | 'managed';
 type Draft = {
   permission?: Permission;
-  notice?: 'restoreText' | 'editText';
+  notice?: 'restoreText';
   race?: Entry[];
   discuss?: Discussion;
   playbookId?: string | null;
@@ -839,11 +839,32 @@ function Workbench({ initial }: { initial: Preferences }) {
       lock(false);
     }
   };
+  const [editing, edit] = useState<string>();
+  useEffect(() => { edit(undefined); }, [gid, dispatch]);
+  useEffect(() => {
+    if (selected && !turns.some(t => t.id === selected)) pick('');
+  }, [selected, turns]);
   const messageActions = {
-    disabled: busy || running || !!activeBatch || !!draft.race || !!draft.discuss || !active || !agent || !books,
-    edit(text: string) {
-      focusDraft.current = key;
-      update({ text, notice: 'editText' });
+    disabled: busy || dispatch || !!activeBatch || !!draft.race || !!draft.discuss || !active || !agent || !books,
+    editing: dispatch ? undefined : editing,
+    edit,
+    async resend(turn: Turn, text: string, mode: 'keep-files' | 'rollback-files', version: number) {
+      if (current?.planVersion !== version) throw Error(tr('editStale'));
+      lock(true);
+      try {
+        const sameProvider = turn.provider === agent?.id;
+        await api(`tasks/${turn.graphId}/edit-turn?version=${version}`, {
+          nodeId: turn.id, text, mode, permission,
+          model: sameProvider ? model?.trim() || undefined : undefined,
+          effort: sameProvider ? draft.effort : undefined,
+        });
+        if (location.hash.slice(1) === turn.graphId) {
+          edit(undefined);
+          follow.current = true;
+        }
+      } finally {
+        lock(false);
+      }
     },
     retry(text: string) {
       void send(text);
