@@ -20,7 +20,7 @@ import {
   skillKey,
   skillVersion,
 } from './skills';
-import { readFileSync, chmodSync, lstatSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, chmodSync, lstatSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { control, bounded, registerWorkspace } from './control';
 import { cliKey } from './discovery';
 import { feedback } from './feedback';
@@ -1225,6 +1225,9 @@ function registerRoutes(
     next();
   });
   const uiDist = fileURLToPath(new URL('../../ui/dist', import.meta.url));
+  const uiIndex = existsSync(join(uiDist, 'index.html'))
+    ? join(uiDist, 'index.html')
+    : fileURLToPath(new URL('../../ui/index.html', import.meta.url));
   if (remote) {
     // about:srcdoc inherits the shell policy. Nonce only the preview scripts,
     // keeping external frame navigation and arbitrary shell inline code blocked.
@@ -1232,7 +1235,7 @@ function registerRoutes(
       const nonce = randomBytes(24).toString('base64');
       res.set('Content-Security-Policy', String(res.get('Content-Security-Policy')) +
         "; script-src 'self' 'nonce-" + nonce + "'; frame-ancestors 'none'");
-      res.type('html').send(readFileSync(join(uiDist, 'index.html'), 'utf8')
+      res.type('html').send(readFileSync(uiIndex, 'utf8')
         .replace('<script ', '<script nonce="' + nonce + '" '));
     });
   }

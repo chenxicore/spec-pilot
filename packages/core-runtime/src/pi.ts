@@ -128,7 +128,12 @@ export function piInvocation(
   secrets: string[],
 ) {
   const { workingDir: cwd, model, reasoningEffort, archiveRef } = t;
-  if (process.platform !== 'darwin' || !uuid.test(id) || !!archiveRef !== !!t.sessionId || t.images?.length)
+  if (
+    !['darwin', 'linux'].includes(process.platform) ||
+    !uuid.test(id) ||
+    !!archiveRef !== !!t.sessionId ||
+    t.images?.length
+  )
     throw Error('Invalid Pi session or attachment');
   if (model && !/^[\w.-]+\/[\w][\w./-]*$/.test(model)) throw Error('Pi requires provider/model');
   isolate(inv, cwd);

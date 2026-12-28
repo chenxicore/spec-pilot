@@ -1,6 +1,6 @@
 import { workspaceWriteInvocation } from "./workspace-write-invocation.mjs";
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { accessSync, constants, existsSync, realpathSync, statSync } from "node:fs";
 import { ProviderRuntimeError } from "../../services/provider-runtime-error";
 
 /**
@@ -31,11 +31,24 @@ function canUseMacSandbox() {
   return macSandboxAvailable;
 }
 
+function linuxBwrapBinary() {
+  const fromPath = executable("bwrap");
+  if (fromPath) return fromPath;
+  for (const candidate of ["/usr/bin/bwrap", "/bin/bwrap", "/usr/local/bin/bwrap"]) {
+    try {
+      accessSync(candidate, constants.X_OK);
+      if (statSync(candidate).isFile()) return realpathSync(candidate);
+    } catch {}
+  }
+  return undefined;
+}
+
 function canUseBubblewrap() {
   if (bubblewrapAvailable !== undefined) return bubblewrapAvailable;
-  const binary = executable("bwrap");
+  const binary = linuxBwrapBinary();
   if (!binary) return (bubblewrapAvailable = false);
-  try { execFileSync(binary, ["--ro-bind", "/", "/", "--", "true"], { stdio: "ignore", timeout: 1500 }); bubblewrapAvailable = true; }
+  const trueBin = existsSync("/usr/bin/true") ? "/usr/bin/true" : "/bin/true";
+  try { execFileSync(binary, ["--ro-bind", "/", "/", "--", trueBin], { stdio: "ignore", timeout: 1500 }); bubblewrapAvailable = true; }
   catch { bubblewrapAvailable = false; }
   return bubblewrapAvailable;
 }
@@ -58,6 +71,6 @@ export function sandboxedInvocation(command: string, args: string[], cwd: string
   const status = executionSandboxStatus(mode);
   if (mode === "required" && !status.available) throw new ProviderRuntimeError("EXECUTION_SANDBOX_UNAVAILABLE", status.detail);
   if (!status.available || status.kind === "workspace-boundary" || status.kind === "disabled") return { command, args, env, cleanup() {}, status };
-  const binary = status.kind === "macos-sandbox-exec" ? executable("sandbox-exec") || "/usr/bin/sandbox-exec" : executable("bwrap") || "bwrap";
+  const binary = status.kind === "macos-sandbox-exec" ? executable("sandbox-exec") || "/usr/bin/sandbox-exec" : linuxBwrapBinary() || "bwrap";
   return { ...workspaceWriteInvocation(command, args, { cwd, env, network: "local", binary }), status };
 }

@@ -174,7 +174,7 @@ export async function probeLocalProviders(directory: string, tools?: CatalogTool
         selectable:
           available &&
           auth !== 'signedOut' &&
-          (id !== 'pi' || process.platform === 'darwin') &&
+          (id !== 'pi' || ['darwin', 'linux'].includes(process.platform)) &&
           (id !== 'opencode' || ['darwin', 'linux'].includes(process.platform)),
       };
     }),

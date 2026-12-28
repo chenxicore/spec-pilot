@@ -1,9 +1,24 @@
 import { invocationScratch } from './invocation-scratch.mjs';
-import { realpathSync, rmSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { accessSync, constants, lstatSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { delimiter, isAbsolute, join, resolve } from 'node:path';
+
+function resolveBwrap(binary, searchPath) {
+  if (binary !== 'bwrap') return binary;
+  const seen = new Set();
+  for (const dir of [...(searchPath || '').split(delimiter), '/usr/bin', '/bin', '/usr/local/bin']) {
+    if (!dir || !isAbsolute(dir) || seen.has(dir)) continue;
+    seen.add(dir);
+    const candidate = join(dir, 'bwrap');
+    try {
+      accessSync(candidate, constants.X_OK);
+      if (statSync(candidate).isFile()) return realpathSync(candidate);
+    } catch {}
+  }
+  return binary;
+}
 
 export function workspaceWriteInvocation(command, args, options) {
-  const { cwd, env, network, binary = process.platform === 'darwin' ? '/usr/bin/sandbox-exec' : 'bwrap' } = options;
+  const { cwd, env, network, bindSocket, binary = process.platform === 'darwin' ? '/usr/bin/sandbox-exec' : 'bwrap' } = options;
   if (process.platform !== 'darwin' && process.platform !== 'linux') {
     throw Object.assign(new Error('当前主机缺少工作区写入隔离'), { code: 'EXECUTION_SANDBOX_UNAVAILABLE' });
   }
@@ -30,10 +45,21 @@ export function workspaceWriteInvocation(command, args, options) {
       return { command: binary, args: ['-p', profile, command, ...args], env: childEnv, cleanup };
     }
     const networkArgs = network === 'local' ? ['--unshare-net'] : [];
+    const socketArgs = [];
+    if (bindSocket) {
+      if (typeof bindSocket !== 'string' || !isAbsolute(bindSocket) || /[\x00-\x1f]/.test(bindSocket)) {
+        throw new Error('沙箱通信套接字路径无效');
+      }
+      const stat = lstatSync(bindSocket, { throwIfNoEntry: false });
+      if (!stat?.isSocket() || realpathSync(bindSocket) !== bindSocket) {
+        throw new Error('沙箱通信套接字不可用');
+      }
+      socketArgs.push('--bind', bindSocket, bindSocket);
+    }
     return {
-      command: binary,
+      command: resolveBwrap(binary, env?.PATH || process.env.PATH || ''),
       args: ['--die-with-parent', '--new-session', ...networkArgs, '--ro-bind', '/', '/', '--bind', root, root,
-        '--bind', scratch, scratch, '--proc', '/proc', '--dev', '/dev', '--chdir', root, '--', command, ...args],
+        '--bind', scratch, scratch, ...socketArgs, '--proc', '/proc', '--dev', '/dev', '--chdir', root, '--', command, ...args],
       env: childEnv,
       cleanup
     };

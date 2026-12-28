@@ -38,8 +38,7 @@ jobs:
       - if: runner.os == 'macOS'
         run: node packages/desktop/scripts/package-mac.mjs
       - if: runner.os == 'Linux'
-        run: |
-          node packages/orchestrator/scripts/package-server.mjs
-          node packages/desktop/scripts/package-thin.mjs --target linux-desktop
+        # Linux ships as headless permanent host CLI (no Linux Electron GUI bundle).
+        run: node packages/orchestrator/scripts/package-server.mjs
       - if: runner.os == 'Windows'
         run: node packages/desktop/scripts/package-thin.mjs --target win-thin

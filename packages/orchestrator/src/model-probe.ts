@@ -34,12 +34,14 @@ let group: number | undefined;
 subscribe('child_process', (event) => {
   const child = (event as { process: ChildProcess }).process;
   child.once('spawn', () => {
-    if (
-      (child.spawnfile !== command &&
-        !(id === 'pi' && child.spawnfile === '/usr/bin/sandbox-exec' && child.spawnargs[3] === command)) ||
-      !child.pid
-    )
-      return;
+    const isPiSandbox =
+      id === 'pi' &&
+      ((child.spawnfile === '/usr/bin/sandbox-exec' && child.spawnargs[3] === command) ||
+        (process.platform === 'linux' &&
+          /(?:^|\/)bwrap$/.test(child.spawnfile) &&
+          child.spawnargs.indexOf('--') >= 0 &&
+          child.spawnargs[child.spawnargs.indexOf('--') + 1] === command));
+    if ((child.spawnfile !== command && !isPiSandbox) || !child.pid) return;
     group = child.pid;
     process.send?.({ group });
   });
@@ -66,7 +68,7 @@ async function agyModels() {
   return Array.from(rows, ([id, label]) => ({ id, label })).slice(0, 200);
 }
 async function piModels() {
-  if (process.platform !== 'darwin') return [];
+  if (!['darwin', 'linux'].includes(process.platform)) return [];
   const cwd = join(process.cwd(), 'catalog');
   mkdirSync(cwd, { mode: 0o700 });
   const inv = piList(command, cwd);

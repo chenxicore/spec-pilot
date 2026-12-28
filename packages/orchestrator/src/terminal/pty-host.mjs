@@ -7,8 +7,10 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const pty = require('node-pty');
 
+const sock = process.env.SP_SOCK ?? '';
 const port = Number(process.env.SP_PORT);
 const nonce = process.env.SP_NONCE ?? '';
+delete process.env.SP_SOCK;
 delete process.env.SP_PORT;
 delete process.env.SP_NONCE;
 delete process.env.ELECTRON_RUN_AS_NODE;
@@ -36,8 +38,8 @@ function pickShell() {
   return { file: '/bin/sh', args: [] };
 }
 
-const stream = createConnection({ host: '127.0.0.1', port });
-stream.setNoDelay(true);
+const stream = sock ? createConnection({ path: sock }) : createConnection({ host: '127.0.0.1', port });
+if (!sock) stream.setNoDelay(true);
 
 let term;
 let exiting = false;

@@ -12,6 +12,12 @@ for (const kind of ['codex', 'provider'])
     const { workingDir: cwd } = fixture();
     execFileSync('git', ['init', '-q'], { cwd });
     mkdirSync(join(cwd, 'sub/.git'), { recursive: true });
+    // On Linux, bwrap read-only mounts protect existing root and nested Git metadata
+    // without creating phantom mountpoint files inside a user's repository.
+    if (process.platform === 'linux') {
+      writeFileSync(join(cwd, '.gitattributes'), '');
+      writeFileSync(join(cwd, 'sub/.gitattributes'), '');
+    }
     const env = { PATH: process.env.PATH };
     const args = [
       '-e',
@@ -121,6 +127,29 @@ test('Linux Git protection: optional attributes, git directory and worktree file
   unlinkSync(attr);
   writeFileSync(attr, '');
   assert.deepEqual(protect().args, ['--ro-bind', git, git, '--ro-bind', attr, attr, '--', 'git']);
+  const nestedGit = join(cwd, 'sub/.git'),
+    nestedAttr = join(cwd, 'sub/.gitattributes');
+  mkdirSync(nestedGit, { recursive: true });
+  writeFileSync(nestedAttr, '');
+  assert.deepEqual(protect().args, [
+    '--ro-bind',
+    git,
+    git,
+    '--ro-bind',
+    attr,
+    attr,
+    '--ro-bind',
+    nestedGit,
+    nestedGit,
+    '--ro-bind',
+    nestedAttr,
+    nestedAttr,
+    '--',
+    'git',
+  ]);
+  unlinkSync(nestedAttr);
+  symlinkSync(attr, nestedAttr);
+  assert.throws(protect, /protection/);
 });
 
 test('Linux path and bwrap probe: absolute PATH only, missing, restricted and generic failures distinguished', () => {

@@ -64,9 +64,14 @@ test('Phase 8 SQLite v5 → v6 → v5 → v6 preserves history, 0600', () => {
 });
 test('ACP probe admission, explicit write, snapshot, replay, reset and revocation', async (t) => {
   const f = fixture(),
-    command = peer(f.base),
-    bridge = await startBridge(f.root);
-  t.after(() => bridge.close());
+    old = process.env.PATH,
+    command = peer(f.base);
+  process.env.PATH = f.path;
+  const bridge = await startBridge(f.root);
+  t.after(async () => {
+    process.env.PATH = old;
+    await bridge.close();
+  });
   const call = async (path: string, body?: object, method = body ? 'POST' : 'GET', status = 200) => {
     const r = await fetch(`http://127.0.0.1:${bridge.config.port}/api/${path}`, {
       method,

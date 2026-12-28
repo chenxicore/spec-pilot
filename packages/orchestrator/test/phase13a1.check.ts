@@ -120,6 +120,9 @@ test('warm cache survives restart, stale reads return before one refresh and fai
   assert.equal((await get(b)).source, 'unavailable');
   assert.equal(row(b), undefined);
   bin("console.log('one\\tOne')");
+  const recovered = await get(b);
+  assert.deepEqual(recovered.models, initial.models);
+  assert.equal(recovered.source, 'agent');
   await hit();
   assert.equal(calls().length, 5);
   calls().forEach((pid) => gone(-pid));

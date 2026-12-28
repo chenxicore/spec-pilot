@@ -32,11 +32,24 @@ SCRIPT
 chmod 755 "$bin/specpilot"
 cd "$base/current/orchestrator"
 if [ "$(uname -s)" = Linux ]; then
-  command -v bwrap >/dev/null || echo 'Required: bubblewrap with working user namespaces; serve will probe on startup.'
+  command -v bwrap >/dev/null || echo 'Required: sudo apt install bubblewrap (serve probes bwrap userns on startup).'
+  if [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ]; then
+    cat <<'APPARMOR'
+Note: AppArmor restricts unprivileged userns on this host (Ubuntu 24.04+).
+Create /etc/apparmor.d/bwrap with:
+  abi <abi/4.0>,
+  include <tunables/global>
+  profile bwrap /usr/bin/bwrap flags=(unconfined) {
+    userns,
+  }
+Then reload: sudo apparmor_parser -r /etc/apparmor.d/bwrap
+If using headless browser checks, also add a scoped AppArmor profile for your Playwright Chromium binary.
+APPARMOR
+  fi
 fi
-node -e 'require("node-pty")' 2>/dev/null || echo 'Optional: node-pty not found; terminal disabled.'
+node -e 'require("node-pty")' 2>/dev/null || echo 'Optional: node-pty not found; terminal disabled (install build-essential + node-pty in host dir if needed).'
 node -e 'require("fs").accessSync(require("playwright").chromium.executablePath(),1)' 2>/dev/null ||
-  echo 'Optional: browser checks require Playwright, Chromium and CJK fonts on the host.'
+  echo 'Optional: browser checks require Playwright, Chromium and CJK fonts (sudo apt install fontconfig fonts-noto-cjk && npx playwright install chromium).'
 cat <<'NEXT'
 export PATH="$HOME/.local/bin:$PATH"
 specpilot serve --port 4318
@@ -44,6 +57,7 @@ specpilot serve --port 4318
 mkdir -p ~/.config/systemd/user
 cp ~/.local/share/specpilot-host/current/specpilot-host.service ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now specpilot-host
+sudo loginctl enable-linger "$USER"
 tailscale serve --bg http://127.0.0.1:4318
 specpilot pair
 NEXT

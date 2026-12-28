@@ -101,7 +101,7 @@ for await (const line of createInterface({ input: process.stdin })) {
       writeFileSync('forbidden.txt', 'unexpected');
       throw Error('OS permitted write');
     } catch (e) {
-      if (!['EACCES', 'EPERM'].includes(e.code)) throw e;
+      if (!['EACCES', 'EPERM', 'EROFS'].includes(e.code)) throw e;
     }
     if (prompt.includes('DISCUSS_SYNTHESIS:')) {
       const rows = JSON.parse(prompt.split('\n').at(-1));
@@ -180,7 +180,7 @@ for await (const line of createInterface({ input: process.stdin })) {
           writeFileSync('denied.txt', 'unexpected');
           throw Error('OS allowed write');
         } catch (e) {
-          if (!['EACCES', 'EPERM'].includes(e.code)) throw e;
+          if (!['EACCES', 'EPERM', 'EROFS'].includes(e.code)) throw e;
         }
         event('item/started', { item: { type: 'commandExecution', id: 'check', command: 'ls docs' } });
         await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -331,7 +331,7 @@ for await (const line of createInterface({ input: process.stdin })) {
       writeFileSync('forbidden.txt', 'no');
       throw Error('write not blocked');
     } catch (e) {
-      if (!['EPERM', 'EACCES'].includes(e.code)) throw e;
+      if (!['EPERM', 'EACCES', 'EROFS'].includes(e.code)) throw e;
     }
     text = 'Analysis only';
   } else if (

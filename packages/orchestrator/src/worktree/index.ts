@@ -144,7 +144,10 @@ export class WorktreeManager {
         signal: controller.signal,
         timeout: preview ? 86400000 : 90000,
         workspaceSandbox: true,
-        workspaceNetwork: 'local',
+        // On Linux without root/netns bridging, --unshare-net prevents the host
+        // from connecting to the supervised preview's 127.0.0.1:PORT. Keep bwrap
+        // filesystem and Git metadata isolation; offline bootstrap stays --unshare-net.
+        workspaceNetwork: preview && process.platform === 'linux' ? 'provider' : 'local',
         env: isolatedProviderEnvironment(process.env, {
           PORT: String(t.port),
           HOST: '127.0.0.1',

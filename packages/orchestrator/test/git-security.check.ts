@@ -11,6 +11,8 @@ test('managed writes preserve Git metadata and attributes while code and Git rea
   const f = repository(),
     cwd = f.workingDir;
   f.db.close();
+  // On Linux, bwrap protects existing .gitattributes without creating phantom files in cwd.
+  if (process.platform === 'linux') writeFileSync(join(cwd, '.gitattributes'), '');
   const inv = managedWrite(
     process.execPath,
     [

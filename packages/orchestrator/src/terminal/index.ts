@@ -5,7 +5,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { chmodSync, existsSync, realpathSync, statSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
 import {
@@ -218,14 +219,27 @@ export class Terminal {
     if (realpathSync(this.cwd) !== this.cwd) throw Error('终端目录已变更');
     ensureSpawnHelperExecutable();
     const nonce = randomBytes(32).toString('hex');
+    const useUnixSocket = process.platform === 'linux';
+    const sockDir = useUnixSocket ? realpathSync(mkdtempSync(join(tmpdir(), 'sp-pty-'))) : undefined;
+    const sockPath = sockDir ? join(sockDir, 's') : undefined;
     const server = createServer();
     try {
-      await new Promise<void>((ok, fail) => {
-        server.on('error', fail);
-        server.listen(0, '127.0.0.1', ok);
-      });
-      const addr = server.address();
-      if (!addr || typeof addr === 'string' || addr.port === 4317) throw Error('端口异常');
+      let port = 0;
+      if (sockPath) {
+        await new Promise<void>((ok, fail) => {
+          server.on('error', fail);
+          server.listen(sockPath, ok);
+        });
+        chmodSync(sockPath, 0o600);
+      } else {
+        await new Promise<void>((ok, fail) => {
+          server.on('error', fail);
+          server.listen(0, '127.0.0.1', ok);
+        });
+        const addr = server.address();
+        if (!addr || typeof addr === 'string' || addr.port === 4317) throw Error('端口异常');
+        port = addr.port;
+      }
       if (this.abort.signal.aborted) throw Error('终端已关闭');
       const args = [fileURLToPath(new URL('./pty-host.mjs', import.meta.url))];
       await new Promise<void>((ok, fail) => {
@@ -293,6 +307,7 @@ export class Terminal {
             timeout: 3600000,
             workspaceSandbox: true,
             workspaceNetwork: 'local',
+            workspaceSocket: sockPath,
             env: {
               PATH: this.launch?.path ?? process.env.PATH,
               HOME: process.env.HOME,
@@ -300,7 +315,7 @@ export class Terminal {
               COMSPEC: process.env.COMSPEC,
               SystemRoot: process.env.SystemRoot,
               ELECTRON_RUN_AS_NODE: '1',
-              SP_PORT: String(addr.port),
+              ...(sockPath ? { SP_SOCK: sockPath } : { SP_PORT: String(port) }),
               SP_NONCE: nonce,
             },
           },
@@ -337,6 +352,7 @@ export class Terminal {
       throw error;
     } finally {
       server.close();
+      if (sockDir) rmSync(sockDir, { recursive: true, force: true });
     }
   }
 

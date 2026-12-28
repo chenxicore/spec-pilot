@@ -173,7 +173,7 @@ export function readDurableEvents(handle: AgentProcessHandle) {
 }
 type DurableInvocation = { args: string[]; outputFormat?: AgentWireFormat; transport?: AgentTransport; fallback?: DurableInvocation };
 
-export async function runDurableProcess(input: DurableInvocation & { command: string; cwd: string; timeout: number; env: NodeJS.ProcessEnv; readOnlySandbox?: boolean; workspaceSandbox?: boolean; workspaceNetwork?: "local"; captureToolOutput?: boolean; signal?: AbortSignal; fallback?: DurableInvocation; prepareTaskContext?: (directory: string) => DurableInvocation }, options: DurableOptions) {
+export async function runDurableProcess(input: DurableInvocation & { command: string; cwd: string; timeout: number; env: NodeJS.ProcessEnv; readOnlySandbox?: boolean; workspaceSandbox?: boolean; workspaceNetwork?: "local" | "provider"; workspaceSocket?: string; captureToolOutput?: boolean; signal?: AbortSignal; fallback?: DurableInvocation; prepareTaskContext?: (directory: string) => DurableInvocation }, options: DurableOptions) {
   if (input.signal?.aborted) throw new DurableProcessError('AGENT_CANCELLED', 'Agent 执行已取消');
   if (!options.isCurrent()) throw new DurableProcessError('AGENT_OWNER_CHANGED', '执行订阅已由新的 Bridge 接替');
   const runToken = randomUUID();
@@ -184,7 +184,7 @@ export async function runDurableProcess(input: DurableInvocation & { command: st
   let invocation: DurableInvocation = input;
   try {
     if (taskContext) invocation = input.prepareTaskContext!(taskContext);
-    atomic(join(root, 'request.json'), JSON.stringify({ command: input.command, args: invocation.args, interactionTimeoutMs: options.interactionTimeoutMs, readOnlySandbox: input.readOnlySandbox, workspaceSandbox: input.workspaceSandbox, workspaceNetwork: input.workspaceNetwork, captureToolOutput: input.captureToolOutput === true && !invocation.outputFormat, outputFormat: invocation.outputFormat, transport: invocation.transport, claudeSession: options.claudeSession, antigravitySession: options.antigravitySession, fallback: invocation.fallback ?? input.fallback, callRecordId: options.callRecord?.id, publicEvents: Boolean(options.onEvent), taskContext: taskContextLocation }));
+    atomic(join(root, 'request.json'), JSON.stringify({ command: input.command, args: invocation.args, interactionTimeoutMs: options.interactionTimeoutMs, readOnlySandbox: input.readOnlySandbox, workspaceSandbox: input.workspaceSandbox, workspaceNetwork: input.workspaceNetwork, workspaceSocket: input.workspaceSocket, captureToolOutput: input.captureToolOutput === true && !invocation.outputFormat, outputFormat: invocation.outputFormat, transport: invocation.transport, claudeSession: options.claudeSession, antigravitySession: options.antigravitySession, fallback: invocation.fallback ?? input.fallback, callRecordId: options.callRecord?.id, publicEvents: Boolean(options.onEvent), taskContext: taskContextLocation }));
   } catch (error) {
     if (taskContext) cleanupTaskContextDirectory(taskContext);
     throw error;

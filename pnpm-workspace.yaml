@@ -7,7 +7,7 @@ allowBuilds:
   electron: true
   node-pty: true
   '@google/genai': false
-  esbuild: set this to true or false
+  esbuild: true
   protobufjs: false
 
 onlyBuiltDependencies:

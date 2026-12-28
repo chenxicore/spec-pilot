@@ -1,6 +1,6 @@
 import { nativeWriter } from './codex-profile';
 import { execFileSync } from 'node:child_process';
-import { accessSync, constants, existsSync, lstatSync, realpathSync, statSync } from 'node:fs';
+import { accessSync, constants, existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { delimiter, isAbsolute, join } from 'node:path';
 import { workspaceWriteInvocation } from '../../../src/server/process/workspace-write-invocation.mjs';
 import { runDurableProcess } from '../../../src/server/process/durable-process';
@@ -33,7 +33,8 @@ export function probeLinuxSandbox(binary = findBwrap()): LinuxSandboxProbe {
     };
   }
   try {
-    execFileSync(binary, ['--die-with-parent', '--ro-bind', '/', '/', '--', 'true'], {
+    const trueBin = existsSync('/usr/bin/true') ? '/usr/bin/true' : '/bin/true';
+    execFileSync(binary, ['--die-with-parent', '--ro-bind', '/', '/', '--', trueBin], {
       stdio: 'pipe',
       timeout: 2500,
     });
@@ -79,14 +80,33 @@ export function applyLinuxGitProtection(
   const split = inv.args.indexOf('--');
   if (split < 0) throw Error('Git metadata protection unavailable');
   const roBinds: string[] = [];
-  for (const name of ['.git', '.gitattributes']) {
-    const target = join(cwd, name);
-    const stat = lstatSync(target, { throwIfNoEntry: false });
-    if (!stat) continue;
-    if (!(stat.isFile() || (name === '.git' && stat.isDirectory())) || realpathSync(target) !== target) {
-      throw Error('Git metadata protection unavailable');
+  const queue = [cwd];
+  let visited = 0;
+  while (queue.length) {
+    const dir = queue.shift()!;
+    if (++visited > 5000) throw Error('Git metadata protection unavailable');
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    } catch {
+      continue;
     }
-    roBinds.push('--ro-bind', target, target);
+    for (const entry of entries) {
+      const name = entry.name;
+      const target = join(dir, name);
+      if (name === '.git' || name === '.gitattributes') {
+        const stat = lstatSync(target, { throwIfNoEntry: false });
+        if (!stat) continue;
+        if (!(stat.isFile() || (name === '.git' && stat.isDirectory())) || realpathSync(target) !== target) {
+          throw Error('Git metadata protection unavailable');
+        }
+        roBinds.push('--ro-bind', target, target);
+        continue;
+      }
+      if (entry.isDirectory() && !entry.isSymbolicLink() && name !== 'node_modules') {
+        queue.push(target);
+      }
+    }
   }
   inv.command = binary;
   if (roBinds.length) inv.args.splice(split, 0, ...roBinds);
@@ -136,7 +156,11 @@ export async function managedProcess(
   input: Parameters<typeof runDurableProcess>[0],
   options: Parameters<typeof runDurableProcess>[1],
 ) {
-  const inv = managedWrite(input.command, input.args, { cwd: input.cwd, env: input.env, network: 'local' });
+  const inv = managedWrite(input.command, input.args, {
+    cwd: input.cwd,
+    env: input.env,
+    network: input.workspaceNetwork ?? 'local',
+  });
   try {
     return await runDurableProcess(
       {

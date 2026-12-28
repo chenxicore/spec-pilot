@@ -363,8 +363,14 @@ export function headlessVerifier(runner: Runner, root: string) {
       writeFileSync(join(tmp, 'evidence.json'), JSON.stringify(proof), { mode: 0o600, flag: 'wx' });
       renameSync(tmp, join(dir, proof.id));
       return proof;
-    } catch {
+    } catch (error) {
       rmSync(tmp, { recursive: true, force: true });
+      const raw = error instanceof Error ? error.message : String(error);
+      if (process.platform === 'linux' && /no usable sandbox|user namespace|apparmor|sigabrt/i.test(raw)) {
+        throw Error(
+          'Linux Chromium 沙箱被系统限制（常见于 Ubuntu 24.04 AppArmor userns 限制），请为 Chromium 配置 AppArmor profile；SpecPilot 不会关闭浏览器沙箱',
+        );
+      }
       throw Error('浏览器验收失败，请检查目标、Chromium 运行环境与进程退出状态');
     }
   }

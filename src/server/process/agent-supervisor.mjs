@@ -343,7 +343,7 @@ function startProvider() {
       antigravityScratchKey = archived?.scratchKey || randomUUID();
     }
     readOnlyExecution = request.readOnlySandbox ? readOnlyInvocation(request.command, promptInput.args, record.cwd, providerEnvironment, antigravityScratchKey)
-      : request.workspaceSandbox ? workspaceWriteInvocation(request.command, promptInput.args, { cwd: record.cwd, env: providerEnvironment, network: request.workspaceNetwork === 'local' ? 'local' : 'provider', privateScratchKey: antigravityScratchKey }) : undefined;
+      : request.workspaceSandbox ? workspaceWriteInvocation(request.command, promptInput.args, { cwd: record.cwd, env: providerEnvironment, network: request.workspaceNetwork === 'local' ? 'local' : 'provider', bindSocket: request.workspaceSocket, privateScratchKey: antigravityScratchKey }) : undefined;
     if (request.claudeSession && ['claude-json', 'claude-control'].includes(request.outputFormat) && readOnlyExecution && (request.workspaceSandbox || request.readOnlySandbox)) {
       claudeConfig = prepareClaudeSession(request.claudeSession, directory, record.cwd, readOnlyExecution.env, record, redactions);
     }

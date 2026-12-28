@@ -11,10 +11,9 @@ const {
     'audit-only': { type: 'boolean', default: false },
   },
 });
-if (!['win-thin', 'linux-desktop'].includes(target)) throw Error('Use --target win-thin | linux-desktop');
-const windows = target === 'win-thin';
-if (!auditOnly && process.platform !== (windows ? 'win32' : 'linux'))
-  throw Error('Use a native runner or --audit-only');
+if (target !== 'win-thin') throw Error('Use --target win-thin');
+if (!auditOnly && process.platform !== 'win32')
+  throw Error('Use a native Windows runner or --audit-only');
 const { put, ui, finish } = stage('specpilot-' + target + '-v' + version + '-' + process.arch);
 const prefix = 'resources/app/';
 put(
@@ -34,7 +33,7 @@ if (!auditOnly) {
   const electron = realpathSync(join(repo, 'packages/desktop/node_modules/electron/dist'));
   if (source(join(electron, 'version')).toString().trim() !== '41.3.0')
     throw Error('Unexpected Electron version');
-  const executable = windows ? 'electron.exe' : 'electron';
+  const executable = 'electron.exe';
   source(join(electron, executable));
   for (const item of readdirSync(electron, { recursive: true }).sort()) {
     const file = join(electron, item);
@@ -44,8 +43,8 @@ if (!auditOnly) {
     if (path === 'resources/default_app.asar') continue;
     if (path.startsWith('resources/app/') || path.includes('node_modules/'))
       throw Error('Unexpected runtime application');
-    const key = path === executable ? (windows ? 'SpecPilot.exe' : 'specpilot') : path;
-    put(key, source(file), path === executable || (!windows && stat.mode & 0o111) ? 0o755 : 0o644, true);
+    const key = path === executable ? 'SpecPilot.exe' : path;
+    put(key, source(file), path === executable ? 0o755 : 0o644, true);
   }
 }
 finish({ target, auditOnly });
