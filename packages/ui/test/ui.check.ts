@@ -429,3 +429,32 @@ test('16A.2: localized review decisions show evidence and only retry/cancel for 
     setLanguage('zh-CN');
   }
 });
+
+test('team takeover is localized and only offers enabled built-ins matching the failed role', t => {
+  t.after(() => setLanguage('zh-CN'));
+  for (const lang of ['zh-CN', 'en-US'] as const) {
+    setLanguage(lang);
+    const hasChoice = (kind: string, status: string, writeAccess: number, reason = '', agent = {}) => {
+      const html = renderToStaticMarkup(createElement(Decisions, {
+        turn: {
+          id: 'w', graphId: 'g', provider: 'codex', status, writeAccess, tools: '[]', prompt: '', reply: '',
+          detail: JSON.stringify({ kind, memberId: 'coder', reason }), pending: null, usage: null, error: null,
+        },
+        selected: false, act: () => {},
+        providers: [{
+          id: 'claude', enabled: true, executable: true, selectable: true,
+          matrix: { readOnly: true, workspaceWrite: true }, ...agent,
+        } as import('../src/agents').ProviderInfo],
+      }));
+      return html.includes(tr('takeover'));
+    };
+    assert(hasChoice('worker', 'failed', 1));
+    for (const reason of ['auth_expired', 'rate_limit', 'blocked'])
+      assert(hasChoice('worker', 'waiting_approval', 0, reason));
+    for (const kind of ['plan', 'summary']) assert(!hasChoice(kind, 'failed', 0));
+    for (const agent of [{ id: 'codex' }, { id: 'local-test' }, { enabled: false }, { runMode: 'cli' },
+      { executable: false }, { matrix: { readOnly: true, workspaceWrite: false } }])
+      assert(!hasChoice('worker', 'failed', 1, '', agent));
+    assert(!hasChoice('worker', 'waiting_approval', 0, 'blocked', { matrix: { readOnly: false } }));
+  }
+});

@@ -30,7 +30,9 @@ const base = z
     slug: memberId.refine((s) => !['team', 'review', 'clear', 'race'].includes(s)),
     name: z.string().trim().min(1).max(60),
     summary: z.string().max(160).default(''),
-    lead: role,
+    lead: role.nullable(),
+    reviewPolicy: z.enum(['on_demand', 'always']).default('on_demand'),
+    confirmPlan: z.boolean().default(false),
     style: z.enum(['pragmatic', 'balanced', 'custom']).default('pragmatic'),
     rules: z.string().max(2000),
     maxRework: z.number().int().min(0).max(3),
@@ -50,9 +52,12 @@ const legacy = base.extend({ coder: role, reviewer: role }).transform(({ coder, 
     { ...reviewer, id: 'reviewer', name: 'Reviewer', kind: 'review' as const, focus: '' },
   ],
 }));
-const input = z.union([schema, legacy]).refine(({ lead, members }) =>
-  [lead, ...members].every((r) => r.effort !== 'xhigh' || r.provider === 'pi'),
-);
+const input = z.union([schema, legacy])
+  .refine((p) => p.reviewPolicy !== 'always' || p.members.some((m) => m.kind === 'review'),
+    '强制独审需要至少一位独审成员')
+  .refine(({ lead, members }) =>
+    [...(lead ? [lead] : []), ...members].every((r) => r.effort !== 'xhigh' || r.provider === 'pi'),
+  );
 export function restoreBook({ id, ...config }: Playbook): Playbook {
   return { id, ...input.parse(config) };
 }
@@ -63,10 +68,10 @@ function validate(db: DatabaseSync, token: string, value: unknown, enabled = tru
   const p = input.parse(value);
   checkMemory(db, token, p);
   if (enabled)
-    for (const item of [p.lead, ...p.members]) {
+    for (const item of [...(p.lead ? [p.lead] : []), ...p.members]) {
       const caps = profiles[item.provider].matrix;
       if (
-        !chatEnabled(db, item.provider) ||
+        (!('kind' in item) && !chatEnabled(db, item.provider)) ||
         !caps.readOnly ||
         ('kind' in item && item.kind === 'write' && !caps.workspaceWrite) ||
         (item.model && !caps.modelSelection)

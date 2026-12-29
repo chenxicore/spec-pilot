@@ -226,8 +226,8 @@ for await (const line of createInterface({ input: process.stdin })) {
       goal: 'Roster15',
       provider: 'codex',
       model: 'ignored',
-      role: 'execution',
-      writeAccess: true,
+      role: member === 'scout' ? 'thinking' : member === 'audit' ? 'review' : 'execution',
+      writeAccess: member === 'front' || member === 'back',
     });
     const actions = prompt.includes('unknown15')
       ? [task('unknown', 'bad')]
@@ -269,7 +269,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     prompt.startsWith('SpecPilot delegation.') &&
     !prompt.includes('动态订单') &&
     (prompt.includes('BEGIN TEAM PLAYBOOK') ||
-      (prompt.includes('STOP:') && prompt.includes('Playbook check')))
+      (prompt.includes('STOP:') && /Playbook check|Policy17/.test(prompt)))
   ) {
     if (p.sandboxPolicy.type !== 'readOnly') throw Error('unsafe lead');
     const members = JSON.parse(prompt.split('\n').at(-1)).participants;
@@ -280,7 +280,17 @@ for await (const line of createInterface({ input: process.stdin })) {
       goal: work ? 'initial target' : 'updated target', scope: ['version.txt'],
       nonGoals: ['no migration'], criteria: ['fixed'],
     } : undefined;
-    if (prompt.includes('RetryBranches')) {
+    if (prompt.includes('Policy17')) {
+      const task = (member, handle, writeAccess) => ({
+        type: 'dispatch', member, handle, writeAccess, goal: 'Policy17 ' + handle,
+        role: writeAccess ? 'execution' : 'thinking',
+      });
+      const jobs = prompt.includes('research17') ? [task('scout', 'builder', prompt.includes('bad17'))]
+        : prompt.includes('take17') ? [task('coder', 'builder', true), task('scout', 'sibling', false)]
+        : [task('coder', 'builder', true)];
+      text = !work || prompt.includes('STOP:') ? 'Delivery summary'
+        : JSON.stringify({ actions: [...jobs, { type: 'wait' }] });
+    } else if (prompt.includes('RetryBranches')) {
       text = JSON.stringify({ actions: [
         { type: 'dispatch', handle: 'first', member: 'coder', goal: 'RetryBranches migration' },
         { type: 'dispatch', handle: 'second', member: 'coder', goal: 'RetryBranches' },
@@ -328,6 +338,16 @@ for await (const line of createInterface({ input: process.stdin })) {
           { type: 'wait' },
         ],
       });
+  } else if (prompt.startsWith('Worker ') && prompt.includes('Policy17')) {
+    if (p.sandboxPolicy.type === 'readOnly') text = 'Research only';
+    else {
+      writeFileSync('version.txt', 'first');
+      if (p.model === 'partial-17') process.exit(1);
+      text = 'Worker done';
+    }
+  } else if (prompt.startsWith('Goal Alignment Check') && prompt.includes('Policy17')) {
+    if (p.sandboxPolicy.type !== 'readOnly' || turns.length) throw Error('unsafe audit');
+    text = prompt.includes('blocked17') ? 'BLOCKED\nneed evidence' : 'PASS';
   } else if (prompt.startsWith('Worker first.') && prompt.includes('RetryBranches')) {
     writeFileSync('a.txt', 'held');
     text = 'First finished';

@@ -137,6 +137,14 @@ try {
           await find('.bookAside').scrollIntoViewIfNeeded();
           await shot('teams');
           await find('.bookTemplates button').first().tap();
+          const role = find('.member .bookKind').first();
+          await role.locator('[aria-haspopup]').tap();
+          const choices = role.getByRole('option');
+          await choices.first().waitFor();
+          assert.equal(await choices.count(), 3);
+          await choices.filter({ hasText: '仅调研' }).tap();
+          await find('.member .bookKind[data-kind="research"]').waitFor();
+          assert.equal(await find('.bookPolicies [role=switch]').count(), 2);
           await tap('.bookHead > button:first-child');
         }
         await find('.bookGrid button[aria-label^="配置 · "]').first().waitFor();

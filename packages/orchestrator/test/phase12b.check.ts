@@ -718,3 +718,170 @@ test('AGY lead wakes three times with incremental ledger and exits before graph 
   assert.equal(thread.rounds, 3);
   assert.throws(() => process.kill(turns[0].pid, 0), { code: 'ESRCH' });
 });
+
+test('follow-session playbook lead inherits main session provider, model, effort and rejects unsupported leads', async (t) => {
+  const { db, token, playbookId, turn, r, workspaceId } = setup(t);
+  savePlaybook(db, token, { ...book, lead: null }, playbookId);
+  const resolved = resolvePlaybook(db, token, workspaceId);
+  assert.equal(resolved?.lead, null);
+  assert.equal(listPlaybooks(db, token).find((b) => b.id === playbookId)?.lead, null);
+
+  // Follow-session lead inherits the caller's AGY provider, model and effort across all wakeups,
+  // while team members keep their configured providers.
+  const nodes = await turn('Playbook check WARM_LEAD', {
+    provider: 'antigravity',
+    model: 'lead-model',
+    effort: 'low',
+    permission: 'managed',
+  });
+  const lead = nodes.filter((n) => n.slot === 'lead');
+  const workers = nodes.filter((n) => n.slot !== 'lead');
+  assert.equal(lead.length, 3);
+  assert(lead.every((n) => n.provider === 'antigravity' && n.detail.model === 'lead-model' && n.detail.effort === 'low'));
+  assert(workers.length >= 2 && workers.every((n) => n.provider === 'codex'));
+  const replays = lead.map((n) => r.pool.replay(n.attempt!).at(-1).result);
+  assert.deepEqual(replays.map((v) => v.reused), [false, true, true]);
+  assert.throws(() => process.kill(replays[0].pid, 0), { code: 'ESRCH' });
+
+  // Switching from normal direct chat into a follow-session playbook on the same graph keeps the session provider
+  // and hands over prior conversation context via memory anchor.
+  const direct = await turn('直连探针', { orchestrationMode: 'direct', provider: 'codex' });
+  const graphId = direct[0].graphId;
+  const follow = await turn('simple question?', { graphId, provider: 'codex', model: 'lead-model', playbookId });
+  const leadTurn = follow.at(-1)!;
+  assert.equal(leadTurn.provider, 'codex');
+  assert.equal(leadTurn.detail.model, 'lead-model');
+  assert.equal(leadTurn.detail.playbookId, playbookId);
+  assert.equal(leadTurn.reply, 'Direct answer');
+
+  // Unsupported or disabled main-session providers fail explicitly instead of silently swapping.
+  await assert.rejects(
+    r.start({ workspaceId, id: randomUUID(), text: 'simple question?', provider: 'local-12345678-1234-1234-1234-1234567890ab', playbookId }),
+    /委派|不可用|仅支持|无效/,
+  );
+  agent(db, 'antigravity', { enabled: false });
+  await assert.rejects(
+    r.start({ workspaceId, id: randomUUID(), text: 'simple question?', provider: 'antigravity', playbookId }),
+    /停用|不可用/,
+  );
+  agent(db, 'antigravity', { enabled: true });
+});
+
+const policyTeam = {
+  ...roster, reviewPolicy: 'always', confirmPlan: true,
+  members: [
+    { ...role('coder-model'), id: 'coder', name: 'Builder', kind: 'member', focus: '' },
+    { ...role('research-model'), id: 'scout', name: 'Scout', kind: 'research', focus: '' },
+    { ...role('audit-model'), id: 'audit', name: 'Review', kind: 'review', focus: '' },
+  ],
+};
+
+test('team policy: defaults, actual plan approval, omitted review and current checkpoint', async t => {
+  const { db, r, token, workspaceId, playbookId, turn } = setup(t);
+  const old = resolvePlaybook(db, token, workspaceId)!;
+  assert.equal(old.confirmPlan, false);
+  assert.equal(old.reviewPolicy, 'on_demand');
+  assert.throws(() => savePlaybook(db, token, { ...policyTeam, members: [] }, playbookId), /独审/);
+  savePlaybook(db, token, policyTeam, playbookId);
+  const [answer] = await turn('simple question?');
+  assert.equal(answer.status, 'passed');
+  const [plan, pending] = await turn('Implement Policy17');
+  assert.equal(plan.status, 'waiting_approval');
+  assert.equal(plan.detail.reason, 'plan');
+  assert.equal(pending.status, 'pending');
+  assert(!pending.attempt && !pending.worktreeId);
+  const id = plan.graphId;
+  await r.action(id, 'approve', { node: plan.id });
+  await r.runs.get(id)!.done;
+  const nodes = r.nodes(id);
+  const writer = nodes[1], reviews = nodes.filter(n => n.roleId === 'review');
+  assert.equal(reviews.length, 1);
+  assert.equal(reviews[0].detail.memberId, 'audit');
+  assert.equal(reviews[0].writeAccess, 0);
+  assert.equal(reviews[0].detail.verdict, 'PASS');
+  assert.equal(reviews[0].detail.verification?.checkpoint, writer.checkpoint);
+  assert.equal(writer.detail.evidence, 'reviewed');
+  assert.equal(nodes.at(-1)?.reply, 'Delivery summary');
+  writeFileSync(r.trees.get(writer.worktreeId!).path + '/version.txt', 'drift');
+  await assert.rejects(r.action(id, 'merge', { node: writer.id, tree: writer.worktreeId, approved: writer.checkpoint }), /复核/);
+});
+
+test('team policy: research stays read-only; disabled members matter only on dispatch', async t => {
+  const { db, token, playbookId, turn } = setup(t);
+  agent(db, 'claude', { enabled: false });
+  const members = policyTeam.members.map(m => m.id === 'coder' ? { ...m, provider: 'claude' } : m);
+  savePlaybook(db, token, { ...policyTeam, members }, playbookId);
+  const research = await turn('Policy17 research17');
+  assert.equal(research[1].reply, 'Research only');
+  assert.equal(research[1].writeAccess, 0);
+  assert(!research.some(n => n.roleId === 'review' || n.status === 'waiting_approval'));
+  const [bad] = await turn('Policy17 research17 bad17');
+  assert.equal(bad.status, 'failed');
+  const [disabled] = await turn('Implement Policy17');
+  assert.equal(disabled.status, 'failed');
+  assert.match(String(db.prepare('SELECT error FROM task_nodes WHERE id=?').get(disabled.id)?.error), /成员已停用/);
+  savePlaybook(db, token, { ...policyTeam, confirmPlan: false, members: policyTeam.members.map(m =>
+    m.kind === 'review' ? { ...m, provider: 'claude' } : m) }, playbookId);
+  const rows = await turn('Implement Policy17');
+  assert.equal(rows[1].detail.evidence, 'unreviewed');
+  assert.equal(rows.at(-1)?.status, 'failed');
+  assert.match(String(db.prepare('SELECT error FROM task_nodes WHERE id=?').get(rows.at(-1)!.id)?.error), /没有可用的独审/);
+});
+
+test('team takeover: resume partial writer without rerunning sibling or changing assignment', async t => {
+  const { db, token, playbookId, r, turn } = setup(t);
+  savePlaybook(db, token, { ...policyTeam, confirmPlan: false, members: policyTeam.members.map(m =>
+    m.id === 'coder' ? { ...m, model: 'partial-17', effort: 'high' } : m) }, playbookId);
+  const config = () => db.prepare('SELECT configJson FROM team_playbooks WHERE id=?').get(playbookId)?.configJson;
+  const before = config();
+  const nodes = await turn('Implement Policy17 take17');
+  const writer = nodes[1], id = writer.graphId;
+  assert.equal(writer.status, 'failed');
+  assert(writer.checkpoint && writer.worktreeId);
+  assert.equal(nodes[2].status, 'passed');
+  const swap = (provider: string) => r.action(id, 'switchNodeProvider', { node: writer.id, provider });
+  await assert.rejects(swap('local-' + randomUUID()));
+  agent(db, 'antigravity', { enabled: false });
+  await assert.rejects(swap('antigravity'));
+  agent(db, 'antigravity', { enabled: true });
+  await swap('antigravity');
+  await r.runs.get(id)!.done;
+  const after = r.nodes(id), next = after[1];
+  assert.equal(next.provider, 'antigravity');
+  assert.equal(next.detail.model, undefined);
+  assert.equal(next.detail.effort, undefined);
+  assert.equal(next.detail.explicitModel, undefined);
+  assert.equal(next.detail.handle, writer.detail.handle);
+  assert.equal(next.detail.memberId, writer.detail.memberId);
+  assert.equal(next.detail.goal, writer.detail.goal);
+  assert.equal(next.worktreeId, writer.worktreeId);
+  assert.equal(readFileSync(r.trees.get(writer.worktreeId).path + '/version.txt', 'utf8'), 'continued');
+  assert.equal(after[2].attempt, nodes[2].attempt);
+  assert.equal(next.detail.evidence, 'reviewed');
+  assert.equal(after.find(n => n.roleId === 'review')?.detail.verdict, 'PASS');
+  assert.equal(config(), before);
+  assert(db.prepare("SELECT 1 FROM ledger WHERE nodeId=? AND checkpoint=? AND eventType='failed'").get(writer.id, writer.checkpoint));
+});
+
+test('team takeover: blocked reviewer switches provider with fresh read-only checkpoint proof', async t => {
+  const { db, token, playbookId, r, workspaceId, turn } = setup(t);
+  savePlaybook(db, token, { ...policyTeam, confirmPlan: false }, playbookId);
+  rules(db, workspaceId, { verify: 'node --test' }, token);
+  const nodes = await turn('Implement Policy17 blocked17 HOST_PROOF');
+  const review = nodes.find(n => n.roleId === 'review')!, id = review.graphId;
+  assert.equal(review.status, 'waiting_approval');
+  assert.equal(review.detail.verdict, 'BLOCKED');
+  await r.action(id, 'switchNodeProvider', { node: review.id, provider: 'antigravity' });
+  await r.runs.get(id)!.done;
+  const after = r.nodes(id), next = after.find(n => n.id === review.id)!;
+  assert.equal(next.provider, 'antigravity');
+  assert.equal(next.detail.permission, 'read-only');
+  assert.equal(next.writeAccess, 0);
+  assert.notEqual(next.sessionId, review.sessionId);
+  assert.equal(next.worktreeId, review.worktreeId);
+  assert.equal(next.detail.verdict, 'PASS');
+  assert.deepEqual(next.detail.verification, review.detail.verification);
+  assert.equal(next.checkpoint, r.trees.fingerprint(next.worktreeId!));
+  assert.equal(after[1].attempt, nodes[1].attempt);
+  assert.equal(after[1].detail.evidence, 'reviewed');
+});

@@ -1,7 +1,7 @@
 import { TurnOptions } from './turn-options';
 import type { Favorite } from './model-families';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Plus, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, MessageSquare, Plus, ShieldCheck, Users, X } from 'lucide-react';
 import { PickerIcon } from './picker-icon';
 import { Choice } from './choice';
 import { ConfirmRemoval } from './capabilities';
@@ -17,10 +17,12 @@ type Config = {
   name: string;
   slug: string;
   summary: string;
-  lead: Assignment;
+  lead: Assignment | null;
   members: Member[];
   rules: string;
   maxRework: number;
+  reviewPolicy?: 'on_demand' | 'always';
+  confirmPlan?: boolean;
   style?: 'pragmatic' | 'balanced' | 'custom';
 };
 export type Book = Config & { id: string; workspaceIds: string[] };
@@ -46,7 +48,7 @@ export function Playbooks(props: Props) {
   if (book)
     return <Editor key={book.id} {...props} book={book} agents={available} back={() => choose(undefined)} />;
   const pick = (id: string, pool = available) => (pool.find((a) => a.id === id) ?? pool[0])?.id;
-  const lead = { provider: pick('antigravity') };
+  const lead: Assignment | null = null;
   const review: Member = {
     id: 'reviewer',
     kind: 'review',
@@ -148,7 +150,7 @@ export function Playbooks(props: Props) {
                   {b.summary && <span>{b.summary}</span>}
                   <span className="bookBadges">
                     <span>
-                      {tr('bookLeader')} · {short(b.lead.provider)}
+                      {tr('bookLeader')} · {b.lead ? short(b.lead.provider) : tr('bookLeadFollowBadge')}
                     </span>
                     {b.members.map((m) => (
                       <span key={m.id}>
@@ -223,7 +225,8 @@ function fieldHints(draft: Config, list: Book[], id: string) {
       : list.some((b) => b.id !== id && b.slug === draft.slug)
         ? tr('bookSlugTaken')
         : '';
-  const incomplete = !!(nameHint || slugHint || draft.members.some((m) => !m.name.trim()));
+  const missingReview = draft.reviewPolicy === 'always' && !draft.members.some(m => m.kind === 'review');
+  const incomplete = !!(missingReview || nameHint || slugHint || draft.members.some((m) => !m.name.trim()));
   return { nameHint, slugHint, incomplete };
 }
 function Avatar({ provider }: { provider: string }) {
@@ -345,6 +348,7 @@ function Editor({
       />
     );
   }
+  const hasReviewer = members.some(m => m.kind === 'review');
   const full = members.length >= 6 || !agents.length;
   function add() {
     const id = 'role-' + crypto.randomUUID().slice(0, 8);
@@ -446,7 +450,13 @@ function Editor({
           </div>
           <div className="bookMembers">
             <div className="bookRow bookLead">
-              <Avatar provider={draft.lead.provider} />
+              {draft.lead ? (
+                <Avatar provider={draft.lead.provider} />
+              ) : (
+                <span className="bookAvatar" data-agent="follow" aria-hidden="true">
+                  <MessageSquare />
+                </span>
+              )}
               <div className="bookPerson">
                 <strong className="bookName">
                   {tr('bookLeader')}
@@ -454,14 +464,34 @@ function Editor({
                 </strong>
                 <span className="memberInfo">{tr('leadPolicy')}</span>
               </div>
-              <span className="bookKind">{tr('bookCoordination')}</span>
-              {picker(draft.lead, tr('bookLead'), (lead) => edit({ lead }))}
+              <div className="bookKind" data-kind={draft.lead ? 'fixed' : 'follow'}>
+                <Choice
+                  label={tr('bookLeadMode')}
+                  value={draft.lead ? 'fixed' : 'follow'}
+                  disabled={busy || (!draft.lead && !agents.length)}
+                  options={[
+                    ['follow', tr('bookLeadFollow')],
+                    ['fixed', tr('bookLeadFixed')],
+                  ]}
+                  hint={(v) => tr(v === 'follow' ? 'bookLeadFollowHint' : 'bookLeadFixedHint')}
+                  change={(v) => {
+                    if (v === 'follow') edit({ lead: null });
+                    else if (!draft.lead && agents.length)
+                      edit({ lead: { provider: (agents.find((a) => a.id === 'antigravity') ?? agents[0]).id } });
+                  }}
+                />
+              </div>
+              {draft.lead ? (
+                picker(draft.lead, tr('bookLead'), (lead) => edit({ lead }))
+              ) : (
+                <span className="bookFollowNote">{tr('bookLeadFollowNote')}</span>
+              )}
             </div>
             {members.map((m, i) => {
               const modify = (fields: Partial<Member>) =>
                 edit({ members: members.map((row) => (row === m ? { ...m, ...fields } : row)) });
-              // Keep legacy write/research restrictions until the user actually changes role.
-              const kind = m.kind === 'review' ? 'review' : 'member';
+              // A legacy write assignment retains its restriction until explicitly changed.
+              const kind = m.kind === 'write' ? 'member' : m.kind;
               return (
                 <div className="bookRow member" key={m.id}>
                   <Avatar provider={m.provider} />
@@ -494,11 +524,15 @@ function Editor({
                     <Choice
                       label={tr('bookKind') + ' ' + (i + 1)}
                       value={kind}
-                      options={[['member', tr('bookMember')], ['review', tr('bookAudit')]]}
+                      options={[
+                        ['research', tr('bookResearch')],
+                        ['member', tr('bookMember')],
+                        ['review', tr('bookAudit')],
+                      ]}
                       optionIcon={(v) => v === 'review' ? <ShieldCheck /> : null}
-                      hint={(v) => tr(v === 'review' ? 'bookAuditHint' : 'bookMemberHint')}
+                      hint={(v) => tr(v === 'review' ? 'bookAuditHint' : v === 'research' ? 'bookResearchHint' : 'bookMemberHint')}
                       change={(v) => {
-                        if (v !== kind) modify({ kind: v === 'review' ? 'review' : 'member' });
+                        if (v !== kind) modify({ kind: v as Member['kind'] });
                       }}
                     />
                   </div>
@@ -533,6 +567,24 @@ function Editor({
               value={draft.rules}
               onChange={(e) => edit({ rules: e.target.value })}
             />
+            <div className="bookOptions bookPolicies">
+              <div>
+                <div><strong>{tr('bookConfirmPlan')}</strong><small>{tr('bookConfirmPlanHint')}</small></div>
+                <input type="checkbox" role="switch" aria-label={tr('bookConfirmPlan')}
+                  checked={!!draft.confirmPlan} onChange={e => edit({ confirmPlan: e.target.checked })} />
+              </div>
+              <div>
+                <div><strong>{tr('bookAlwaysReview')}</strong>
+                  <small className={!hasReviewer ? 'bookHint' : undefined}>
+                    {tr(hasReviewer ? 'bookAlwaysReviewHint' : 'bookNeedsReview')}
+                  </small>
+                </div>
+                <input type="checkbox" role="switch" aria-label={tr('bookAlwaysReview')}
+                  disabled={!hasReviewer && draft.reviewPolicy !== 'always'}
+                  checked={draft.reviewPolicy === 'always'}
+                  onChange={e => edit({ reviewPolicy: e.target.checked ? 'always' : 'on_demand' })} />
+              </div>
+            </div>
             <details>
               <summary>
                 <ChevronRight />

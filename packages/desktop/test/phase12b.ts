@@ -221,10 +221,10 @@ export async function phase12b(
     const rolePicker = roles.nth(2);
     const roleButton = rolePicker.locator('.choice > button');
     assert.equal((await saved()).members[2].kind, 'member');
-    for (const kind of ['review', 'member']) {
+    for (const kind of ['review', 'research', 'member']) {
       await roleButton.click();
       const options = rolePicker.getByRole('option');
-      assert.equal(await options.count(), 2);
+      assert.equal(await options.count(), 3);
       const selected = rolePicker.locator('[role=option][aria-selected=true]');
       assert(await selected.evaluate((el) => getComputedStyle(el).outlineStyle === 'none' &&
         getComputedStyle(el).boxShadow === 'none'));
@@ -232,7 +232,7 @@ export async function phase12b(
       assert(await rolePicker.locator('[role=option]:focus').evaluate((el) =>
         el.matches(':focus-visible') && getComputedStyle(el).outlineWidth === '1px'));
       await page.keyboard.press('Enter');
-      assert.equal(await roleButton.innerText(), kind === 'review' ? zh.bookAudit : zh.bookMember);
+      assert.equal(await roleButton.innerText(), kind === 'review' ? zh.bookAudit : kind === 'research' ? zh.bookResearch : zh.bookMember);
       assert.equal(await roleButton.locator('.lucide-shield-check').count(), Number(kind === 'review'));
       assert.equal((await saved()).members[2].kind, kind);
     }

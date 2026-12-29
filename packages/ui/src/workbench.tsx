@@ -353,14 +353,20 @@ function Workbench({ initial }: { initial: Preferences }) {
   const coordinated = !!book;
   const cli = local ? terminalAgents(data, !!active, coordinated) : [];
   const candidates = providers.filter(
-    (p) => p.runMode !== 'cli' && (!coordinated || !p.id.startsWith('local-')),
+    (p) => p.runMode !== 'cli' && (!coordinated || (!p.id.startsWith('local-') && p.matrix.readOnly)),
   );
-  const agent = book
-    ? providers.find((p) => p.id === book.lead.provider)
-    : (candidates.find((p) => p.id === draft.agent) ??
-      candidates.find((p) => !p.id.startsWith('local-')) ??
-      candidates[0]);
-  const model = book ? book.lead.model : agent?.id === draft.agent || !draft.agent ? draft.model : undefined;
+  const pinnedLead = book?.lead ?? null;
+  const unsupportedLead = !!book && !pinnedLead && !!draft.agent && !candidates.some((p) => p.id === draft.agent);
+  const agent = pinnedLead
+    ? providers.find((p) => p.id === pinnedLead.provider)
+    : unsupportedLead
+      ? providers.find((p) => p.id === draft.agent)
+      : (candidates.find((p) => p.id === draft.agent) ??
+        candidates.find((p) => !p.id.startsWith('local-')) ??
+        candidates[0]);
+  const model = pinnedLead
+    ? pinnedLead.model
+    : agent?.id === draft.agent || !draft.agent ? draft.model : undefined;
   const isolation = draft.isolation ?? (tree ? 'worktree' : 'direct');
   const access = useLive<{ execution: { readOnly: boolean }; managed: boolean }>(
     active ? 'settings/' + active.id : '', 0, !!settings,
@@ -426,7 +432,11 @@ function Workbench({ initial }: { initial: Preferences }) {
       if (id === 'create-team') return busy || !books;
       const chosen = teamFor(id);
       return busy || !chosen ||
-        (chosen !== book && !providers.some((p) => p.id === chosen.lead.provider && p.runMode !== 'cli'));
+        (chosen !== book && (
+          chosen.lead
+            ? !providers.some((p) => p.id === chosen.lead!.provider && p.runMode !== 'cli')
+            : !providers.some((p) => p.runMode !== 'cli' && !p.id.startsWith('local-') && p.matrix.readOnly)
+        ));
     }
     return group === 'command' && ((id === '/discuss' && !!discussDisabled) ||
       (id === '/race' && (busy || !writers.length || !!activeBatch)));
@@ -776,6 +786,8 @@ function Workbench({ initial }: { initial: Preferences }) {
     const text = retry ?? draft.text;
     if (retry !== undefined && (running || draft.race || draft.discuss)) return;
     if (!active || !text.trim() || busy || queue?.sending || !agent || !books) return;
+    if (unsupportedLead) return warn(tr('bookLeadUnsupported'));
+    const effectiveEffort = pinnedLead ? pinnedLead.effort : draft.effort;
     const turn = {
       workspaceId: active.id,
       graphId: gid,
@@ -787,9 +799,9 @@ function Workbench({ initial }: { initial: Preferences }) {
       playbookId: book?.id ?? null,
       isolation: draft.discuss ? 'direct' : isolation,
       permission,
-      effort: draft.discuss ? undefined : draft.effort === 'xhigh' &&
+      effort: draft.discuss ? undefined : effectiveEffort === 'xhigh' &&
         (draft.race ? draft.race.some((e) => e.provider !== 'pi') : agent.id !== 'pi')
-          ? undefined : draft.effort,
+          ? undefined : effectiveEffort,
     };
     if (running) {
       if (draft.files.length || draft.skills.length || draft.references.length)
@@ -826,8 +838,8 @@ function Workbench({ initial }: { initial: Preferences }) {
         const latest = old[key] ?? draft;
         const next: Draft = {
           ...latest,
-          agent: book ? draft.agent : agent.id,
-          model: book ? draft.model : model,
+          agent: pinnedLead ? draft.agent : agent.id,
+          model: pinnedLead ? draft.model : model,
           race: undefined,
           discuss: undefined,
           playbookId: turn.playbookId,
@@ -1324,8 +1336,8 @@ function Workbench({ initial }: { initial: Preferences }) {
               agents={candidates}
               model={model}
               running={running || busy || blockedRace}
-              locked={!!book}
-              effort={draft.effort}
+              locked={!!pinnedLead}
+              effort={pinnedLead ? pinnedLead.effort : draft.effort}
               settings={admin ? () => {
                 exitFocus();
                 configure('agents');
@@ -1646,7 +1658,7 @@ function Workbench({ initial }: { initial: Preferences }) {
                         turn={t}
                         act={act}
                         selected={selected === t.id}
-                        providers={data.filter((a) => a.selectable)}
+                        providers={details(t).batch === lastDetail.batch ? data : []}
                       />}
                     </div>
                   ),

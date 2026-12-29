@@ -685,6 +685,16 @@ pre {
   border-radius: 8px;
   margin: 16px 0;
 }
+.decision > .choice {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.decision > .choice > button {
+  white-space: normal;
+  min-height: 32px;
+  margin: 0;
+}
 .decision pre {
   white-space: pre-wrap;
   max-height: 30vh;
@@ -4713,7 +4723,7 @@ details.mailQuestion {
 }
 .bookRow {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 82px 222px 26px;
+  grid-template-columns: 34px minmax(0, 1fr) 94px 222px 26px;
   align-items: center;
   gap: 13px;
   padding: 13px 12px 13px 16px;
@@ -4775,8 +4785,14 @@ details.mailQuestion {
   font-size: 12.5px;
   color: var(--muted);
 }
-.bookLead .bookKind {
-  padding-right: 10px;
+.bookFollowNote {
+  font-size: 12.8px;
+  color: var(--muted);
+  padding: 0 10px;
+  line-height: 32px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .sheet .bookKind .choice, .sheet .turnPicker[data-row] {
   background: none;
@@ -4896,6 +4912,10 @@ details.mailQuestion {
   justify-content: space-between;
   gap: 18px;
   font-size: 13px;
+}
+.bookOptions.bookPolicies > div {
+  flex-direction: row;
+  align-items: center;
 }
 .bookOptions small {
   display: block;
@@ -5020,7 +5040,7 @@ details.mailQuestion {
 }
 @media (max-width: 660px), (min-width: 761px) and (max-width: 930px) {
   .bookRow {
-    grid-template-columns: 34px minmax(0, 1fr) 82px 26px;
+    grid-template-columns: 34px minmax(0, 1fr) 94px 26px;
     grid-template-areas: 'avatar name kind drop' 'model model model model' 'focus focus focus focus';
     gap: 4px 7px;
     padding: 10px 12px;
@@ -5032,7 +5052,7 @@ details.mailQuestion {
   .bookName { grid-area: name; }
   .bookKind { grid-area: kind; }
   .bookDrop { grid-area: drop; }
-  .bookRow .turnPicker { grid-area: model; }
+  .bookRow .turnPicker, .bookRow .bookFollowNote { grid-area: model; }
   .memberInfo {
     grid-area: focus;
     margin: 0 10px;

@@ -490,12 +490,13 @@ export class Runner {
     const assignment = who(n) === 'lead'
       ? policy.playbook?.lead
       : policy.playbook?.members.find((m) => m.id === n.detail.memberId);
-    if (assignment?.effort) n.detail.effort = assignment.effort;
+    if (assignment?.provider === n.provider && assignment.effort) n.detail.effort = assignment.effort;
     const card = policy[n.roleId];
     const selected = selectModel(
       n.detail.explicitModel,
       step,
-      policy.playbook || n.detail.discuss || n.detail.race === 'candidate' || (n.detail.race && card.provider !== n.provider)
+      policy.playbook || n.detail.discuss || n.detail.race === 'candidate' ||
+        ((n.detail.race || n.detail.kind === 'worker') && card.provider !== n.provider)
         ? undefined
         : card.model,
       defaults.model,
@@ -830,6 +831,30 @@ export class Runner {
     this.continuation(lead, root, limit);
     return true;
   }
+  // A lead's final answer is not proof. Bind acceptance to the live tree, even after a retry.
+  private needsReview(batch: Node[], tree: string) {
+    const t = this.trees.get(tree);
+    const checkpoint = this.trees.fingerprint(tree);
+    if (!names(t.path, t.baseRef, checkpoint).length) return false;
+    const last = batch.filter(p => p.worktreeId === tree && p.roleId === 'review').at(-1);
+    return !last || !passed(last) || last.writeAccess || last.detail.verdict !== 'PASS' ||
+      last.checkpoint !== checkpoint || !last.detail.verification?.ok ||
+      last.detail.verification.checkpoint !== checkpoint;
+  }
+  private requireReviews(nodes: Node[], engine: DeterministicDagEngine) {
+    if (engine.rules.playbook?.reviewPolicy !== 'always' ||
+        nodes.some(p => !passed(p) && p.status !== 'rejected')) return false;
+    const writers = new Map(nodes.filter(p => p.writeAccess && p.worktreeId).map(p => [p.worktreeId!, p]));
+    let added = false;
+    for (const [tree, writer] of writers) {
+      if (!this.needsReview(nodes, tree)) continue;
+      const last = nodes.filter(p => p.worktreeId === tree && (p.writeAccess || p.roleId === 'review')).at(-1);
+      if (last?.detail.verdict === 'PLAN_INVALID') throw Error('独审未通过，请先调整计划');
+      this.append(writer, 'review', engine);
+      added = true;
+    }
+    return added;
+  }
   private actions(n: Node, text: string, run: Run) {
     const lead = who(n) === 'lead',
       box = this.mail,
@@ -850,6 +875,10 @@ export class Runner {
           n.detail.waits = [];
           return '仍有协作任务或待答复消息，等待继续。';
         }
+        if (!waiting && this.requireReviews(nodes.filter(p => p.id !== n.id), run.engine)) {
+          n.detail.waits = [];
+          return '等待独立审查。';
+        }
         n.detail.final = true;
       }
       return text;
@@ -860,7 +889,7 @@ export class Runner {
     try {
       const history = this.nodes(n.graphId);
       const initial = history.length;
-      applyActions(
+      const writes = applyActions(
         box,
         n,
         history,
@@ -869,11 +898,13 @@ export class Runner {
         (child) => {
           if (nodes.length + history.length - initial + 2 > run.engine.rules.maxNodes)
             throw new Limit('maxNodes');
+          if (child.writeAccess && run.engine.rules.playbook?.confirmPlan) child.dependencies.push(n.id);
           this.add(child);
         },
         repo(run.dir),
       );
       this.db.exec('RELEASE actions');
+      if (lead && writes && run.engine.rules.playbook?.confirmPlan) n.detail.reason = 'plan';
     } catch (e) {
       this.db.exec('ROLLBACK TO actions; RELEASE actions');
       if (!(e instanceof Limit)) throw e;
@@ -1087,8 +1118,10 @@ export class Runner {
     const playbook = resolvePlaybook(db, this.token, workspaceId, choice);
     const r = withPlaybook(rules(db, workspaceId), playbook);
     if (playbook) {
-      input.provider = playbook.lead.provider;
-      input.model = playbook.lead.model;
+      if (playbook.lead) {
+        input.provider = playbook.lead.provider;
+        input.model = playbook.lead.model;
+      }
       input.orchestrationMode = 'coordinated';
       input.isolation = 'auto';
     } else input.orchestrationMode ??= 'direct';
@@ -1201,6 +1234,7 @@ export class Runner {
       throw Error('Invalid effort');
     if (!direct && !isBuiltin(provider)) throw Error(zh.invalidDelegation);
     if (!chatEnabled(db, provider)) throw Error(zh.agentDisabled);
+    if (playbook && !playbook.lead && !profile(provider).matrix.readOnly) throw Error(zh.invalidDelegation);
     const discussion = input.discuss;
     const secrets = [...this.redactions, cliKey(this.token)];
     if (discussion) {
@@ -1560,7 +1594,11 @@ export class Runner {
               start(next);
               continue;
             }
-            if (!inflight.size) break;
+            if (!inflight.size) {
+              // Includes resumed batches whose lead already reported an earlier worker failure.
+              if (transaction(this.db, () => this.requireReviews(nodes, run.engine))) continue;
+              break;
+            }
             await Promise.race([...inflight.values(), new Promise<void>((resolve) => (run.wake = resolve))]);
             run.wake = undefined;
           }
@@ -1919,8 +1957,11 @@ export class Runner {
     const delegated = n.detail.kind === 'worker';
     if (delegated && role === 'execution' && (!prior || !n.worktreeId)) throw Error(zh.invalidDelegation);
     const book = engine.rules.playbook;
-    const assignment =
-      delegated && !prior && role === 'review' ? book?.members.find((m) => m.kind === 'review') : undefined;
+    const automatic = delegated && !prior && role === 'review';
+    const assignment = automatic ? book?.members.find((m) => m.kind === 'review' &&
+      (book.reviewPolicy !== 'always' || chatEnabled(this.db, m.provider))) : undefined;
+    if (automatic && book?.reviewPolicy === 'always' && !assignment)
+      throw Error('强制独审没有可用的独审成员，请启用后重试');
     const fallback = assignment?.provider ?? engine.rules[role].provider ?? prior?.provider ?? n.provider;
     const provider =
       delegated && prior
@@ -2035,7 +2076,8 @@ export class Runner {
       const managed = isWrite && r.managed;
       d.permission = !isWrite ? 'read-only' : managed ? 'managed' : 'workspace-write';
       if (r.playbook) checkMemory(this.db, this.token, r.playbook);
-      const effort = d.effort ?? card.effort ?? defaults.effort;
+      const effort = d.effort ?? (d.kind === 'worker' && card.provider && card.provider !== n.provider
+        ? undefined : card.effort) ?? defaults.effort;
       const configHash = createHash('sha256')
         .update(
           JSON.stringify([
@@ -2116,7 +2158,11 @@ export class Runner {
           prompt,
           builtins.filter((p) => chatEnabled(this.db, p)),
           d.limit,
-          r.playbook && { ...r.playbook, maxRework: r.maxReworkRounds },
+          r.playbook && {
+            ...r.playbook,
+            lead: r.playbook.lead ?? { provider: n.provider as (typeof builtins)[number], model: d.model, effort },
+            maxRework: r.maxReworkRounds,
+          },
         );
         if (r.execution.readOnly)
           prompt += '\nThis batch is read-only for every member. Delegate analysis only, without edits or worktree references.';
@@ -2218,7 +2264,7 @@ export class Runner {
       )) {
         job.inbox = (fresh, cursor) => {
           const text = this.mail.envelope(n, fresh, cursor, anchorText);
-          if (fresh && d.dynamic && !lead && role !== 'review' && d.mail) {
+          if (fresh && d.dynamic && !lead && role !== 'review' && (d.mail || !text)) {
             const original = this.db
               .prepare(
                 "SELECT body FROM agent_messages WHERE graphId=? AND toHandle=? AND kind IN ('dispatch','handoff') ORDER BY rowid DESC LIMIT 1",
@@ -2306,7 +2352,7 @@ export class Runner {
           this.save(n, 'passed');
         }
         if (lead) {
-          if (d.kind === 'plan' && (d.high || r.pausePlan)) this.pause(n, 'plan');
+          if (d.reason === 'plan' || (d.kind === 'plan' && (d.high || r.pausePlan))) this.pause(n, 'plan');
           else this.save(n, 'passed');
         }
       });
@@ -2467,12 +2513,20 @@ export class Runner {
     this.checkRetry(n);
     if (provider) {
       if (
-        n.detail.memberId ||
+        (n.detail.memberId && n.detail.kind !== 'worker') ||
         n.detail.kind === 'plan' ||
         n.detail.kind === 'summary' ||
         (!isBuiltin(provider) && (n.detail.kind || n.detail.orchestrationMode !== 'direct'))
       )
         throw Error(zh.invalidDelegation);
+      if (n.detail.kind === 'worker') {
+        if (n.status === 'cancelled') throw Error('节点不可重试');
+        if (provider === n.provider || !eligible(this.db, provider, !!n.writeAccess))
+          throw Error('接手 Agent 不可用或权限不匹配');
+        delete n.detail.explicitModel;
+        delete n.detail.model;
+        delete n.detail.effort;
+      }
       n.provider = provider;
       this.bind(n);
     }
@@ -2485,7 +2539,9 @@ export class Runner {
     if (n.roleId === 'review') {
       delete n.detail.verdict;
       delete n.detail.verified;
-      delete n.detail.verification;
+      if (!n.detail.verification?.ok || !n.worktreeId ||
+          this.trees.fingerprint(n.worktreeId) !== n.detail.verification.checkpoint)
+        delete n.detail.verification;
       delete n.detail.approved;
     }
     delete n.detail.reason;
@@ -2670,7 +2726,10 @@ export class Runner {
     },
   ) {
     const graph = this.graph(id);
-    if (action === 'retryNode' && this.runs.has(id)) {
+    const replacement = action === 'switchNodeProvider'
+      ? z.object({ node: z.string().uuid(), provider: selectProvider }).strict().parse(body).provider
+      : undefined;
+    if ((action === 'retryNode' || action === 'switchNodeProvider') && this.runs.has(id)) {
       const target = this.batch(id).find(n => n.id === body.node);
       if (target) this.checkRetry(target);
     }
@@ -2727,7 +2786,7 @@ export class Runner {
     this.locks.add(id);
     try {
       if (action === 'retryNode' || action === 'switchNodeProvider')
-        this.retryNode(n, action === 'switchNodeProvider' ? selectProvider.parse(body.provider) : undefined);
+        this.retryNode(n, replacement);
       else if (action === 'approve') {
         if (
           n.status !== 'waiting_approval' ||
@@ -2794,7 +2853,8 @@ export class Runner {
           const changed = names(t.path, t.baseRef, this.trees.fingerprint(t.id));
           const history = this.nodes(id).filter((p) => p.worktreeId === t.id);
           const review = history.filter((p) => p.roleId === 'review').at(-1);
-          if (review && !passed(review))
+          if ((review && !passed(review)) ||
+              (engine.rules.playbook?.reviewPolicy === 'always' && this.needsReview(batch, t.id)))
             throw Error('当前版本缺少独立复核、专项验证或确认');
           if (history.some((p) => p.detail.high) || changed.some((path) => risky(path, engine.rules))) {
             if (

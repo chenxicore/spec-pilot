@@ -40,6 +40,11 @@ process.stdin.on('data', chunk => { buffer += chunk; let end; while ((end = buff
         !prompt.includes('不要调用需要审批的工具') || !prompt.includes('不要修改文件')) process.exit(2);
     finish(r, task.includes('EMPTY_REVIEW') ? '' : task.includes('INVALID_REVIEW') ? 'Looks good' : 'PASS\n' + proof.checkpoint);
   }
+  else if (prompt.startsWith('Worker builder.') && prompt.includes('Policy17 builder')) {
+    if (readFileSync('version.txt', 'utf8') !== 'first') process.exit(2);
+    writeFileSync('version.txt', 'continued');
+    finish(r, 'Resumed');
+  }
   else if (task.includes('FAIL_HISTORY')) { state.marker = 'POLLUTED_FAILURE'; save(); send({id:r.id,error:{code:-1,message:'fixture failure'}}); }
   else if (task.includes('HANG_READ_ONLY')) {
     send({ method: 'session/update', params: { sessionId: id, update: { sessionUpdate: 'tool_call', title: 'waiting' } } });

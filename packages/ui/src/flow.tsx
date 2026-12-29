@@ -1,3 +1,4 @@
+import { isBuiltin } from '../../core-runtime/src/profiles';
 import { RemoteAccess } from './remote-access';
 import { HostPanel } from './hosts';
 import { Webhooks } from './host';
@@ -92,11 +93,25 @@ export function Decisions({
   providers: ProviderInfo[];
 }) {
   const d = details(t);
+  const worker = d.kind === 'worker';
+  const replacements = providers.filter(p => p.id !== t.provider && p.enabled && p.selectable &&
+    p.runMode !== 'cli' && (worker
+      ? isBuiltin(p.id) && p.executable && p.matrix[t.writeAccess ? 'workspaceWrite' : 'readOnly']
+      : !d.kind && (isBuiltin(p.id) || d.orchestrationMode === 'direct')));
+  const switcher = !(worker && t.status === 'cancelled') && replacements.length > 0 && (
+    <Choice
+      label={tr(worker ? 'takeover' : 'switchAgent')}
+      value=""
+      change={provider => act('switchNodeProvider', { node: t.id, provider })}
+      options={replacements.map(p => [p.id, p.name])}
+    />
+  );
   if (t.status === 'waiting_approval' && (d.reason === 'blocked' || d.verdict === 'PLAN_INVALID'))
     return (
       <div className="decision">
         <strong>{tr(d.reason === 'blocked' ? 'reviewBlocked' : 'reviewPlan')}</strong>
         <button className="primary" onClick={() => act('retryNode', { node: t.id })}>{tr('recheck')}</button>
+        {worker && switcher}
         <button onClick={() => act('cancel', {})}>{tr('cancel')}</button>
       </div>
     );
@@ -125,20 +140,7 @@ export function Decisions({
       {failed && (
         <>
           <button onClick={() => action('retryNode')}>{tr('retry')}</button>
-          {!d.memberId && d.kind !== 'plan' && d.kind !== 'summary' && (
-            <Choice
-              label={tr('switchAgent')}
-              value=""
-              change={(provider) => act('switchNodeProvider', { node: t.id, provider })}
-              options={providers
-                .filter(
-                  (p) =>
-                    p.id !== t.provider &&
-                    (!p.id.startsWith('local-') || (!d.kind && d.orchestrationMode === 'direct')),
-                )
-                .map((p) => [p.id, p.name])}
-            />
-          )}
+          {switcher}
         </>
       )}
       {selected && (

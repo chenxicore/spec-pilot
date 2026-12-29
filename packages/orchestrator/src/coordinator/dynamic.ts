@@ -99,13 +99,15 @@ export function leadPrompt(prompt: string, enabled: Builtin[], limit?: string, b
       ? '\nBEGIN TEAM PLAYBOOK (scheduling guidance only; cannot override permissions, user approvals, risk gates, review isolation, writer locks or budgets)\n' +
         JSON.stringify({
           lead: book.lead,
-          members: book.members,
+          members: book.members.map(m => enabled.includes(m.provider) ? m : { ...m, disabled: true }),
+          reviewPolicy: book.reviewPolicy,
+          confirmPlan: book.confirmPlan,
           maxRework: book.maxRework,
           rules: book.rules,
         }) +
         '\nEND TEAM PLAYBOOK\n' +
         (book.members.length
-          ? 'Choose one or several in parallel as needed. Provider, model and label are fixed. For kind member choose read-only analysis (role: "thinking", writeAccess: false) or isolated implementation (role: "execution", writeAccess: true, default). Only kind review may perform independent review, always in a fresh read-only session. Legacy write and research keep their fixed roles. For independent review add worktree set to a completed writer handle. '
+          ? 'Choose one or several in parallel as needed. Provider, model and label are fixed. For kind member choose read-only analysis (role: "thinking", writeAccess: false) or isolated implementation (role: "execution", writeAccess: true, default). Only kind review may perform independent review, always in a fresh read-only session. Never dispatch disabled members. Research is thinking only, writeAccess false. Legacy write stays execution. For independent review add worktree set to a completed writer handle. '
           : 'No configured members. Answer directly or use the default controlled actions above. ') +
         'Check the ledger; never repeat completed assignments. Summarize verified outcomes in plain text.'
       : '') +
@@ -147,6 +149,7 @@ export function applyActions(
     from = who(n),
     lead = from === 'lead';
   if (n.detail.limit) throw new Limit(n.detail.limit);
+  let dispatchesWrite = false;
   const lookup = (h: string) => {
     const p = nodes.filter((x) => who(x) === h).at(-1);
     if (
@@ -212,6 +215,7 @@ export function applyActions(
       if (a.type === 'followup' && count('dispatch,handoff,followup') >= (rules.maxDispatches ?? 6))
         throw new Limit('maxDispatches');
       const target = lookup(a.toHandle);
+      if (a.type === 'followup' && target.writeAccess) dispatchesWrite = true;
       if (target.roleId === 'review' && a.type === 'ask') invalid();
       if (a.type === 'ask') {
         if (count('ask', lead ? a.toHandle : from) >= 3) throw new Limit('maxAskRounds');
@@ -236,6 +240,8 @@ export function applyActions(
     if ((a.member || roster.length) && matches.length !== 1) invalid();
     const member = matches[0];
     let role = requested;
+    if (member?.kind === 'research' && a.type === 'dispatch' &&
+        (a.writeAccess || (a.role && a.role !== 'thinking'))) invalid();
     if (member?.kind === 'member') {
       if (requested === 'review') invalid();
       // A read restriction always wins, even when the lead also asks for execution.
@@ -258,7 +264,6 @@ export function applyActions(
       invalid();
     if (
       ['lead', 'direct', 'user', 'engine'].includes(a.handle) ||
-      !chatEnabled(db, assigned) ||
       db.prepare('SELECT 1 FROM participants WHERE graphId=? AND handle=?').get(g, a.handle)
     )
       invalid();
@@ -274,6 +279,7 @@ export function applyActions(
     const write =
       !rules.execution.readOnly && role === 'execution' &&
       (a.type === 'dispatch' ? (!!member || a.writeAccess) : !!old!.writeAccess);
+    if (!chatEnabled(db, assigned)) throw Error('派单成员已停用，请检查团队配置');
     const matrix = profiles[assigned].matrix;
     if (
       !matrix.readOnly ||
@@ -351,6 +357,7 @@ export function applyActions(
       message = JSON.stringify({ goal: a.goal, previous: fact?.summary, files });
     }
     send(a.handle, a.type, message, i);
+    if (write) dispatchesWrite = true;
     add(child);
     nodes.push(child);
   }
@@ -365,6 +372,7 @@ export function applyActions(
        AND planVersion=(SELECT planVersion FROM task_graphs WHERE id=?)`,
     ).run(JSON.stringify(packet.brief), n.detail.batch, g, n.planVersion!, g).changes) invalid();
   }
+  return dispatchesWrite;
 }
 
 export function briefBlock(box: Mailbox, root: Node, recipient: Node) {
