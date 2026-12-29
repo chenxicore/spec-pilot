@@ -1,7 +1,7 @@
 import { normalizedUsage, tokenCount } from './provider-token-usage.mjs';
 // ACP v1 over JSONL. The client exposes no filesystem/terminal RPC capability.
 // Provider permission requests require a human decision for this call only.
-export function createAcpProtocol({ prompt, cwd, model, mode, send, append, fail, done, activity, tool, requestApproval, nativeSession = false, sessionId: resumeId, onSession, usage, reasoningEffort }) {
+export function createAcpProtocol({ prompt, cwd, model, mode, send, append, fail, done, activity, pulse, tool, requestApproval, nativeSession = false, sessionId: resumeId, onSession, usage, reasoningEffort }) {
   let nextId = 0, expectedId, stage, sessionId, stageTimer, selectedModel;
   const request = (method, params) => {
     stage = method; expectedId = ++nextId;
@@ -24,6 +24,7 @@ export function createAcpProtocol({ prompt, cwd, model, mode, send, append, fail
           const update = event.params?.update;
           if (nativeSession && stage !== 'session/prompt') return; // load replays are not a new reply
           if (update?.sessionUpdate === 'agent_message_chunk' && update.content?.type === 'text') append(update.content.text);
+          else if (update?.sessionUpdate === 'agent_thought_chunk' && update.content?.type === 'text' && update.content.text) pulse?.();
           else if (update?.sessionUpdate === 'tool_call' || update?.sessionUpdate === 'tool_call_update') { activity('Agent 正在调用工具'); tool?.(update.title || '工具调用', update.status || 'running'); }
         } else if (event.id != null) {
           if (event.method === 'session/request_permission') {

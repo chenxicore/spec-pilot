@@ -71,6 +71,13 @@ export type Detail = {
   before?: string;
   verdict?: 'PASS' | 'CHANGES_REQUESTED' | 'PLAN_INVALID' | 'BLOCKED';
   verified?: boolean;
+  verification?: {
+    command: Rules['verify'];
+    ok: boolean;
+    exitCode: number | null;
+    summary: string;
+    checkpoint: string;
+  };
   approved?: boolean;
   goal?: string;
 };
@@ -100,17 +107,24 @@ export class DeterministicDagEngine {
   concurrency(n?: Node) {
     return n?.detail?.race === 'candidate' || n?.detail?.discuss === 'participant' ? 3 : 2;
   }
+  // Global gates still stop the graph. A branch-local gate owns its tree, not its siblings.
+  static blocker(n: Node, nodes: Node[]) {
+    if (n.detail?.race || n.detail?.discuss) return;
+    const ancestors = new Set(n.dependencies);
+    for (const id of ancestors)
+      for (const dep of nodes.find((p) => p.id === id)?.dependencies ?? []) ancestors.add(dep);
+    const tree = n.worktreeId ?? nodes.find((p) => ancestors.has(p.id) && p.worktreeId)?.worktreeId;
+    return nodes.find((p) => p.id !== n.id &&
+      (p.status === 'waiting_approval' || p.status === 'failed') &&
+      (ancestors.has(p.id) || !p.worktreeId || p.detail.reason === 'tokens' ||
+        tree === p.worktreeId || (!tree && n.detail.isolation !== 'worktree')));
+  }
   ready(nodes: Node[]) {
     if (nodes.length > this.rules.maxNodes) throw Error('节点上限');
-    if (
-      !nodes[0]?.detail?.race && !nodes[0]?.detail?.discuss &&
-      nodes.some((n) => n.status === 'waiting_approval' || n.status === 'failed')
-    )
-      return [];
     return nodes
       .filter(
         (n) =>
-          ['pending', 'ready'].includes(n.status) &&
+          ['pending', 'ready'].includes(n.status) && !DeterministicDagEngine.blocker(n, nodes) &&
           n.dependencies.every((id) => nodes.some((p) => p.id === id && passed(p))),
       )
       .slice(0, this.concurrency(nodes[0]));

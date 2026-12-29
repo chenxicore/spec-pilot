@@ -11,10 +11,12 @@ function setup(c: TestContext, behavior: object = {}, idleMs = 30000) {
   const f = fixture(behavior),
     path = process.env.PATH;
   process.env.PATH = f.path;
+  const supervisors: Parameters<typeof readDurableRecord>[0][] = [];
   let group = 0;
   const pool = new WarmProcessPool(f.root, {
     idleMs,
     onStart: (h) => {
+      supervisors.push(h);
       c.after(() => {
         group = readDurableRecord(h)?.taskContextProcessGroup ?? 0;
         assert.ok(group > 1);
@@ -34,7 +36,7 @@ function setup(c: TestContext, behavior: object = {}, idleMs = 30000) {
     prompt: '  你好\n',
     timeout: 6000,
   };
-  return { pool, t, read: (file: string) => readFileSync(join(f.workingDir, file), 'utf8') };
+  return { pool, t, supervisors, read: (file: string) => readFileSync(join(f.workingDir, file), 'utf8') };
 }
 function gone(pid: number) {
   assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
@@ -301,42 +303,91 @@ test('private Codex writer separates BYOS roots, config, sqlite and sessions; re
   assert.throws(() => codexHome(f.root), /absolute/);
 });
 
+import { renewRelayLease } from '../src/index';
 import { turnClock, turnDeadline } from '../src/turn-clock';
-test('activity renews 300s silence only; pending pauses idle, never the absolute or short deadline', (c) => {
+test('silence windows renew beyond an hour and pause for bounded interactions', (c) => {
   c.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
   const tick = (ms: number) => c.mock.timers.tick(ms);
-  let expired = 0;
-  const expire = () => { expired++; };
-  let clock = turnClock(turnDeadline(), expire);
-  tick(290000);
-  clock.activity();
-  tick(299999);
-  assert.equal(expired, 0);
-  tick(1);
-  assert.equal(expired, 1);
-  clock.clear();
+  for (const timeout of [undefined, 300000, 5000]) {
+    const idle = timeout ?? 300000;
+    let expired = 0;
+    const clock = turnClock(turnDeadline(timeout), () => { expired++; }, timeout);
+    for (let elapsed = 0; elapsed < 3700000; elapsed += idle - 1) {
+      tick(idle - 1);
+      clock.activity();
+    }
+    clock.activity(Date.now() + 120000);
+    tick(119999);
+    clock.activity();
+    tick(idle - 1);
+    assert.equal(expired, 0);
+    tick(1);
+    assert.equal(expired, 1);
+    clock.clear();
+  }
+});
 
-  clock = turnClock(turnDeadline(300000), expire);
-  tick(270000);
-  clock.activity(true);
-  tick(110000);
-  assert.equal(expired, 1);
-  clock.activity();
-  tick(280000);
-  clock.activity();
-  tick(239999);
-  assert.equal(expired, 1);
-  tick(1);
-  assert.equal(expired, 2);
-  clock.clear();
+test('idle persistence throttles streams, not the timer or approval transitions', (c) => {
+  c.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const tick = (ms: number) => c.mock.timers.tick(ms);
+  for (const [timeout, interval] of [[120, 50], [603, 150], [300000, 5000]]) {
+    const writes: number[] = [];
+    let expired = 0;
+    const start = turnDeadline(timeout);
+    const clock = turnClock(start, () => expired++, timeout, next => writes.push(next));
+    for (let i = 1; i < interval * 2; i++) {
+      tick(1);
+      clock.activity();
+      assert.equal(writes.length, i < interval ? 0 : 1);
+    }
+    tick(1);
+    clock.activity();
+    assert.deepEqual(writes, [start + interval, start + interval * 2]);
+    const until = Date.now() + 10;
+    clock.activity(until);
+    clock.activity(until);
+    clock.activity();
+    assert.deepEqual(writes.slice(2), [until + timeout, Date.now() + timeout]);
+    tick(1);
+    clock.activity();
+    tick(timeout - 1);
+    assert.equal(expired, 0);
+    assert.equal(writes.length, 4);
+    tick(1);
+    assert.equal(expired, 1);
+    clock.clear();
+  }
+  const writes: number[] = [];
+  const recovered = turnClock(turnDeadline(120600), assert.fail, 600, next => writes.push(next));
+  recovered.activity(Date.now() + 120000, true);
+  assert.deepEqual(writes, []);
+  recovered.activity();
+  assert.deepEqual(writes, [Date.now() + 600]);
+  recovered.clear();
+});
 
-  clock = turnClock(turnDeadline(5000), expire);
-  tick(4900);
-  clock.activity();
-  clock.activity(true);
-  tick(100);
-  assert.equal(expired, 3);
-  clock.clear();
+test('600ms idle: real reasoning pulses renew; subsequent silence expires and drains', async (c) => {
+  const { pool, t, supervisors } = setup(c, { delay: 1700, pulses: 7 });
+  // Measure turn silence independently of cold CLI startup under load.
+  const warm = await pool.run(t);
+  const start = Date.now();
+  const events: string[] = [];
+  const result = await pool.run({ ...t, ...warm, timeout: 600 }, event => events.push(JSON.stringify(event)));
+  assert(result.reused);
+  assert.equal(events.filter(e => e.includes('webSearch')).length, 3);
+  assert(Date.now() - start > 1200);
+  const active = readDurableRecord(supervisors[0])!;
+  assert(Date.parse(active.deadlineAt) > Date.parse(active.startedAt) + 24 * 3600_000);
+  assert.throws(() => renewRelayLease({ ...supervisors[0], ownerToken: crypto.randomUUID() }), /所有权/);
+  assert.match(result.text, /公开回复/);
+  assert(!JSON.stringify(events).includes('PRIVATE_REASONING'));
+  const since = Date.now();
+  await assert.rejects(pool.run({ ...t, ...result, timeout: 600,
+    prompt: 'STALL_AFTER_PULSES' }), /执行超时/);
+  assert(Date.now() - since >= 7 * 200 + 590);
+  const stalled = readDurableRecord(supervisors[0])!;
+  assert.equal(stalled.status, 'exited');
+  gone(-stalled.taskContextProcessGroup!);
 });
 
 import { archiveSession } from '../src/session';
@@ -356,15 +407,20 @@ test('delayed AGY database flush publishes only the validated retry', async () =
   assert.equal(JSON.parse(readFileSync(join(f.root, ref, 'record.json'), 'utf8')).result.sessionId, id);
 });
 
-test('explicit short timeout drains a real pending ACP process group', async (c) => {
+test('real pending ACP interaction survives two idle intervals and still drains', async (c) => {
   const { pool, t } = setup(c);
+  const acp = { ...t, provider: 'antigravity' as const };
+  const turn = { ...acp, ...await pool.run(acp), prompt: 'ASK_PERMISSION', timeout: 600 };
   let asked = false;
-  await assert.rejects(pool.run({
-    ...t, provider: 'antigravity', prompt: 'ASK_PERMISSION', timeout: 1600,
-  }, (e) => {
-    if (e.type === 'pending' && e.pending) asked = true;
-  }), /执行超时/);
+  const result = await pool.run(turn, (e) => {
+    if (e.type !== 'pending' || !e.pending) return;
+    asked = true;
+    const id = e.pending.id;
+    setTimeout(() => assert(pool.decide(turn, id, false)), 1300);
+  });
   assert.ok(asked);
+  assert.equal(result.text, 'DECLINED_CONTINUED');
+  await pool.invalidateGraph(t.taskGraphId);
   assert(!pool.hasWarm(t));
 });
 

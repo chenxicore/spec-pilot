@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { matchesGlob, relative, resolve, join } from 'node:path';
 import { lstatSync, realpathSync } from 'node:fs';
 import { allowed } from '../files';
-import { interactionSafe } from '@specpilot/core-runtime';
+import { defaultIdleMs, interactionSafe } from '@specpilot/core-runtime';
 import type { DatabaseSync } from 'node:sqlite';
 import { provider, model } from '../agents';
 import { localAgent } from '../local-agents';
@@ -42,7 +42,7 @@ export const config = z
     maxSteps: z.number().int().min(1).max(12).default(6),
     maxNodes: z.number().int().min(1).max(32).default(16),
     maxReworkRounds: z.number().int().min(0).max(3).default(2),
-    timeout: z.number().int().min(5).max(900).default(300),
+    timeout: z.number().int().min(5).max(900).default(defaultIdleMs / 1000),
     tokenLimit: z.number().int().positive().max(10000000).default(2_000_000),
     verify: z.enum(checks).default('git diff --check'),
     preview: z.enum(['pnpm run dev', 'npm run dev']).optional(),

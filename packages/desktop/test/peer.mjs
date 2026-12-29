@@ -280,7 +280,13 @@ for await (const line of createInterface({ input: process.stdin })) {
       goal: work ? 'initial target' : 'updated target', scope: ['version.txt'],
       nonGoals: ['no migration'], criteria: ['fixed'],
     } : undefined;
-    if (prompt.includes('Flex16D')) {
+    if (prompt.includes('RetryBranches')) {
+      text = JSON.stringify({ actions: [
+        { type: 'dispatch', handle: 'first', member: 'coder', goal: 'RetryBranches migration' },
+        { type: 'dispatch', handle: 'second', member: 'coder', goal: 'RetryBranches' },
+        { type: 'wait' },
+      ] });
+    } else if (prompt.includes('Flex16D')) {
       if (!prompt.includes('role: "thinking", writeAccess: false')) throw Error('missing dispatch guidance');
       const dispatch = (handle, extra) => ({
         type: 'dispatch', member: 'flex', handle, goal: 'Flex16D', ...extra,
@@ -322,6 +328,18 @@ for await (const line of createInterface({ input: process.stdin })) {
           { type: 'wait' },
         ],
       });
+  } else if (prompt.startsWith('Worker first.') && prompt.includes('RetryBranches')) {
+    writeFileSync('a.txt', 'held');
+    text = 'First finished';
+  } else if (prompt.startsWith('Worker second.') && (prompt.includes('RetryBranches') || existsSync('partial.txt'))) {
+    if (!existsSync('partial.txt')) {
+      writeFileSync('partial.txt', 'work');
+      writeFileSync('partial2.txt', 'work');
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      process.exit(1);
+    }
+    writeFileSync('partial.txt', 'recovered');
+    text = 'Second finished';
   } else if (prompt.startsWith('Worker ') && prompt.includes('Flex16D')) {
     if (p.sandboxPolicy.type === 'workspaceWrite') writeFileSync('flex.txt', 'implementation');
     text = p.sandboxPolicy.type;
@@ -344,7 +362,8 @@ for await (const line of createInterface({ input: process.stdin })) {
     if (prompt.includes('Brief16') && (!prompt.includes('TASK_BRIEF (v1)') ||
         !prompt.includes(turns.length ? 'updated target' : 'initial target'))) throw Error('wrong writer brief');
     writeFileSync('version.txt', turns.length ? 'fixed' : 'first');
-    text = 'Complete';
+    if (p.model === 'stall-after-write') continue;
+    text = p.model === 'proof-writer' ? 'Complete WRITER_PRIVATE' : 'Complete';
   } else if (prompt.startsWith('Goal Alignment Check') && prompt.includes('Playbook check')) {
     if (p.sandboxPolicy.type !== 'readOnly' || turns.length) throw Error('unsafe audit');
     if (prompt.includes('Brief16') && (!prompt.includes('TASK_BRIEF (v1)') ||

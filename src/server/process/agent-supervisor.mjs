@@ -273,6 +273,14 @@ const tick = setInterval(() => {
   if (terminal) return;
   if (existsSync(file('cancel')) && readFileSync(file('cancel'), 'utf8') === token) stop('cancelled');
   if (Date.now() >= Date.parse(record.deadlineAt)) stop('timeout');
+  if (!stopping && request.relayLease && existsSync(file('renew-relay'))) {
+    try {
+      const { token: runToken, owner } = JSON.parse(readFileSync(file('renew-relay'), 'utf8'));
+      if (runToken === token && owner && owner === currentOwner())
+        record.deadlineAt = new Date(Date.now() + request.relayLease).toISOString();
+    } catch { /* Malformed lease requests never extend the deadline. */ }
+    rmSync(file('renew-relay'), { force: true });
+  }
   if (!stopping && ['codex-app-server', 'claude-control', 'pi-rpc'].includes(request.outputFormat) && request.transport?.mode === 'workspace-write' && existsSync(file('steer'))) {
     try {
       const input = JSON.parse(readFileSync(file('steer'), 'utf8'));

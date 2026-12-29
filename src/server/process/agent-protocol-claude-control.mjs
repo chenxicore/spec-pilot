@@ -126,6 +126,7 @@ export function createClaudeControlProtocol(options = {}) {
     if (event.type === 'stream_event') {
       const update = event.event;
       if (update?.type === 'message_start') partial = false;
+      if (update?.type === 'content_block_delta' && (update.delta?.thinking || update.delta?.partial_json)) options.pulse?.();
       if (update?.type === 'content_block_delta' && update.delta?.type === 'text_delta') { partial = true; text += update.delta.text; options.reply?.(text, true); }
       if (update?.type === 'content_block_start' && update.content_block?.type === 'tool_use') options.tool?.(update.content_block.name, 'running');
     } else if (event.type === 'assistant' && !partial) {

@@ -69,6 +69,9 @@ export function AcpTransport(spec: Profile, o: Options, probe?: (result: Negotia
         stdout += u.content.text;
         o.reply?.(u.content.text);
       } else if (u?.sessionUpdate === 'tool_call' && typeof u.title === 'string') o.tool?.(u.title);
+      else if (u?.sessionUpdate === 'tool_call_update' ||
+        (u?.sessionUpdate === 'agent_thought_chunk' && u.content?.type === 'text' && u.content.text))
+        o.pulse?.();
       return;
     }
     if (

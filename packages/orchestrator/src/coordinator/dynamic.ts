@@ -81,7 +81,7 @@ export function leadPrompt(prompt: string, enabled: Builtin[], limit?: string, b
   };
   const handoff = { type: 'handoff', from: 'api', handle: 'next', ...target, goal: '...' };
   return (
-    'SpecPilot delegation. Read-only lead. You may inspect the workspace. Never edit. ' +
+    'SpecPilot delegation. Read-only lead. Use the provided repository context and task description directly to prepare the brief and dispatch. Avoid shell commands or tools requiring approval. Never edit. ' +
     (limit
       ? 'STOP: ' + limit + '. Report facts and unresolved work to the user now. Plain text only.'
       : 'End the turn with plain text ONLY when finished. Otherwise return ONLY one JSON object, no fences: ' +
@@ -117,6 +117,7 @@ export const workerPrompt =
   '\nYou are a worker, not lead. Only perform your assignment. End with plain text, or if blocked return ONLY {"actions":[{"type":"ask","toHandle":"lead","body":"question"}]}. Answer a lead question with {"actions":[{"type":"reply","replyToId":"exact question id","body":"answer"}]}. Never dispatch.';
 export function decode(raw: string, lead: boolean) {
   const v = raw.trim();
+  if (lead && !v) throw Error('主控未返回有效回复（可能因只读工具受限），请重试或检查提示上下文');
   if (!v.startsWith('{')) {
     if (/^\x60\x60\x60(?:json)?\s*\{\s*"(actions|steps|brief)"/i.test(v) || !v) invalid();
     return;

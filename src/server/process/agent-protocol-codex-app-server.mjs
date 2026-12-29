@@ -147,6 +147,12 @@ export function createCodexAppServerProtocol(options) {
       if (usage) { const normalized = normalizedUsage(usage.inputTokens, usage.outputTokens, { cachedInputTokens: usage.cachedInputTokens, contextWindow: params.tokenUsage.modelContextWindow }); if (normalized) options.usage?.(normalized); }
       return;
     }
+    // Count only scoped, nonempty private deltas. Never forward their contents.
+    if (['item/reasoning/textDelta', 'item/reasoning/summaryTextDelta', 'item/commandExecution/outputDelta', 'item/fileChange/outputDelta'].includes(event.method)) {
+      if (params.threadId === threadId && turnId && params.turnId === turnId && typeof params.delta === 'string' && params.delta)
+        options.pulse?.();
+      return;
+    }
     const publicEvent = ['turn/started', 'turn/completed', 'item/agentMessage/delta', 'item/started', 'item/completed'].includes(event.method);
     if (!publicEvent) return; // Ignore raw reasoning, command output, diffs and unrelated metadata.
     if (params.threadId !== threadId) return fail('Codex 事件会话归属不匹配');

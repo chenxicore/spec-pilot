@@ -5,6 +5,7 @@ export function createAgentProtocol(format: AgentWireFormat, options?: {
   prompt?: string; resumePrompt?: string; imagePaths?: string[]; sessionId?: string; previousTurnId?: string; reasoningEffort?: string; cwd?: string; model?: string; mode?: 'read-only' | 'workspace-write';
   commentary?: (text: string, replace?: boolean, final?: boolean) => void;
   reply?: (text: string, replace?: boolean) => void; tool?: (name: string, status?: string) => void;
+  pulse?: () => void;
   activity?: (summary: string) => void; send?: (value: object) => void;
   requestApproval?: (call: { title: string; rawInput?: object }, respond: (approved: boolean) => void) => boolean;
   requestQuestion?: (questions: import('../../domain/project/workspace-interaction').WorkspaceQuestion[], respond: (answers?: import('../../domain/project/workspace-interaction').WorkspaceAnswers) => void) => boolean;

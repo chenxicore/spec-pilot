@@ -95,6 +95,7 @@ export function createAgentProtocol(format, options = {}) {
       } else if (event.type === 'message_update') {
         const update = object(event.assistantMessageEvent);
         if (update.type === 'text_delta') append(update.delta);
+        if (['thinking_delta', 'toolcall_delta'].includes(update.type) && update.delta) options.pulse?.();
         if (update.type === 'error') fail('Pi 模型执行失败');
       } else if (event.type === 'message_end') {
         const message = object(event.message);

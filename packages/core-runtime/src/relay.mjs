@@ -66,7 +66,7 @@ createServer((peer) => {
     if (socket || !run || bytes.toString() !== auth + ' ' + run + '\n') return peer.destroy();
     peer.setTimeout(0);
     bind(peer, false);
-    peer.write(JSON.stringify({ pid: child.pid, sent }) + '\n');
+    peer.write(JSON.stringify({ pid: child.pid, sent, lines: frames.length }) + '\n');
     for (const line of frames) peer.write(line + '\n');
   });
 }).listen(path + 'r');

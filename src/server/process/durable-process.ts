@@ -19,6 +19,8 @@ export type DurableOptions = {
   callRecord?: { id: string; secrets: string[] };
   redactions?: string[];
   deadlineAt?: string;
+  // Only the Desktop relay has a rolling lease. Commands and provider invocations keep absolute limits.
+  relayLease?: boolean;
   interactionTimeoutMs?: number;
   previousConversationId?: string;
   antigravitySession?: { binding: string; id?: string; source?: string };
@@ -78,6 +80,10 @@ export function ownsDurableProcess(handle: AgentProcessHandle) {
   const root = directory(handle);
   if (!root || !handle.ownerToken) return false;
   try { return readFileSync(join(root, 'owner'), 'utf8') === handle.ownerToken; } catch { return false; }
+}
+export function renewRelayLease(handle: AgentProcessHandle) {
+  if (!ownsDurableProcess(handle)) throw new DurableProcessError('AGENT_OWNER_CHANGED', '通道所有权已失效');
+  atomic(join(handle.recordPath!, 'renew-relay'), JSON.stringify({ token: handle.runToken, owner: handle.ownerToken }));
 }
 export function claimDurableProcess(handle: AgentProcessHandle) {
   if (!readDurableRecord(handle)) return undefined;
@@ -184,7 +190,10 @@ export async function runDurableProcess(input: DurableInvocation & { command: st
   let invocation: DurableInvocation = input;
   try {
     if (taskContext) invocation = input.prepareTaskContext!(taskContext);
-    atomic(join(root, 'request.json'), JSON.stringify({ command: input.command, args: invocation.args, interactionTimeoutMs: options.interactionTimeoutMs, readOnlySandbox: input.readOnlySandbox, workspaceSandbox: input.workspaceSandbox, workspaceNetwork: input.workspaceNetwork, workspaceSocket: input.workspaceSocket, captureToolOutput: input.captureToolOutput === true && !invocation.outputFormat, outputFormat: invocation.outputFormat, transport: invocation.transport, claudeSession: options.claudeSession, antigravitySession: options.antigravitySession, fallback: invocation.fallback ?? input.fallback, callRecordId: options.callRecord?.id, publicEvents: Boolean(options.onEvent), taskContext: taskContextLocation }));
+    const relayLease = options.relayLease === true && !options.deadlineAt && !options.run &&
+      !invocation.outputFormat && input.command === process.execPath && invocation.args.length === 1 &&
+      invocation.args[0].endsWith('/relay.mjs') ? input.timeout : undefined;
+    atomic(join(root, 'request.json'), JSON.stringify({ relayLease, command: input.command, args: invocation.args, interactionTimeoutMs: options.interactionTimeoutMs, readOnlySandbox: input.readOnlySandbox, workspaceSandbox: input.workspaceSandbox, workspaceNetwork: input.workspaceNetwork, workspaceSocket: input.workspaceSocket, captureToolOutput: input.captureToolOutput === true && !invocation.outputFormat, outputFormat: invocation.outputFormat, transport: invocation.transport, claudeSession: options.claudeSession, antigravitySession: options.antigravitySession, fallback: invocation.fallback ?? input.fallback, callRecordId: options.callRecord?.id, publicEvents: Boolean(options.onEvent), taskContext: taskContextLocation }));
   } catch (error) {
     if (taskContext) cleanupTaskContextDirectory(taskContext);
     throw error;

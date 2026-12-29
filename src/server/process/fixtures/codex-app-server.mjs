@@ -57,6 +57,13 @@ process.stdin.on('data', chunk => {
       if (behavior.mode === 'permission') { emit({ id: 80, method: 'item/permissions/requestApproval', params: {} }); continue; }
       if (behavior.workspaceDocument) fs.writeFileSync('GUIDE.md', behavior.workspaceDocument);
       if (behavior.mode === 'hang') continue;
+      for (let i = 1; i <= behavior.pulses; i++) {
+        const event = i <= 4
+          ? { method: 'item/reasoning/textDelta', params: { threadId, turnId, delta: 'PRIVATE_REASONING' } }
+          : { method: 'item/started', params: { threadId, turnId, item: { id: 'pulse_' + i, type: 'webSearch' } } };
+        setTimeout(() => emit(event), i * 200);
+      }
+      if (behavior.pulses && JSON.stringify(message.params.input).includes('STALL_AFTER_PULSES')) continue;
       if (behavior.commentary) {
         const item = { id: 'commentary_1', type: 'agentMessage', phase: 'commentary', text: behavior.commentary };
         emit({ method: 'item/started', params: { threadId, turnId, item } });

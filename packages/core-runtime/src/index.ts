@@ -12,6 +12,7 @@ export * from './profiles';
 export * from './acp';
 export * from './acp-host';
 export * from './pool';
+export { defaultIdleMs } from './turn-clock';
 export { localContextPathPolicy } from '../../../src/services/conversation-file-context';
 export {
   isolatedProjectEnvironment,

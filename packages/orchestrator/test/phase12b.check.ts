@@ -7,6 +7,7 @@ import { profiles } from '@specpilot/core-runtime';
 import { seed, repository } from './repository';
 import { database } from '../src/db';
 import { Runner } from '../src/runner';
+import { DeterministicDagEngine } from '../src/dag';
 import { rules } from '../src/policy';
 import { agent } from '../src/agents';
 import { fixture } from '../../core-runtime/test/fixture';
@@ -536,4 +537,141 @@ test('16D: dedicated reviewers stay independent across all four outcomes with a 
       } else assert.equal(nodes.at(-1)?.reply, 'Please revise the goal');
     }
   }
+});
+
+test('AGY: empty or provider-error lead is not a successful conclusion; failed parsing retains usage', async (t) => {
+  const { turn, db, token, playbookId } = setup(t);
+  savePlaybook(db, token, { ...book, lead: { provider: 'antigravity' } }, playbookId);
+  for (const [prompt, error] of [
+    ['EMPTY_LEAD', '主控未返回有效回复（可能因只读工具受限），请重试或检查提示上下文'],
+    ['ERROR_LEAD', 'FAILED_PRECONDITION'],
+  ]) {
+    const [lead] = await turn(prompt);
+    assert.equal(lead.status, 'failed');
+    assert(String(db.prepare('SELECT error FROM task_nodes WHERE id=?').get(lead.id)?.error).includes(error));
+    assert.equal(JSON.parse(lead.usage!).inputTokens, 100);
+  }
+});
+
+test('AGY direct: standalone provider errors fail with usage, quoted errors remain normal text', async (t) => {
+  const { turn, db } = setup(t);
+  const direct = (text: string) => turn('AGY_FIXTURE_REPLY:' + text, {
+    provider: 'antigravity', orchestrationMode: 'direct', permission: 'read-only',
+  });
+  for (const error of [
+    '⚠ FAILED_PRECONDITION (code 400): User location is not supported for the API use.',
+    '⚠ UNAUTHENTICATED (code 401): Not authenticated.',
+    '⚠ PERMISSION_DENIED (code 403): Access denied.',
+    '⚠ RESOURCE_EXHAUSTED (code 429): Quota exceeded.',
+  ]) {
+    const [n] = await direct(error);
+    assert.equal(n.detail.kind, undefined);
+    assert.equal(n.status, 'failed');
+    assert.equal(db.prepare('SELECT error FROM task_nodes WHERE id=?').get(n.id)?.error, error);
+    assert.equal(JSON.parse(n.usage!).inputTokens, 100);
+  }
+  const quoted = '⚠ PERMISSION_DENIED (code 403): Access denied.\nExample only.';
+  const [n] = await direct(quoted);
+  assert.equal(n.status, 'done');
+  assert.equal(n.reply, quoted);
+});
+
+for (const kind of ['success', 'failure', 'drift']) {
+  test('pre-review: AGY receives bounded host evidence for one immutable checkpoint: ' + kind, async (t) => {
+    const { turn, db, token, playbookId, workspaceId, workingDir, r } = setup(t);
+    savePlaybook(db, token, { ...book, coder: role('proof-writer'), reviewer: { provider: 'antigravity' } }, playbookId);
+    rules(db, workspaceId, { verify: 'node --test' }, token);
+    writeFileSync(workingDir + '/verify.test.mjs', [
+      "import { writeFileSync } from 'node:fs';",
+      "console.log('sk-' + 'z'.repeat(36));",
+      kind === 'drift' ? "writeFileSync('version.txt','changed');" : '',
+      kind === 'failure' ? 'process.exitCode = 1;' : '',
+    ].join('\n'));
+    seed(workingDir, 'verify.test.mjs');
+    const nodes = await turn('Implement Playbook check HOST_PROOF');
+    const review = nodes.find(n => n.roleId === 'review')!;
+    assert(review);
+    const proof = review.detail.verification;
+    if (kind === 'drift') {
+      assert.equal(review.status, 'failed');
+      assert.equal(proof, undefined);
+      assert.equal(review.sessionId, null);
+      assert.match(String(db.prepare('SELECT error FROM task_nodes WHERE id=?').get(review.id)?.error), /验证期间文件发生变化/);
+      return;
+    }
+    assert(proof);
+    assert.equal(proof.checkpoint, review.checkpoint);
+    assert.equal(proof.checkpoint, r.trees.fingerprint(review.worktreeId!));
+    assert.equal(proof.command, 'node --test');
+    assert.equal(proof.ok, kind === 'success');
+    assert.equal(proof.exitCode, kind === 'success' ? 0 : 1);
+    assert(proof.summary.length <= 1200 && !proof.summary.includes('z'.repeat(36)));
+    assert.equal(review.reply, 'PASS\n' + proof.checkpoint);
+    assert.equal(review.status, kind === 'success' ? 'passed' : 'failed');
+    assert.equal(nodes[1].detail.evidence, kind === 'success' ? 'reviewed' : 'unreviewed');
+  });
+}
+
+test('retryNode: a running or retried review excludes same-tree readers during host checks', async (t) => {
+  const { db, root, graphId } = repository();
+  const r = new Runner(db, root, randomUUID());
+  t.after(async () => { await r.close(); db.close(); });
+  db.prepare('UPDATE task_graphs SET policy=? WHERE id=?').run(JSON.stringify(rules(db, 'w')), graphId);
+  const insert = db.prepare(
+    "INSERT OR REPLACE INTO task_nodes(id,graphId,roleId,status,worktreeId,detail) VALUES(?,?,?,?,'shared','{}')",
+  );
+  for (const [busy, retry] of [['review', 'thinking'], ['thinking', 'review']]) {
+    insert.run('busy', graphId, busy, 'running');
+    insert.run('retry', graphId, retry, 'failed');
+    await assert.rejects(r.action(graphId, 'retryNode', { node: 'retry' }), /阻塞节点 busy.*同一 Worktree.*running/);
+    assert.equal(r.nodes(graphId).find(n => n.id === 'retry')?.status, 'failed');
+  }
+});
+
+test('failed writer snapshots files; explicit retry runs beside a blocked review, never through it', async (t) => {
+  const { turn, r, db } = setup(t);
+  const nodes = await turn('Implement Playbook check RetryBranches blocked16');
+  const a = nodes.find(n => n.roleId === 'review')!, b = nodes.find(n => n.detail.handle === 'second')!;
+  assert.equal(a.status, 'waiting_approval');
+  assert.equal(a.detail.verdict, 'BLOCKED');
+  assert.notEqual(a.worktreeId, b.worktreeId);
+  assert.equal(b.status, 'failed');
+  assert(b.checkpoint);
+  assert.equal(r.trees.fingerprint(b.worktreeId!), b.checkpoint);
+  assert.equal(b.detail.files, 2);
+  assert.equal(b.detail.evidence, 'unreviewed');
+  const ledger = db.prepare("SELECT filesJson,checkpoint FROM ledger WHERE nodeId=? AND eventType='failed'").get(b.id)!;
+  assert.deepEqual(JSON.parse(String(ledger.filesJson)), ['partial.txt', 'partial2.txt']);
+  assert.equal(ledger.checkpoint, b.checkpoint);
+  const id = b.graphId;
+  const middle = { ...b, id: randomUUID(), status: 'pending' as const, dependencies: [a.id] };
+  assert.equal(DeterministicDagEngine.blocker({ ...b, dependencies: [middle.id] }, [a, middle, b]), a);
+  const update = db.prepare('UPDATE task_nodes SET dependencies=?,worktreeId=? WHERE id=?');
+  for (const [deps, tree] of [[[a.id], b.worktreeId], [[], a.worktreeId]] as const) {
+    update.run(JSON.stringify(deps), tree!, b.id);
+    await assert.rejects(r.action(id, 'retryNode', { node: b.id }), new RegExp(a.id + '.*blocked'));
+    assert.equal(r.nodes(id).find(n => n.id === b.id)?.status, 'failed');
+  }
+  update.run(JSON.stringify(b.dependencies), b.worktreeId!, b.id);
+  await r.action(id, 'retryNode', { node: b.id });
+  await r.runs.get(id)!.done;
+  assert.equal(r.nodes(id).find(n => n.id === b.id)?.status, 'passed');
+  assert.equal(readFileSync(r.trees.get(b.worktreeId!).path + '/partial.txt', 'utf8'), 'recovered');
+  assert.equal(r.nodes(id).find(n => n.id === a.id)?.status, 'waiting_approval');
+  assert.equal(db.prepare('SELECT status FROM task_graphs WHERE id=?').get(id)?.status, 'waiting_approval');
+});
+
+test('ordinary worktree idle timeout records the partial checkout and unreviewed ledger', async (t) => {
+  const { turn, db, r, workspaceId, token, playbookId } = setup(t);
+  savePlaybook(db, token, { ...book, coder: role('stall-after-write') }, playbookId);
+  rules(db, workspaceId, { timeout: 5 }, token);
+  const [, writer] = await turn('Implement Playbook check idle writer');
+  assert.equal(writer.status, 'failed');
+  assert.equal(db.prepare('SELECT error FROM task_nodes WHERE id=?').get(writer.id)?.error, '执行超时');
+  assert.equal(writer.detail.evidence, 'unreviewed');
+  assert.equal(writer.detail.files, 1);
+  assert.equal(writer.checkpoint, r.trees.fingerprint(writer.worktreeId!));
+  const row = db.prepare("SELECT filesJson,verdict FROM ledger WHERE nodeId=? AND eventType='failed'").get(writer.id)!;
+  assert.deepEqual(JSON.parse(String(row.filesJson)), ['version.txt']);
+  assert.equal(row.verdict, 'unreviewed');
 });

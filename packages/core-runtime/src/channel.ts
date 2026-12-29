@@ -9,12 +9,14 @@ import {
   runDurableProcess,
   cancelDurableProcess,
   ownsDurableProcess,
+  renewRelayLease,
   readDurableRecord,
   type DurableOptions,
 } from '../../../src/server/process/durable-process';
 
 export type Handle = Parameters<DurableOptions['onStart']>[0];
 export type Invocation = { command: string; args: string[]; env: NodeJS.ProcessEnv; cleanup(): void };
+const relayLeaseMs = 24 * 3600_000;
 export class Channel {
   private server = createServer();
   private temp = mkdtempSync(join(tmpdir(), 'sp-'));
@@ -25,6 +27,18 @@ export class Channel {
   private exited?: ReturnType<typeof runDurableProcess>;
   resume?: { path: string; auth: string };
   replay = 0;
+  private replayLines = 0;
+  get replaying() { return this.replayLines > 0; }
+  get ownerToken() { return this.handle?.ownerToken; }
+  private renewAt = 0;
+  activeOwner() {
+    const h = this.handle!;
+    if (Date.now() >= this.renewAt) {
+      renewRelayLease(h);
+      this.renewAt = Date.now() + relayLeaseMs / 2;
+    }
+    return h.ownerToken!;
+  }
   pid = 0;
   begin(run: string) {
     this.socket!.write(JSON.stringify({ begin: run }) + '\n');
@@ -54,7 +68,9 @@ export class Channel {
           buffer = buffer.slice(end + 1);
           try {
             if (!this.pid) {
-              const { pid, sent } = JSON.parse(line);
+              const { pid, sent, lines = 0 } = JSON.parse(line);
+              if (!Number.isSafeInteger(lines) || lines < 0) return socket.destroy();
+              this.replayLines = lines;
               if (!Number.isSafeInteger(pid) || pid < 2 || !Number.isSafeInteger(sent) || sent < 0)
                 return socket.destroy();
               this.pid = pid;
@@ -69,6 +85,7 @@ export class Channel {
               return;
             }
             if (line.trim()) this.onLine?.(line);
+            if (this.replayLines) this.replayLines--;
           } catch {
             socket.destroy();
             return;
@@ -155,7 +172,7 @@ export class Channel {
           args,
           cwd,
           signal: this.controller.signal,
-          timeout: 24 * 3600_000,
+          timeout: relayLeaseMs,
           prepareTaskContext: () => ({ args }),
           env: isolatedProviderEnvironment(process.env, {
             SP_SOCKET: path,
@@ -165,6 +182,7 @@ export class Channel {
         },
         {
           root,
+          relayLease: true,
           onStart: (h) => {
             this.handle = h;
             onStart(h);

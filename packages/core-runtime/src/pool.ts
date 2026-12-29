@@ -251,8 +251,9 @@ export class WarmProcessPool {
       String(this.wal.prepare('SELECT handle FROM owners WHERE id=?').get(key)?.handle),
     );
     try {
-      if (entry.branch !== head(turn.workingDir) || meta.deadline <= Date.now()) throw Error('恢复已过期');
       await entry.channel.adopt(meta, meta.resume, run);
+      if (entry.branch !== head(turn.workingDir) || !Number.isFinite(meta.deadline) || meta.deadline <= Date.now())
+        throw Error('恢复已过期');
       const result = await this.execute(entry, turn, reused, emit, meta.deadline);
       this.wal
         .prepare('INSERT INTO events(run,body) VALUES(?,?)')
@@ -275,7 +276,9 @@ export class WarmProcessPool {
         await e.channel.close();
         e.session.invocation.cleanup();
         this.entries.delete(keyOf(e.key));
-        this.wal.prepare('DELETE FROM owners WHERE id=?').run(keyOf(e.key));
+        if (e.channel.ownerToken)
+          this.wal.prepare("DELETE FROM owners WHERE id=? AND json_extract(handle,'$.ownerToken')=?")
+            .run(keyOf(e.key), e.channel.ownerToken);
       })();
     await e.closing;
   }
@@ -516,8 +519,21 @@ export class WarmProcessPool {
         visible = '',
         usage: ProviderTokenUsage | undefined,
         finished = false;
-      const clock = turnClock(deadline, () => stop('执行超时'));
-      const activity = () => clock.activity(!!e.pending);
+      const renew = this.wal.prepare(
+        "UPDATE owners SET handle=json_set(handle,'$.deadline',?) WHERE id=? AND json_extract(handle,'$.ownerToken')=?",
+      );
+      const clock = turnClock(deadline, () => stop('执行超时'), t.timeout, (next) => {
+        if (!renew.run(next, keyOf(t), channel.activeOwner()).changes) throw Error('通道所有权已失效');
+      });
+      const refresh = (replaying: boolean) => {
+        if (finished) return;
+        try {
+          clock.activity(e.pending?.item.deadline, replaying);
+        } catch (error) {
+          stop(String(error));
+        }
+      };
+      const activity = () => refresh(channel.replaying);
       const clear = () => {
         finished = true;
         clock.clear();
@@ -543,7 +559,8 @@ export class WarmProcessPool {
         if (e.pending || finished || !interactionSafe(fields, secrets)) return false;
         const item = { ...fields, id: randomUUID(), deadline: Date.now() + 120000 };
         const reply: Pending['reply'] = (v) => {
-          activity();
+          // A new decision can arrive synchronously while the request is being replayed.
+          refresh(false);
           emit({ type: 'pending' });
           respond(v);
         };
@@ -580,6 +597,8 @@ export class WarmProcessPool {
             ? AcpTransport(spec, o, t.probe)
             : createAgentProtocol(spec.driver, o);
       const protocol = (e.protocol = create({
+        activity,
+        pulse: activity,
         model: t.model,
         reasoningEffort: t.reasoningEffort,
         prompt: t.prompt,
@@ -633,6 +652,7 @@ export class WarmProcessPool {
             channel.replay--;
             return true;
           }
+          activity();
           if (t.approve?.(call) === true) {
             queueMicrotask(() => respond(true));
             return true;
