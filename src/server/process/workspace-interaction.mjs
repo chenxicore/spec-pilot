@@ -5,14 +5,26 @@ const id = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(v
 const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 /** Reject rather than display credential-bearing interactions. Inspect decoded strings too. */
 export function interactionSafe(value, secrets = [], maxChars = 32_000) {
+  return checkPayload(value, secrets, maxChars, true);
+}
+// Frozen source is not a log. Keep the size, control-character and nested JSON
+// checks, without treating every conservative log substitution as a credential.
+export function referenceSafe(value, secrets, maxChars) {
+  return checkPayload(value, secrets, maxChars, false);
+}
+function checkPayload(value, secrets, maxChars, interaction) {
+  const unsafe = text => containsCredentialMarker(text, secrets) ||
+    (interaction && redactAgentCallText(text, secrets) !== text);
   try {
     const raw = JSON.stringify(value);
-    if (!raw || raw.length > maxChars || containsCredentialValue(value, secrets) || redactAgentCallText(raw, secrets) !== raw) return false;
+    if (!raw || raw.length > maxChars || containsCredentialValue(value, secrets) || (interaction && redactAgentCallText(raw, secrets) !== raw)) return false;
     const scan = (item, depth = 0) => {
       if (depth > 16) return false;
       if (typeof item === 'string') {
-        if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(item) || containsCredentialMarker(item, secrets) || redactAgentCallText(item, secrets) !== item) return false;
-        try { const decoded = JSON.parse(item); if (decoded !== item) return scan(decoded, depth + 1); } catch { /* plain text */ }
+        if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(item) || unsafe(item)) return false;
+        let decoded;
+        try { decoded = JSON.parse(item); } catch { return true; }
+        if (decoded !== item) return !containsCredentialValue(decoded, secrets) && scan(decoded, depth + 1);
         return true;
       }
       return !item || typeof item !== 'object' || Object.entries(item).every(([key, entry]) => scan(key, depth + 1) && scan(entry, depth + 1));

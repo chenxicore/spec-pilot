@@ -145,7 +145,13 @@ for (const isolation of ['direct', 'worktree'])
       await assert.rejects(r.revert(g, n.id));
       assert.equal(readFileSync(path, 'utf8'), 'external');
       writeFileSync(path, 'after');
+      const lead = await r.threads.run(randomUUID(), {
+        taskGraphId: g, workingDir: f.workingDir, roleId: 'thinking', slot: 'lead',
+        provider: 'antigravity', prompt: 'before rollback', timeout: 7000,
+      }, () => {});
+      process.kill(lead.pid, 0);
       await r.revert(g, n.id);
+      assert.throws(() => process.kill(lead.pid, 0), { code: 'ESRCH' });
       assert.equal(readFileSync(join(f.workingDir, file), 'utf8'), 'prior');
       if (n.worktreeId) assert.equal(existsSync(path), false);
       assert.equal(r.nodes(g).length, 1);

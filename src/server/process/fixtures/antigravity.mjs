@@ -19,7 +19,16 @@ process.stdin.on('data', chunk => { buffer += chunk; let end; while ((end = buff
  else if (r.method === 'session/set_mode' || r.method === 'session/set_model') result(r, {});
  else if (r.method === 'session/prompt') {
   const prompt = r.params.prompt[0].text, task = prompt.split('用户本轮原话：\n').at(-1);
-  if (prompt.startsWith('SpecPilot delegation.') && task.includes('EMPTY_LEAD')) finish(r, '');
+  if (prompt.startsWith('SpecPilot delegation.') && task.includes('WARM_LEAD')) {
+    const { ledger, anchor } = JSON.parse(prompt.split('\n').at(-1));
+    if (state.turns && (anchor !== undefined || !ledger.length || ledger.some(row => row.seq <= state.cursor))) process.exit(2);
+    state.cursor = ledger.at(-1)?.seq ?? 0;
+    const action = state.turns === 0
+      ? { type: 'dispatch', handle: 'builder', role: 'execution', goal: 'Playbook check', writeAccess: true }
+      : { type: 'dispatch', handle: 'audit', role: 'review', goal: 'Playbook check', worktree: 'builder' };
+    finish(r, state.turns === 2 ? 'Incremental summary' : JSON.stringify({ actions: [action, { type: 'wait' }] }));
+  }
+  else if (prompt.startsWith('SpecPilot delegation.') && task.includes('EMPTY_LEAD')) finish(r, '');
   else if (prompt.startsWith('SpecPilot delegation.') && task.includes('ERROR_LEAD')) finish(r, '⚠ FAILED_PRECONDITION (code 400): User location is not supported for the API use.');
   else if (task.includes('AGY_FIXTURE_REPLY:')) finish(r, task.split('AGY_FIXTURE_REPLY:').at(-1).trim());
   else if (prompt.startsWith('Goal Alignment Check') && task.includes('HOST_PROOF')) {
@@ -30,6 +39,9 @@ process.stdin.on('data', chunk => { buffer += chunk; let end; while ((end = buff
     finish(r, 'PASS\n' + proof.checkpoint);
   }
   else if (task.includes('FAIL_HISTORY')) { state.marker = 'POLLUTED_FAILURE'; save(); send({id:r.id,error:{code:-1,message:'fixture failure'}}); }
+  else if (task.includes('HANG_READ_ONLY')) {
+    send({ method: 'session/update', params: { sessionId: id, update: { sessionUpdate: 'tool_call', title: 'waiting' } } });
+  }
   else if (task.includes('HANG_HISTORY')) { state.marker = 'POLLUTED_CANCEL'; save(); writeFileSync(join(process.cwd(),'hang-pid'),String(process.pid)); process.on('SIGTERM',()=>{}); setTimeout(()=>writeFileSync(join(process.cwd(),'late.txt'),'late'),6000); }
   else if (task.includes('ASK_PERMISSION')) { pending = r; send({id:'permission-once',method:'session/request_permission',params:{sessionId:id,toolCall:{title:'fixture command',rawInput:{command:'node --test'}},options:[{optionId:'once',kind:'allow_once'},{optionId:'always',kind:'allow_always'}]}}); }
   else { if (task.includes('REMEMBER_ORCHARD')) state.marker = 'ORCHARD_317'; finish(r, `${state.marker};promptChars=${prompt.length}`); }

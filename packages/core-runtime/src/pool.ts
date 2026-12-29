@@ -79,15 +79,15 @@ export type Reply = {
   pid: number;
   reused: boolean;
 };
-// The lead's plan and conclusion are self-contained control messages. The
-// conclusion gets the engine's facts, not the planner's private AGY history.
+// The lead can continue on its live channel only. Never export or restore its native DB.
+export function warmOnlyLead(t: Key) {
+  return t.provider === 'antigravity' && t.roleId === 'thinking' && t.slot === 'lead';
+}
 export function ephemeral(t: Turn) {
   return (
     /^(?:race-[abc]|discuss-(?:[abc]|summary))$/.test(t.slot ?? '') ||
-    (t.mode === 'read-only' &&
-      (t.roleId === 'review' ||
-        t.roleId === 'advisor' ||
-        (t.provider === 'antigravity' && t.roleId === 'thinking' && t.slot === 'lead')))
+    t.roleId === 'review' ||
+    (t.mode === 'read-only' && t.roleId === 'advisor')
   );
 }
 export type Interaction = WorkspaceInteraction;
@@ -298,6 +298,11 @@ export class WarmProcessPool {
       [...this.entries.values()].filter((e) => e.key.taskGraphId === graph).map((e) => this.remove(e)),
     );
   }
+  async releaseLead(graph: string) {
+    await Promise.all([...this.entries.values()]
+      .filter((e) => e.key.taskGraphId === graph && warmOnlyLead(e.key))
+      .map((e) => this.remove(e)));
+  }
   async invalidate(key: Key, reason: 'branch' | 'rollback' | 'end' | 'cancel' = 'end') {
     const e = this.entries.get(keyOf(key));
     if (e) await this.remove(e);
@@ -346,6 +351,9 @@ export class WarmProcessPool {
   }
   async run(t: Turn, emit: (event: Live) => void = () => {}): Promise<Reply> {
     if (t.roleId === 'review' && t.mode !== 'read-only') throw Error('独审仅允许只读模式');
+    const warmOnly = warmOnlyLead(t);
+    if (warmOnly && (t.mode !== 'read-only' || t.archiveRef || t.lastTurnId))
+      throw Error('AGY 主控仅允许只读热会话');
     if (ephemeral(t) && (t.sessionId || t.archiveRef || t.lastTurnId)) throw Error('一次性会话禁止续接');
     const key = keyOf(t),
       run = t.runId ?? randomUUID();
@@ -382,6 +390,7 @@ export class WarmProcessPool {
         await this.remove(e);
         e = undefined;
       }
+      if (warmOnly && !e && t.sessionId) throw Error('AGY 热会话已失效，禁止续接');
       const reused = !!e;
       write({ type: 'start', reused });
       if (!e) {
@@ -473,7 +482,7 @@ export class WarmProcessPool {
       e.last = result;
       if (
         ephemeral(t) ||
-        (t.provider !== 'codex' && !result.archiveRef) ||
+        (t.provider !== 'codex' && !warmOnly && !result.archiveRef) ||
         permitted(t).length ||
         !profile(t.provider, t.local).matrix.warmReuse ||
         branch !== head(t.workingDir)
@@ -709,7 +718,8 @@ export class WarmProcessPool {
               channel.onLine = e.protocol = undefined;
               raw = r.stdout;
               publish(true);
-              const archiveRef = ephemeral(t) ? undefined : await session.archive(r.sessionId, () => finished);
+              const archiveRef = ephemeral(t) || warmOnlyLead(t)
+                ? undefined : await session.archive(r.sessionId, () => finished);
               if (finished) return;
               clear();
               resolve({

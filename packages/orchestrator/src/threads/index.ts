@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import {
   ephemeral,
+  warmOnlyLead,
   interactionSafe,
   WarmProcessPool,
   type Turn,
@@ -76,6 +77,7 @@ export class RoleThreadPool {
       role = j.roleId,
       mode = role === 'execution' ? j.mode : 'read-only',
       once = ephemeral({ ...j, mode }),
+      warmOnly = warmOnlyLead(j),
       head = gitHead(j.workingDir);
     // Switching back to an earlier model must not reopen an out-of-date conversation.
     this.db
@@ -84,7 +86,7 @@ export class RoleThreadPool {
       )
       .run(graph, role, j.slot ?? '', j.worktreeId ?? '', j.provider, j.model ?? '', j.configHash ?? '');
     const prev = this.get(j);
-    const reset = !!(j.slot === 'lead' && j.inbox && prev?.reanchor);
+    const reset = !!(j.slot === 'lead' && (j.inbox || warmOnly) && prev?.reanchor);
     if (reset && !resume) await this.pool.invalidate(j);
     const space = String(
       this.db.prepare('SELECT workspaceId FROM task_graphs WHERE id=?').get(graph)?.workspaceId,
@@ -102,10 +104,11 @@ export class RoleThreadPool {
       prev &&
       prev.configHash === (j.configHash ?? '') &&
       prev.status === 'clean' &&
-      (j.provider === 'codex' || !!prev.archiveRef) &&
+      (warmOnly ? !prev.archiveRef && this.pool.hasWarm(j) : j.provider === 'codex' || !!prev.archiveRef) &&
       prev.memoryVersion === revision &&
       prev.gitHead === head &&
       prev.worktreeId === (j.worktreeId ?? '');
+    if (warmOnly && !clean && !resume) await this.pool.releaseLead(graph);
     const turn: Job = {
       ...j,
       runId: j.runId ?? randomUUID(),
@@ -139,7 +142,7 @@ export class RoleThreadPool {
         if (
           resume ||
           !clean ||
-          !/原 Codex 会话已变化|原生归档缺失|成功会话快照已失效|会话来源|历史会话/.test(String(error))
+          !/原 Codex 会话已变化|AGY 热会话已失效|原生归档缺失|成功会话快照已失效|会话来源|历史会话/.test(String(error))
         )
           throw error;
         if (stale()) throw error;
@@ -149,7 +152,7 @@ export class RoleThreadPool {
         signal?.throwIfAborted();
         result = await this.control.run(id, turn, emit, signal);
       }
-      noArchive = j.provider !== 'codex' && !result.archiveRef;
+      noArchive = j.provider !== 'codex' && !result.archiveRef && !(warmOnly && this.pool.hasWarm(j));
       signal?.throwIfAborted();
       if (j.isCurrent && !j.isCurrent()) throw Error('决策过期');
       if (gitHead(j.workingDir) !== head) {

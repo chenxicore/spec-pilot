@@ -675,3 +675,22 @@ test('ordinary worktree idle timeout records the partial checkout and unreviewed
   assert.deepEqual(JSON.parse(String(row.filesJson)), ['version.txt']);
   assert.equal(row.verdict, 'unreviewed');
 });
+
+test('AGY lead wakes three times with incremental ledger and exits before graph completion', async (t) => {
+  const { db, token, playbookId, turn, r } = setup(t);
+  savePlaybook(db, token, { ...book, lead: { provider: 'antigravity', model: 'lead-model' } }, playbookId);
+  const nodes = await turn('Playbook check WARM_LEAD', { permission: 'managed' });
+  const lead = nodes.filter((n) => n.slot === 'lead');
+  assert.equal(lead.length, 3);
+  assert.equal(lead.at(-1)?.reply, 'Incremental summary');
+  const turns = lead.map((n) => r.pool.replay(n.attempt!).at(-1).result);
+  assert.deepEqual(turns.map((v) => v.reused), [false, true, true]);
+  assert(turns.every((v) => v.pid === turns[0].pid && v.sessionId === turns[0].sessionId && !v.archiveRef));
+  assert.equal(lead[0].detail.cursor, 0);
+  assert(lead[1].detail.cursor! > 0 && lead[2].detail.cursor! > lead[1].detail.cursor!);
+  const thread = db.prepare("SELECT * FROM role_threads WHERE slot='lead'").get()!;
+  assert.equal(thread.ledgerSeq, lead[2].detail.cursor);
+  assert.equal(thread.archiveRef, null);
+  assert.equal(thread.rounds, 3);
+  assert.throws(() => process.kill(turns[0].pid, 0), { code: 'ESRCH' });
+});

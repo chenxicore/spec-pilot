@@ -5,7 +5,8 @@ import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { repository, seed } from './repository';
 import { WorktreeManager, strategy } from '../src/worktree';
-import { readDurableRecord } from '@specpilot/core-runtime';
+import { file, liveDiff, safe } from '../src/files';
+import { containsCredentialMarker, readDurableRecord, redactAgentCallText } from '@specpilot/core-runtime';
 test('worktree: two isolated branches, sandbox bootstrap, preview ports, conflict and recovery', async (c) => {
   const f = repository(),
     m = new WorktreeManager(f.db, f.root, 'test-token');
@@ -88,4 +89,65 @@ test('pnpm bootstrap is opt-in; explicit failure discards the worktree', async (
     bootstrap: { command: process.execPath, args: ['-e', 'process.exit(1)'] },
   }), /离线初始化失败/);
   assert.equal(m.list().length, 0);
+});
+
+test('source arrows and comparisons survive reads, diff and checkpoint; credential values do not', async (t) => {
+  const f = repository(), secrets = ['explicit-test-value'];
+  const m = new WorktreeManager(f.db, f.root, secrets[0]);
+  t.after(async () => {
+    await m.close();
+    f.db.close();
+  });
+  const tree = await m.create(f.graphId, f.workingDir);
+  const path = 'source.ts', full = join(tree.path, path);
+  const source = [
+    'const codeLines = new Set(tokens.map(token => token.line))',
+    'if (token === expected) return true; password == null; token !== expected;',
+    'password == null; secret == null; secrets.map(secret => secret.id);',
+    'token !== expected; password != value; token===expectedLongIdentifier;',
+    'createToken = (name, value) => name;',
+    'const mime = { "application/vnd.etsi.timestamp-token": {} };',
+    'const require_cookie = () => {}; require_cookie = __commonJS;',
+    '// Authorization: Bearer token',
+    '// Basic authentication',
+  ].join('\n');
+  assert.equal(redactAgentCallText(source), source);
+  const code = [
+    source,
+    'const token = req.headers.authorization; this.token = token; return { token: nextToken };',
+    'type Auth = { token: string; password?: string };',
+    'let password = ""; const cfg = { secret: false, cookie: true };',
+    'const secret = process.env.CLIENT_SECRET; token = getToken();',
+    'token = nextToken',
+    'token = authorizationFromHeader',
+    'const query = /^\\?token=[A-Za-z0-9_-]{12}$/;',
+    'const options = { password: null, token: undefined, secret: "YOUR_SECRET" };',
+  ].join('\n');
+  assert.equal(containsCredentialMarker(code), false);
+  assert(safe(Buffer.from(code), secrets));
+  writeFileSync(full, code);
+  assert.equal(file(tree.path, path, secrets).toString(), code);
+  const diff = await liveDiff(tree.path, secrets);
+  for (const line of code.split('\n')) assert(diff?.files[0].diff.includes('+' + line));
+  const checkpoint = m.fingerprint(tree.id);
+  assert.equal(m.inspect(tree.id).tree, checkpoint);
+  assert.deepEqual(m.inspect(tree.id).paths, [path]);
+  for (const value of [
+    'token=xxx', 'token: "xxx"', 'token = "real_secret_value_123456"',
+    'api_key: abcdef1234567890', 'api_key=exampleValue', 'password="123456"', 'password=hunter2',
+    'AKIA' + 'X'.repeat(16), 'Authorization: Basic ZGVtbzpwYXNz',
+    'eyJ' + 'a'.repeat(20) + '.' + 'b'.repeat(20) + '.' + 'c'.repeat(20),
+    'Authorization: Bearer eyJ' + 'a'.repeat(20), 'https://example.org/?signature=opaque123',
+    'Authorization: Bearer xxx', 'sk-' + 'a'.repeat(24), 'ghp_' + 'b'.repeat(36),
+    '-----BEGIN PRIVATE KEY-----\nprivate-test-value\n-----END PRIVATE KEY-----',
+    'https://demo:pass@example.org', 'https://example.org/?signature=opaque', secrets[0],
+  ]) {
+    assert(containsCredentialMarker(value, secrets));
+    assert(!safe(Buffer.from(value), secrets));
+    writeFileSync(full, value);
+    assert.throws(() => file(tree.path, path, secrets), /文件已隐藏/);
+    assert.throws(() => m.fingerprint(tree.id), /文件已隐藏/);
+    assert.deepEqual((await liveDiff(tree.path, secrets))?.files, []);
+  }
+  assert(!safe(Buffer.from('{"to\\u006ben":"assigned-value"}'), secrets));
 });

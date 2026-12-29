@@ -1583,6 +1583,7 @@ export class Runner {
         const synthesized = last?.detail.race === 'judge' && last.status === 'passed';
         // Keep the graph running until cleanup settles: no intermediate done event may wake the queue.
         try {
+          await this.pool.releaseLead(id);
           if (synthesized && !last.detail.raceResult && graph.planVersion === this.graph(id).planVersion &&
               !run.controller.signal.aborted && !batch.some(active))
             await this.finishSynthesis(last, batch, run);
@@ -2034,6 +2035,7 @@ export class Runner {
       const managed = isWrite && r.managed;
       d.permission = !isWrite ? 'read-only' : managed ? 'managed' : 'workspace-write';
       if (r.playbook) checkMemory(this.db, this.token, r.playbook);
+      const effort = d.effort ?? card.effort ?? defaults.effort;
       const configHash = createHash('sha256')
         .update(
           JSON.stringify([
@@ -2043,6 +2045,7 @@ export class Runner {
             card,
             servers,
             d.binding,
+            ...(lead && n.provider === 'antigravity' ? [effort] : []),
             ...(lead && r.playbook ? [r.playbook] : []),
           ]),
         )
@@ -2163,7 +2166,6 @@ export class Runner {
       }
       if (!interactionSafe(prompt, this.redactions, 150000)) throw Error('任务含敏感内容');
       const policy = new TieredApproval(cwd, !!tree, { ...r, managed });
-      const effort = d.effort ?? card.effort ?? defaults.effort;
       const job: Job = {
         ...key,
         mode: isWrite ? 'workspace-write' : 'read-only',

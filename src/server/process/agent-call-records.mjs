@@ -1,4 +1,4 @@
-import { providerCredentialPattern } from "./credential-markers.mjs";
+import { providerCredentialPattern, redactCredentialFields } from "./credential-markers.mjs";
 // Bounded public request/reply records, separate from progress logs and state snapshots.
 import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -17,14 +17,10 @@ export function redactAgentCallText(value, secrets = []) {
       start = text.indexOf(secret.slice(0,4), start+1);
     }
   }
-  return text
+  text = text
     .replace(providerCredentialPattern, '[已脱敏]')
-    .replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-]*PRIVATE KEY-----|$)/g, '[私钥已脱敏]')
-    .replace(/\b(Bearer|Basic)\s+[^\s"',;]+/gi, '$1 [已脱敏]')
-    .replace(/((?:["']?)(?:api[-_ ]?key|access[-_ ]?token|refresh[-_ ]?token|client[-_ ]?secret|password|passwd|token|secret|cookie|set-cookie)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;}]+)/gi, '$1[已脱敏]')
-    .replace(/([?&](?:key|api[-_]?key|token|signature|sig)=)[^&\s"']+/gi, '$1[已脱敏]')
-    .replace(/(https?:\/\/)[^\s/@:]+:[^\s/@]+@/gi, '$1[已脱敏]@')
-    .replace(/\b(?:eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}|(?:sk|rk|pk)-[\w-]{12,})\b/g, '[已脱敏]')
+    .replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-]*PRIVATE KEY-----|$)/g, '[私钥已脱敏]');
+  return redactCredentialFields(text)
     .replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g, '[图片数据已省略]');
 }
 function recordPath(root, id, create = false) {

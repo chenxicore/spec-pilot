@@ -46,7 +46,9 @@ describe('bounded public Agent call records', () => {
     const {root,id,recorder}=fixture();recorder.begin('actual private prompt configured-super-secret');
     const source=`const e=v=>console.log(JSON.stringify(v));e({event:'step_update',step_update:{step_type:'user_input',text_delta:'ECHO_PRIVATE'}});e({event:'step_update',step_update:{step_type:'tool',tool_info:{name:'read_file',parameters:'TOOL_PRIVATE',output:'TOOL_PRIVATE'},state:'DONE'}});e({event:'step_update',step_update:{step_type:'agent_response',text_delta:'PUBLIC_REPLY configured-super-secret'}});e({event:'result',result:{status:'SUCCESS',response:'PUBLIC_REPLY configured-super-secret'}});`;
     if(durable){
-      const command=join(root,'agy');writeFileSync(command,`#!${process.execPath}\nprocess.stdin.resume();process.stdin.on('end',()=>{${source}});`,{mode:0o700});
+      const command=join(root,'agy');writeFileSync(command,`#!${process.execPath}
+if (process.argv.includes('--help')) { console.log('--dangerously-skip-permissions'); process.exit(0); }
+process.stdin.resume();process.stdin.on('end',()=>{${source}});`,{mode:0o700});
       const profile={...getDefaultProfiles().find(p=>p.id==='antigravity')!,command,enabled:true};
       await runCli(profile,root,'actual private prompt configured-super-secret','workspace-write',5000,undefined,undefined,undefined,undefined,{root,isCurrent:()=>true,onStart(){},onProgress(){},callRecord:{id,secrets:['configured-super-secret']}});
     } else await runProcess(process.execPath,['-e',source],root,5000,undefined,process.env,undefined,undefined,'antigravity-jsonl','off',undefined,recorder);

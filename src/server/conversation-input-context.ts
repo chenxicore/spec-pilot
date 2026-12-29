@@ -6,9 +6,8 @@ import type { ConversationRunStore } from './conversation-run-store';
 import { localContextPathPolicy, readConversationFileContext } from '../services/conversation-file-context';
 import { providerCallSecrets } from '../services/provider-call-records';
 import { containsCredentialMarker } from './process/credential-markers.mjs';
-import { redactAgentCallText } from './process/agent-call-records.mjs';
 import { validateAnalysisImage, analysisImageMimeType } from '../domain/material/analysisImage';
-import { interactionSafe } from './process/workspace-interaction.mjs';
+import { referenceSafe } from './process/workspace-interaction.mjs';
 import { isUtf8 } from 'node:buffer';
 import { ProjectServiceError } from '../services/projectServiceHelpers';
 export type MessageReference = { name: string; mime: string; base64: string };
@@ -49,8 +48,9 @@ export async function freezeMessageReferences(service: Pick<ProjectService, 'get
       if (start > end) throw new ProjectServiceError('INVALID_DISCUSSION', '所选行范围超出文件');
       name = basename(attachment.path) + '.txt'; bytes = Buffer.from(`引用 ${attachment.path} 行 ${start}..${end}\n` + lines.slice(start - 1, end).join('\n'));
     }
-    if (localContextPathPolicy.sensitive(name) || containsCredentialMarker(name, secrets) || containsCredentialMarker(bytes.toString('utf8'), secrets) || (!mime.startsWith('image/') && redactAgentCallText(bytes.toString('utf8'), secrets) !== bytes.toString('utf8'))) throw new ProjectServiceError('INVALID_DISCUSSION', '所选引用含敏感内容');
-    if (isUtf8(bytes) && !bytes.includes(0) && !interactionSafe({ name, text: bytes.toString('utf8') }, secrets, bytes.length + 2048)) throw new ProjectServiceError('INVALID_DISCUSSION', '引用含凭据或控制字符');
+    const text = bytes.toString('utf8');
+    if (localContextPathPolicy.sensitive(name) || containsCredentialMarker(name, secrets) || containsCredentialMarker(text, secrets)) throw new ProjectServiceError('INVALID_DISCUSSION', '所选引用含敏感内容');
+    if (isUtf8(bytes) && !bytes.includes(0) && !referenceSafe({ name, text }, secrets, bytes.length + 2048)) throw new ProjectServiceError('INVALID_DISCUSSION', '引用含凭据或控制字符');
     entries.push({ name: `${index + 1}-${basename(name).replace(/[^\p{L}\p{N}._-]/gu, '_').slice(-120)}`, mime, base64: bytes.toString('base64') });
   }
   const content = JSON.stringify({ projectId, id, entries });
@@ -76,7 +76,7 @@ export function readMessageReferences(root: string, id: string, projectId: strin
       const text = Buffer.from(entry.base64, 'base64').toString('utf8');
       if (localContextPathPolicy.sensitive(entry.name) || containsCredentialMarker(entry.name, secrets) || containsCredentialMarker(text, secrets)) throw new Error();
       const bytes = Buffer.from(entry.base64, 'base64');
-      if (isUtf8(bytes) && !bytes.includes(0) && !interactionSafe({ text }, secrets, bytes.length + 2048)) throw new Error();
+      if (isUtf8(bytes) && !bytes.includes(0) && !referenceSafe({ text }, secrets, bytes.length + 2048)) throw new Error();
       if (entry.mime.startsWith('image/') && !validateAnalysisImage(entry.name, entry.mime, bytes)) throw new Error();
       return true;
     });

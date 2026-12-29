@@ -21,7 +21,6 @@ import {
   containsCredentialMarker,
   containsCredentialValue,
 } from '../../../src/server/process/credential-markers.mjs';
-import { redactAgentCallText } from '../../../src/server/process/agent-call-records.mjs';
 import { protect } from './db';
 export function workspace(path: string, root: string) {
   if (!isAbsolute(path)) throw Error('需要绝对路径');
@@ -51,7 +50,7 @@ type Redactions = string | string[];
 export function safe(bytes: Buffer, token: Redactions) {
   const text = bytes.toString();
   const secrets = Array.isArray(token) ? token : [token];
-  if (containsCredentialMarker(text, secrets) || redactAgentCallText(text, secrets) !== text) return false;
+  if (containsCredentialMarker(text, secrets)) return false;
   try {
     return !containsCredentialValue(JSON.parse(text), secrets);
   } catch {

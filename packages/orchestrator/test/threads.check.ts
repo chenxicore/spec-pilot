@@ -7,8 +7,10 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { WarmProcessPool } from '@specpilot/core-runtime';
 import { RoleThreadPool, suspension, type Job } from '../src/threads';
-import { repository } from './repository';
-test('AGY lead controls are fresh even when a task directory marker blocks resumable archives', async (c) => {
+import { Runner } from '../src/runner';
+import { changeDecision } from '../src/memory/decisions';
+import { repository, seed } from './repository';
+test('AGY lead is warm-only even when a task directory marker blocks resumable archives', async (c) => {
   const f = repository(),
     old = process.env.PATH;
   const pool = new WarmProcessPool(join(f.root, 'pool'));
@@ -38,14 +40,23 @@ test('AGY lead controls are fresh even when a task directory marker blocks resum
   };
   const run = (j: Job) => threads.run(crypto.randomUUID(), j, () => {});
   const plan = await run(job);
-  const summary = await run(job);
+  const summary = await run({ ...job, prompt: '?' });
   assert.equal(plan.archiveRef, undefined);
   assert.equal(summary.archiveRef, undefined);
-  assert.notEqual(summary.sessionId, plan.sessionId);
-  assert.equal(threads.get(job)?.status, 'invalidated');
-  assert.equal(pool.hasWarm(job), false);
+  assert.equal(summary.sessionId, plan.sessionId);
+  assert.equal(summary.pid, plan.pid);
+  assert.equal(summary.reused, true);
+  assert(summary.text.startsWith(marker));
+  assert.equal(threads.get(job)?.status, 'clean');
+  assert.equal(threads.get(job)?.archiveRef, null);
+  assert(pool.hasWarm(job));
+  await pool.invalidate(job);
   assert.throws(() => process.kill(plan.pid, 0), { code: 'ESRCH' });
   await assert.rejects(pool.run({ ...job, mode: 'read-only', sessionId: plan.sessionId }), /禁止续接/);
+  await assert.rejects(pool.run({ ...job, mode: 'read-only', archiveRef: marker }), /只读热会话/);
+  const cold = await run({ ...job, prompt: '?' });
+  assert(!cold.reused && cold.sessionId !== plan.sessionId && !cold.text.includes(marker));
+  await pool.invalidateGraph(f.graphId);
   await assert.rejects(pool.run({ ...job, roleId: 'review', mode: 'workspace-write' }), /只读模式/);
   await assert.rejects(
     pool.run({ ...job, roleId: 'review', mode: 'read-only', sessionId: plan.sessionId }),
@@ -62,6 +73,7 @@ test('AGY lead controls are fresh even when a task directory marker blocks resum
         (!existsSync(join(root, name, 'record.json')) || existsSync(join(root, name, 'antigravity-session.json'))),
     );
   const before = archives();
+  assert.equal(before.length, 1);
   const completed = await run(regular);
   assert.equal(completed.sessionId, first.sessionId);
   assert.match(completed.text, /promptChars=/);
@@ -82,6 +94,56 @@ test('AGY lead controls are fresh even when a task directory marker blocks resum
   assert.equal(threads.get(race)?.status, 'invalidated');
   assert(!pool.hasWarm(race));
   assert.throws(() => process.kill(result.pid, 0), { code: 'ESRCH' });
+});
+
+test('AGY lead: decision, reset, config, HEAD and cancellation drain the old channel', async (t) => {
+  const f = repository(), token = crypto.randomUUID(), old = process.env.PATH;
+  process.env.PATH = f.path;
+  const r = new Runner(f.db, f.root, token);
+  t.after(async () => {
+    process.env.PATH = old;
+    await r.close();
+    f.db.close();
+  });
+  const job: Job = {
+    workingDir: f.workingDir, taskGraphId: f.graphId, roleId: 'thinking', slot: 'lead',
+    provider: 'antigravity', configHash: 'a', prompt: 'lead', timeout: 7000,
+  };
+  const run = () => r.threads.run(crypto.randomUUID(), job, () => {});
+  let last = await run();
+  const gone = () => assert.throws(() => process.kill(last.pid, 0), { code: 'ESRCH' });
+  const fresh = async () => {
+    const next = await run();
+    gone();
+    assert(!next.reused && next.sessionId !== last.sessionId && !next.archiveRef);
+    last = next;
+  };
+  await changeDecision(f.db, r.pool, token, 'w', { text: '订单金额统一使用分' });
+  gone();
+  await fresh();
+  await r.resetThread(f.graphId);
+  gone();
+  await fresh();
+  job.configHash = 'b';
+  await fresh();
+  writeFileSync(join(f.workingDir, 'new.txt'), 'next');
+  seed(f.workingDir, 'new.txt');
+  await fresh();
+  const controller = new AbortController();
+  await assert.rejects(r.threads.run(crypto.randomUUID(), { ...job, prompt: 'HANG_READ_ONLY' }, (event) => {
+    if (event.type === 'tool') controller.abort();
+  }, controller.signal), /取消/);
+  assert(controller.signal.aborted);
+  gone();
+  assert(!r.pool.hasWarm(job));
+  for (const name of readdirSync(join(f.root, 'control'))) {
+    const record = join(f.root, 'control', name, 'record.json');
+    if (!existsSync(record)) continue;
+    const { pid, taskContextProcessGroup, status } = JSON.parse(readFileSync(record, 'utf8'));
+    assert.equal(status, 'exited');
+    for (const group of [pid, taskContextProcessGroup])
+      assert.throws(() => process.kill(-group, 0), { code: 'ESRCH' });
+  }
 });
 
 test('L1 adopted supervisor replays pending turn without duplicate inference', async (c) => {
@@ -154,9 +216,11 @@ test('L2 clean archive, AGY steer drains and resumes; L3 dirty creates fresh ses
   threads.invalidate(f.graphId);
   const b = await run('?');
   assert.notEqual(a.sessionId, b.sessionId);
+  const sessions = new Set([b.sessionId]);
   for (let i = 0; i < 2; i++) {
     const review = await threads.run('r', { ...job, roleId: 'review' }, () => {});
-    assert.notEqual(b.sessionId, review.sessionId);
+    assert(!review.reused && !review.archiveRef && !sessions.has(review.sessionId));
+    sessions.add(review.sessionId);
     assert.throws(() => process.kill(review.pid, 0), { code: 'ESRCH' });
   }
   assert.equal(suspension('429'), 'rate_limit');

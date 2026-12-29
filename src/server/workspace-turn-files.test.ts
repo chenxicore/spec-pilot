@@ -4,6 +4,15 @@ import { chmodSync, statSync, existsSync, mkdtempSync, mkdirSync, realpathSync, 
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { expect, it } from "vitest";
+import type { Project, AppSettings } from "../domain/project/types";
+import { containsCredentialMarker } from "./process/credential-markers.mjs";
+import { cleanToolOutput } from "../services/tool-output-spill";
+import { createReadonlyContextBundle } from "../services/readonly-context-bundle";
+import { freezeMessageReferences, readMessageReferences } from "./conversation-input-context";
+import { prepareWorkspaceArchive } from "./workspaceFiles";
+import { publicWorkspaceRevision } from "../services/workspace-evidence-output";
+import { createPublicEventJournal, readPublicEvents } from "./process/public-event-journal.mjs";
+import { redactAgentCallText } from "./process/agent-call-records.mjs";
 import { captureWorkspaceTurn, changesSinceWorkspaceTurn, frozenWorkspaceFile, recordWorkspaceBaseline, restoreWorkspaceTurn } from "./workspace-turn-files";
 
 it.each(["bytes", "files"])("rejects the snapshot %s limit without writing a partial baseline", limit => {
@@ -159,4 +168,100 @@ it("shares unchanged frozen bytes across turns without aliasing the user's worki
     restoreWorkspaceTurn(second, root);
     expect(readFileSync(join(root, "main.ts"), "utf8")).toBe("original");
   } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+const authSource = [
+  "const codeLines = new Set(tokens.map(token => token.line))",
+  "if (token === expected) return true; password == null; token !== expected;",
+  "createToken = (name, value) => name;",
+  "const token = req.headers.authorization; this.token = token; return { token: nextToken };",
+  "type Auth = { token: string; password?: string };",
+  'let password = ""; const cfg = { secret: false, cookie: true };',
+  'const mime = { "application/vnd.etsi.timestamp-token": {} };',
+  "const require_cookie = () => {};",
+  "// Authorization: Bearer token",
+  "// Basic authentication",
+].join("\n");
+
+it("freezes and reopens normal auth code without relaxing control character or decoded JSON checks", async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "workspace-reference-")));
+  try {
+    const service = {
+      get: () => ({ id: "p" } as Project),
+      settingsForProject: () => ({ modelApiKey: "explicit-test-value" } as AppSettings),
+      downloadProjectMaterial: () => { throw new Error("Unexpected material request"); },
+    };
+    const freeze = (content: string, id = crypto.randomUUID()) =>
+      freezeMessageReferences(service, {} as Parameters<typeof freezeMessageReferences>[1], root, "p", id,
+        { attachments: [{ kind: "snippet", label: "source", content }] });
+    const id = crypto.randomUUID();
+    await freeze(authSource, id);
+    const [file] = readMessageReferences(root, id, "p", []);
+    expect(Buffer.from(file.base64, "base64").toString()).toContain(authSource);
+    await expect(freeze("text\u202e")).rejects.toThrow();
+    await expect(freeze("explicit-test-value")).rejects.toThrow();
+    await expect(freeze('token="real_secret_value_123456"')).rejects.toThrow();
+    const path = join(root, "message-references", id + ".json");
+    const snapshot = JSON.parse(readFileSync(path, "utf8"));
+    snapshot.entries[0].base64 = Buffer.from('{"to\\u006ben":"assigned-value"}').toString("base64");
+    writeFileSync(path, JSON.stringify(snapshot));
+    expect(() => readMessageReferences(root, id, "p", [])).toThrow();
+  } finally { rmSync(root, { force: true, recursive: true }); }
+});
+
+it("keeps JS operators intact but withholds credential fields in history, frozen downloads, ZIP and event replay", async () => {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), "workspace-operators-")));
+  const root = join(folder, "repo"), journal = join(folder, "turn"), events = join(folder, "events");
+  const secrets = ["explicit-test-value"];
+  const source = "tokens.map(token => token.line); if (token===expectedLongIdentifier) return password == null; secret !== null;";
+  const jwt = "eyJ" + "a".repeat(20) + "." + "b".repeat(20) + "." + "c".repeat(20);
+  const cases = [
+    [jwt, jwt], ["Authorization: Bearer " + jwt, jwt], ["AKIA" + "X".repeat(16), "X".repeat(16)],
+    ["Authorization: Basic ZGVtbzpwYXNz", "ZGVtbzpwYXNz"], ["Authorization: Bearer token-abc", "token-abc"],
+    ['token="real_secret_value_123456"', "real_secret_value_123456"],
+    ["https://example.org/?signature=opaque123", "opaque123"],
+    ["token=xxx", "xxx"], ['token: "xxx"', "xxx"], ['password="123456"', "123456"],
+    ["<p>password=abcdefghij1234567890</p>", "abcdefghij1234567890"],
+    ["password=hunter2", "hunter2"], ["api_key: abcdef1234567890", "abcdef1234567890"],
+    ["Authorization: Bearer xyz", "xyz"], ["https://demo:pass@example.org", "demo:pass"],
+    ["https://example.org/?signature=opaque", "opaque"], ["sk-" + "a".repeat(24), "a".repeat(24)],
+    ["ghp_" + "b".repeat(36), "b".repeat(36)], [secrets[0], secrets[0]],
+    ["-----BEGIN PRIVATE KEY-----\nprivate-test-value\n-----END PRIVATE KEY-----", "private-test-value"],
+  ];
+  try {
+    mkdirSync(root);
+    recordWorkspaceBaseline(journal, root, secrets);
+    const stream = createPublicEventJournal(events, secrets);
+    const bundle = createReadonlyContextBundle(secrets);
+    const files = [source, ...cases.map(([value]) => value), authSource].map((diff, i) => {
+      const path = i + ".js";
+      writeFileSync(join(root, path), diff);
+      stream.append({ type: "reply", replace: true, text: diff });
+      return { path, diff, binary: false, type: "added" as const };
+    });
+    const evidence = await captureWorkspaceTurn(journal, root, undefined, false, secrets);
+    const historical = publicWorkspaceRevision({
+      id: "revision", projectId: "sample", affectedDeliverables: [], createdAt: "", request: "",
+      workspaceTurn: { ...evidence, files },
+    }, secrets).workspaceTurn!;
+    const replay = readPublicEvents<{ text: string }>(events);
+    const authPath = files.at(-1)!.path;
+    expect(prepareWorkspaceArchive(root, secrets)?.files.map(f => f.path).sort()).toEqual(["0.js", authPath]);
+    expect(historical.files.at(-1)?.diff).toBe(authSource);
+    expect(frozenWorkspaceFile(journal, authPath, secrets)).toBeDefined();
+    expect(replay.at(-1)?.text).toContain("createToken = (name, value) => name;");
+    expect(replay.at(-1)?.text).toContain('"application/vnd.etsi.timestamp-token": {}');
+    expect(historical.files[0].diff).toBe(source);
+    expect(replay[0].text).toBe(source);
+    expect(frozenWorkspaceFile(journal, "0.js", secrets)).toBeDefined();
+    for (const [i, [value, sensitive]] of cases.entries()) {
+      expect(historical.files[i+1].diff).toBe("差异待检查");
+      expect(frozenWorkspaceFile(journal, (i+1) + ".js", secrets)).toBeUndefined();
+      expect(replay[i+1].text).toBe(redactAgentCallText(value, secrets));
+      expect(replay[i+1].text).not.toContain(sensitive);
+      expect(containsCredentialMarker(replay[i+1].text, secrets)).toBe(false);
+      expect(cleanToolOutput(value, secrets).text).toBe(replay[i+1].text);
+      expect(bundle.clean(value)).toBe(replay[i+1].text);
+    }
+  } finally { rmSync(folder, { force: true, recursive: true }); }
 });
