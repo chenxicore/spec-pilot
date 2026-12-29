@@ -36,7 +36,9 @@ process.stdin.on('data', chunk => { buffer += chunk; let end; while ((end = buff
     const proof = material.evidence?.[0];
     if (!proof?.checkpoint || proof.command !== 'node --test' || !material.diff.includes('version.txt') ||
         prompt.includes('WRITER_PRIVATE') || prompt.includes('sk-' + 'z'.repeat(36))) process.exit(2);
-    finish(r, 'PASS\n' + proof.checkpoint);
+    if (!prompt.includes('只读审查') || !prompt.includes('不要执行任何 Shell、终端或 git 命令') ||
+        !prompt.includes('不要调用需要审批的工具') || !prompt.includes('不要修改文件')) process.exit(2);
+    finish(r, task.includes('EMPTY_REVIEW') ? '' : task.includes('INVALID_REVIEW') ? 'Looks good' : 'PASS\n' + proof.checkpoint);
   }
   else if (task.includes('FAIL_HISTORY')) { state.marker = 'POLLUTED_FAILURE'; save(); send({id:r.id,error:{code:-1,message:'fixture failure'}}); }
   else if (task.includes('HANG_READ_ONLY')) {

@@ -576,6 +576,30 @@ test('AGY direct: standalone provider errors fail with usage, quoted errors rema
   assert.equal(n.reply, quoted);
 });
 
+test('AGY: empty and malformed read-only reviews retain usage without clearing the gate', async (t) => {
+  const { turn, db, token, playbookId, workspaceId, r } = setup(t);
+  savePlaybook(db, token, { ...book, coder: role('proof-writer'), reviewer: { provider: 'antigravity' } }, playbookId);
+  rules(db, workspaceId, { verify: 'node --test' }, token);
+  for (const [marker, error] of [
+    ['EMPTY_REVIEW', '独审未返回有效回复（可能因只读工具受限），请重试'],
+    ['INVALID_REVIEW', '独审未给出明确结论'],
+  ]) {
+    const nodes = await turn('Implement Playbook check HOST_PROOF ' + marker);
+    const review = nodes.find(n => n.roleId === 'review')!;
+    assert.equal(review.status, 'failed');
+    assert.equal(review.writeAccess, 0);
+    assert.equal(review.detail.verification?.ok, true);
+    assert.equal(review.detail.verdict, undefined);
+    assert.equal(db.prepare('SELECT error FROM task_nodes WHERE id=?').get(review.id)?.error, error);
+    assert.equal(JSON.parse(review.usage!).inputTokens, 100);
+    assert.equal(JSON.parse(review.usage!).outputTokens, 2);
+    assert.equal(nodes[1].detail.evidence, 'unreviewed');
+    await assert.rejects(r.action(review.graphId, 'merge', {
+      node: nodes[1].id, tree: review.worktreeId, approved: review.checkpoint,
+    }));
+  }
+});
+
 for (const kind of ['success', 'failure', 'drift']) {
   test('pre-review: AGY receives bounded host evidence for one immutable checkpoint: ' + kind, async (t) => {
     const { turn, db, token, playbookId, workspaceId, workingDir, r } = setup(t);

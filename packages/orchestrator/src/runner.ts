@@ -2099,6 +2099,8 @@ export class Runner {
           'Goal Alignment Check：对照原始目标、真实 Diff 和验证证据。首行只写以下一个关键字，后续逐项写清依据：\n' +
           'PASS（通过）；CHANGES_REQUESTED（实现缺陷或过度防御，需编码返工）；' +
           'PLAN_INVALID（方案错误或过度设计，需重新规划）；BLOCKED（缺少测试、运行证据或外部条件，无法判定）。\n' +
+          '这是只读审查。直接依据已提供的真实 Diff、宿主验证证据和必要的只读文件读取给出结论。' +
+          '不要执行任何 Shell、终端或 git 命令，不要调用需要审批的工具，不要修改文件。\n' +
           prompt;
       if (!d.discuss && !d.dynamic && !lead && role === 'thinking' && this.batch(id).length > 1)
         prompt = (d.goal ?? '独立分析根因和方案，仅给实施建议。') + '\n' + prompt;
@@ -2356,6 +2358,7 @@ export class Runner {
       if (isWrite && drift(changed, anchor)) return this.pause(n, 'scope');
       if (role === 'review') {
         const first = reply.text.trim().split('\n', 1)[0].trim();
+        if (!first) throw Error('独审未返回有效回复（可能因只读工具受限），请重试');
         const verdict = first === 'REJECT' ? 'CHANGES_REQUESTED' : first;
         if (verdict !== 'PASS' && verdict !== 'CHANGES_REQUESTED' &&
             verdict !== 'PLAN_INVALID' && verdict !== 'BLOCKED')
