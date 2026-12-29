@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
+import { Plus, Server } from 'lucide-react';
 import type { Desktop } from '../../desktop/src/index';
 
 type Inventory = Awaited<ReturnType<Desktop['listHosts']>>;
 const role = (scope: string) => (scope === 'admin' ? '管理员' : '操作员');
 
-export function HostPanel({ reason = '' }: { reason?: string }) {
+export function HostPanel({ standalone = false, reason = '' }: { standalone?: boolean; reason?: string }) {
   const desktop = window.desktop!;
   const [inventory, set] = useState<Inventory>();
   const [error, warn] = useState('');
   const [status, announce] = useState('');
   const [busy, lock] = useState(false);
+  const [adding, showForm] = useState(standalone);
   function report(error: Error) {
     warn(error.message.split('Error: ').at(-1) || '主机操作失败');
   }
@@ -34,11 +36,21 @@ export function HostPanel({ reason = '' }: { reason?: string }) {
   const connect = (id: string) => run(() => desktop.switchHost(id));
   return (
     <section className="prefCard hookSettings hostManager">
-      <h3>主机连接</h3>
+      <div className="shareTitle">
+        <Server size={20} />
+        <div>
+          <h3>主机连接</h3>
+          {!current && inventory?.localAvailable && <p>当前 · 本机</p>}
+        </div>
+        {inventory && !current && !adding && (
+          <button disabled={busy} onClick={() => showForm(true)}>
+            <Plus size={15} />添加常驻主机
+          </button>
+        )}
+      </div>
       {reason && <p role="alert">{reason}</p>}
       {inventory && (
         <>
-          {!current && inventory.localAvailable && <p>当前 · 本机</p>}
           {inventory.hosts.map((h) => (
             <div key={h.id} className="hookRow">
               <div>
@@ -87,8 +99,8 @@ export function HostPanel({ reason = '' }: { reason?: string }) {
             </div>
           ))}
           {current ? (
-            <p>返回{home === 'local' ? '本机的设置 → 通用' : '主机选择页'}添加、移除或重新配对。</p>
-          ) : (
+            <p>返回{home === 'local' ? '本机的设置 → 远程与主机' : '主机选择页'}添加、移除或重新配对。</p>
+          ) : adding && (
             <form
               autoComplete="off"
               onSubmit={(e) => {
@@ -102,6 +114,7 @@ export function HostPanel({ reason = '' }: { reason?: string }) {
                     code: String(values.get('code')).trim(),
                   });
                   form.reset();
+                  showForm(false);
                   announce(added.name + ' 配对成功，请点击连接。');
                 });
               }}
@@ -124,6 +137,9 @@ export function HostPanel({ reason = '' }: { reason?: string }) {
                 隧道连接 <code>http://127.0.0.1:4318</code>。
               </p>
               <div className="hookActions">
+                <button type="button" disabled={busy} onClick={() => { warn(''); showForm(false); }}>
+                  取消
+                </button>
                 <button className="primary" disabled={busy}>
                   添加主机
                 </button>

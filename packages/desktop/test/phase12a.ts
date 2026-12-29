@@ -314,7 +314,7 @@ export async function phase12a(
   };
   await theme(false);
   await settings();
-  assert.equal(await page.locator('.groups button svg').count(), 7);
+  assert.equal(await page.locator('.groups button svg').count(), 8);
   assert.equal(await button(zh.saveSettings).count(), 0);
   const line = page.locator('.memoryCard>.memoryForm .memoryLine');
   const rule = '订单金额统一使用分';

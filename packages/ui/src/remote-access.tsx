@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Copy, Smartphone } from 'lucide-react';
 import { Choice } from './choice';
 import { Webhooks } from './host';
@@ -99,7 +99,6 @@ function Sharing() {
   const [ticket, issue] = useState<Ticket>();
   const [busy, lock] = useState(false);
   const [error, warn] = useState('');
-  const input = useRef<HTMLInputElement>(null);
   function load(next: Status) {
     set(next);
     domain(next.allowedHost || next.tailscale.dnsName || '');
@@ -147,11 +146,6 @@ function Sharing() {
   }
   function apply(enabled: boolean) {
     if (!state) return;
-    if (enabled && !host.trim()) {
-      prepare(true);
-      input.current?.focus();
-      return;
-    }
     void run(async () => {
       const next = await api<Status>(
         path,
@@ -195,56 +189,58 @@ function Sharing() {
             aria-label="启用远程访问"
             checked={!!state?.enabled || opening}
             disabled={busy || !state}
-            onChange={(e) => (opening ? prepare(false) : apply(e.target.checked))}
+            onChange={(e) => (state?.enabled ? apply(false) : prepare(e.target.checked))}
           />
         </div>
         {state?.error && <p role="alert">{state.error}</p>}
+        {state && (state.enabled || opening) && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              apply(true);
+            }}
+          >
+            <label>
+              主机域名
+              <input
+                autoFocus={opening}
+                required
+                name="allowedHost"
+                maxLength={253}
+                value={host}
+                disabled={busy}
+                placeholder="box.ts.net"
+                spellCheck={false}
+                onChange={(e) => domain(e.target.value)}
+              />
+            </label>
+            <label>
+              回环端口
+              <input
+                required
+                name="port"
+                type="number"
+                min={1024}
+                max={65535}
+                value={port}
+                disabled={busy}
+                onChange={(e) => number(e.target.value)}
+              />
+            </label>
+            <div className="hookActions">
+              {detected && (
+                <button type="button" disabled={busy} onClick={() => domain(detected)}>
+                  填入检测到的 Tailscale 域名
+                </button>
+              )}
+              <button className="primary" disabled={busy || !host.trim() || (state.running && !changed)}>
+                {state.enabled ? '保存并应用' : '保存并启用'}
+              </button>
+            </div>
+          </form>
+        )}
         {state && (
           <>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                apply(true);
-              }}
-            >
-              <label>
-                主机域名
-                <input
-                  ref={input}
-                  required
-                  name="allowedHost"
-                  maxLength={253}
-                  value={host}
-                  disabled={busy}
-                  placeholder="box.ts.net"
-                  spellCheck={false}
-                  onChange={(e) => domain(e.target.value)}
-                />
-              </label>
-              <label>
-                回环端口
-                <input
-                  required
-                  name="port"
-                  type="number"
-                  min={1024}
-                  max={65535}
-                  value={port}
-                  disabled={busy}
-                  onChange={(e) => number(e.target.value)}
-                />
-              </label>
-              <div className="hookActions">
-                {detected && (
-                  <button type="button" disabled={busy} onClick={() => domain(detected)}>
-                    填入检测到的 Tailscale 域名
-                  </button>
-                )}
-                <button className="primary" disabled={busy || (!!state.running && !changed)}>
-                  {state.enabled ? '保存并应用' : '保存并启用'}
-                </button>
-              </div>
-            </form>
             {state.running && (
               <>
                 <div className="shareGuide">

@@ -140,7 +140,7 @@ export function Playbooks(props: Props) {
             </div>
             <div className="bookGrid">
               {list.map((b) => (
-                <button key={b.id} onClick={() => choose(b.id)}>
+                <button key={b.id} aria-label={tr('bookConfigure') + ' · ' + b.name} onClick={() => choose(b.id)}>
                   <span className="bookTitle">
                     <strong>{b.name}</strong>
                     <code>/{b.slug}</code>

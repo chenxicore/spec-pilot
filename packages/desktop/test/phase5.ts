@@ -294,7 +294,7 @@ export async function phase5(
   await esc();
   await key(',');
   await page.locator('.sheet').waitFor();
-  assert.equal(await page.locator('.groups button').count(), 7);
+  assert.equal(await page.locator('.groups button').count(), 8);
   const checkPrefs = async (width: number, height: number) => {
     await fullSettings(width, height);
     const body = page.locator('.settingsBody');
@@ -387,7 +387,7 @@ export async function phase5(
   assert.equal(await bound.count(), 0);
   await command('深色');
   await page.waitForFunction(() => document.documentElement.style.colorScheme === 'dark');
-  for (const name of ['通用', zh.orchestration, 'MCP', '快捷键', 'Skills']) {
+  for (const name of ['通用', zh.remote, zh.orchestration, 'MCP', '快捷键', 'Skills']) {
     await btn(name).click();
     await page.locator('.sheet header strong').getByText(name, { exact: true }).waitFor();
   }

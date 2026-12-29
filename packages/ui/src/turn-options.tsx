@@ -337,7 +337,7 @@ export function TurnOptions({
       >
         {!row && <PickerIcon id={provider} />}
         <span>{label}</span>
-        {strength && <small>{!row && ' · '}{strength}</small>}
+        {strength && <small className="pickerDetail">{!row && ' · '}{strength}</small>}
         <ChevronDown />
       </button>
       {open && (

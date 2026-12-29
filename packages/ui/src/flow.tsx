@@ -5,6 +5,7 @@ import { resource, useLive, type Changes } from './live';
 import { Agents, type ProviderInfo } from './agents';
 import {
   Settings2,
+  Server,
   Bot,
   Users,
   Brain,
@@ -267,6 +268,7 @@ export function Branches({
 export function groups() {
   return {
     general: tr('general'),
+    remote: tr('remote'),
     agents: tr('agentsPage'),
     playbooks: tr('books'),
     roles: tr('orchestration'),
@@ -413,7 +415,7 @@ export function Settings({
         <div className="groups" role="navigation" aria-label={tr('settings')}>
           <div className="groupStrip">
             {Object.entries(groups()).map(([id, name], i) => {
-              const Icon = [Settings2, Bot, Users, Brain, Blocks, Plug, Keyboard][i];
+              const Icon = [Settings2, Server, Bot, Users, Brain, Blocks, Plug, Keyboard][i];
               return (
                 <button key={id} data-group={id} aria-pressed={tab === id} onClick={() => switchTab(id)}>
                   <Icon size={15} strokeWidth={1.5} />
@@ -443,8 +445,8 @@ export function Settings({
             </header>
             <div className="settingsScroll" key={tab}>
               <div className="settingsContent">
-                {tab === 'general' && window.desktop && <HostPanel />}
-                {tab === 'general' && (native() ? <RemoteAccess /> : <Webhooks />)}
+                {tab === 'remote' && window.desktop && <HostPanel />}
+                {tab === 'remote' && (native() ? <RemoteAccess /> : <Webhooks />)}
                 {tab === 'shortcuts' && (
                   <section className="prefCard">
                     {shortcuts().map(([label, key]) => (

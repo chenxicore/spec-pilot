@@ -132,17 +132,39 @@ try {
     f.workingDir,
   );
   await page.locator('.folder').waitFor();
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900));
+  await page.waitForFunction(() => innerWidth === 1440 && innerHeight === 900);
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.locator('.utilities button').first().click();
+  const general = page.locator('.settingsBody[data-group=general]');
+  await general.waitFor();
+  assert.deepEqual(
+    await general.locator('.prefCard > label').evaluateAll((labels) => labels.map((l) => l.firstChild?.textContent)),
+    ['主题', '语言', '默认外部编辑器', '发送快捷键', '关闭窗口时'],
+  );
+  assert.equal(await general.locator('.hookSettings').count(), 0);
+  await page.screenshot({ path: join(out, 'settings-general.png'), scale: 'css' });
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.locator('.palette input').fill('远程与主机');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: '远程与主机', exact: true, pressed: true }).waitFor();
+  await page.getByRole('button', { name: '添加常驻主机' }).waitFor();
   const card = page.locator('.sharingSettings');
-  const toggle = card.getByRole('switch');
+  const toggle = card.getByRole('switch', { name: '启用远程访问' });
   const host = card.locator('[name=allowedHost]');
   const button = (name: string) => card.getByRole('button', { name, exact: true });
+  await card.getByText('已关闭').waitFor();
+  assert.equal(await toggle.isChecked(), false);
+  assert.equal(await page.locator('.settingsBody form').count(), 0);
+  assert.equal(await page.getByText('Webhook 通知', { exact: true }).count(), 0);
+  await page.screenshot({ path: join(out, 'settings-remote.png'), scale: 'css' });
+  await toggle.click();
   await host.waitFor();
   assert.equal(await host.inputValue(), dns);
-  assert.equal(await toggle.isChecked(), false);
+  assert.equal(await button('生成配对码').count(), 0);
   await card.locator('[name=port]').fill(String(port));
   await host.fill('');
-  await toggle.click();
+  assert(await button('保存并启用').isDisabled());
   await button('填入检测到的 Tailscale 域名').click();
   await new Promise<void>((resolve) => reserved.close(() => resolve()));
   await button('保存并启用').click();
@@ -240,6 +262,7 @@ try {
   await toggle.click();
   await card.getByText('已关闭').waitFor();
   assert.equal(await page.getByText('Webhook 通知', { exact: true }).count(), 0);
+  assert.equal(await host.count(), 0);
   await assert.rejects(fetch('http://127.0.0.1:' + port + '/api/state'));
   assert(await page.evaluate(async () => (await fetch('/api/health')).ok));
   assert.deepEqual(failures, []);

@@ -55,6 +55,7 @@ export function Diff({ file, diff, send }: { file: string; diff: string; send: (
                 <small>{snippet.startsWith('+') ? line : ''}</small>
                 {!isAdmin() ? <span /> : <button
                   className={snippet.startsWith('+') ? 'add' : 'del'}
+                  aria-label={tr('commentOnLine') + line + tr('lineSuffix')}
                   title={tr('commentOnLine') + line + tr('lineSuffix')}
                   onClick={() => {
                     if (!(i in comments) && keys.length < 20) change(i, '');

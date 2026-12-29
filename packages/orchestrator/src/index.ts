@@ -370,6 +370,11 @@ function registerRoutes(
     });
   });
   if (remote) {
+    // WebKit rejects Secure cookies on plain loopback HTTP, including logout.
+    const sessionCookie = (ctx: { isLoopback: boolean; proto: 'http' | 'https' }, token: string) => {
+      const secure = ctx.isLoopback && ctx.proto === 'http' ? '' : '; Secure';
+      return `${SESSION_COOKIE_NAME}=${token}; Path=/; HttpOnly${secure}; SameSite=Lax`;
+    };
     app.post('/api/pair/exchange', (req, res) => {
       const ctx = res.locals.remoteContext as { isLoopback: boolean; proto: 'http' | 'https' };
       if (req.body?.transport === 'cookie' && !ctx.isLoopback && ctx.proto !== 'https') {
@@ -391,10 +396,7 @@ function registerRoutes(
       remote.registerCode(req.body.code);
       remote.registerDeviceSecrets(exchanged.deviceId, exchanged.rawToken, exchanged.csrfToken);
       if (req.body.transport === 'cookie') {
-        res.setHeader(
-          'Set-Cookie',
-          `${SESSION_COOKIE_NAME}=${exchanged.rawToken}; Path=/; HttpOnly; Secure; SameSite=Lax`,
-        );
+        res.setHeader('Set-Cookie', sessionCookie(ctx, exchanged.rawToken));
         res.json({ deviceId: exchanged.deviceId, scope: exchanged.scope, csrfToken: exchanged.csrfToken });
         return;
       }
@@ -403,10 +405,7 @@ function registerRoutes(
     app.post('/api/auth/logout', (_req, res) => {
       const current = res.locals.remoteAuth as RemoteAuth | undefined;
       if (current?.deviceId) revokeDevice(current.deviceId);
-      res.setHeader(
-        'Set-Cookie',
-        `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
-      );
+      res.setHeader('Set-Cookie', sessionCookie(res.locals.remoteContext, '') + '; Max-Age=0');
       res.json({ ok: true });
     });
     app.get('/api/devices', (_req, res) => res.json({ devices: readDevices(db) }));

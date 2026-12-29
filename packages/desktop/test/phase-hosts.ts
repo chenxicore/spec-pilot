@@ -158,6 +158,13 @@ try {
         pids.add(config.pid);
         assert(await page.evaluate(async () => (await fetch('/api/state')).ok));
         await page.locator('.utilities button').first().click();
+        await page.locator('.groups [data-group=remote]').click();
+        const add = button('添加常驻主机');
+        await add.waitFor();
+        assert.equal(await page.locator('.hostManager form').count(), 0);
+        await add.click();
+        await page.locator('.hostManager').getByRole('button', { name: '取消' }).click();
+        await add.click();
       }
       await page.locator('.hostManager input[name=name]').waitFor();
       for (const [w, h] of [
@@ -214,6 +221,7 @@ try {
       );
       await button('添加主机').click();
       await button('测试').click();
+      assert.equal(await page.locator('.hostManager form').count(), 0);
       await page.getByText(/已连接 ·/).waitFor();
       const [{ storage }] = JSON.parse(readFileSync(join(profile.root, 'hosts.json'), 'utf8'));
       console.log({ storage, thin });
@@ -287,7 +295,9 @@ try {
       }
       if (thin) {
         await page.locator('.utilities button').first().click();
+        await page.locator('.groups [data-group=remote]').click();
         await page.locator('.hookSettings:not(.hostManager)').waitFor();
+        assert.equal(await page.locator('.sharingSettings').count(), 0);
         await page.locator('.backToApp').click();
       }
       await button('切换主机').click();

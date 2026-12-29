@@ -113,7 +113,7 @@ function Workbench({ initial }: { initial: Preferences }) {
     [gid, graph] = useState(location.hash.slice(1));
   const [error, warn] = useState(''),
     [ready, loaded] = useState(false);
-  const [left, side] = useState(innerWidth > 820),
+  const [left, setLeft] = useState(innerWidth > 820),
     [hidden, hide] = useState('');
   const [narrowWindow, setNarrow] = useState(innerWidth <= 820);
   const [choiceOpen, setChoiceOpen] = useState(false);
@@ -160,7 +160,7 @@ function Workbench({ initial }: { initial: Preferences }) {
   const [shell, showShell] = useState(false);
   const [activeShell, setActiveShell] = useState<{ stop: () => void }>();
   const [selected, pick] = useState(''),
-    [settings, configure] = useState('');
+    [settings, setSettings] = useState('');
   const current = state.graphs.find((g) => g.id === gid);
   const active = state.workspaces.find((w) => w.id === (current?.workspaceId || sid)) ?? state.workspaces[0];
   const activeName = active?.path.split('/').pop();
@@ -251,11 +251,11 @@ function Workbench({ initial }: { initial: Preferences }) {
   const tree = state.trees?.find((t) => t.graphId === gid && (cliGraph || t.id === node?.worktreeId));
   const last = artifacts[0]?.id;
   const key = gid || active?.id || 'platform';
-  const panelKey = last ?? key;
+  // On phones the panel covers chat. Keep the user's choice across artifact updates.
+  const panelKey = narrowWindow ? key : last ?? key;
   useEffect(() => {
     if (raceId && innerWidth > 820) {
-      hide('');
-      expand(key);
+      openPanel();
       requestWorker(undefined);
     }
   }, [raceId]);
@@ -263,18 +263,32 @@ function Workbench({ initial }: { initial: Preferences }) {
   useEffect(() => {
     if (!raceId) requestWorker((current) => current && /^race-[abc]$/.test(current.slot) ? undefined : current);
   }, [raceId]);
-  const visible = hidden !== panelKey && ((!!last && !delegated) || opened === key);
+  function side(open: boolean) {
+    if (open && narrowWindow) {
+      viewChat();
+      hide(panelKey);
+    }
+    setLeft(open);
+  }
+  function configure(tab: string) {
+    if (tab && narrowWindow) setLeft(false);
+    setSettings(tab);
+  }
+  function openPanel(target = key) {
+    if (narrowWindow) setLeft(false);
+    hide('');
+    expand(target);
+  }
+  const visible = !(narrowWindow && left) && hidden !== panelKey &&
+    (opened === key || (!narrowWindow && !!last && !delegated));
   function openWorker(w: string, t: Turn) {
     if (t.graphId !== gid) select(w, t.graphId);
     else viewChat();
-    if (innerWidth <= 820) side(false);
-    hide('');
-    expand(t.graphId);
+    openPanel(t.graphId);
     requestWorker({ slot: details(t).discuss ? discussionTab(t) : t.slot! });
   }
   function diff(path = '') {
-    hide('');
-    expand(key);
+    openPanel();
     requestDiff({ path });
   }
   const full = visible && !!capsule;
@@ -285,8 +299,7 @@ function Workbench({ initial }: { initial: Preferences }) {
       viewChat();
       hide(panelKey);
     } else {
-      hide('');
-      expand(key);
+      openPanel();
     }
   }
   const [books, setBooks] = useState<Book[]>();
@@ -488,10 +501,7 @@ function Workbench({ initial }: { initial: Preferences }) {
     follow.current = true;
     if (innerWidth <= 820) {
       side(false);
-      hide(
-        state.artifacts.find((a) => state.nodes.some((n) => n.graphId === task && n.id === a.nodeId))?.id ??
-          (task || id),
-      );
+      hide(task || id);
     }
     history.replaceState({}, '', task ? '#' + task : '/');
   }
@@ -504,8 +514,16 @@ function Workbench({ initial }: { initial: Preferences }) {
     set((old) => ({ ...old, workspaces: [w, ...old.workspaces.filter((space) => space.id !== w.id)] }));
     select(w.id);
   };
+  const [loggingOut, setLoggingOut] = useState(false);
   useEffect(() => {
-    const disconnect = subscribe(set, () => loaded(true), warn, local ? undefined : expire);
+    // Disconnect before revoking the cookie: otherwise SSE probes /state after logout.
+    if (!loggingOut) return subscribe(set, () => loaded(true), warn, local ? undefined : expire);
+    void api('auth/logout', {}).then(expire).catch((error) => {
+      setLoggingOut(false);
+      fail(error);
+    });
+  }, [loggingOut]);
+  useEffect(() => {
     void loadBooks().catch(fail);
     api<ProviderInfo[]>('providers').then(agents).catch(fail);
     const drop = (e: Event) => void open((e as CustomEvent<string>).detail).catch(fail);
@@ -521,11 +539,10 @@ function Workbench({ initial }: { initial: Preferences }) {
     const narrow = matchMedia('(max-width:820px)');
     const resize = () => {
       setNarrow(narrow.matches);
-      side(!narrow.matches);
+      setLeft(!narrow.matches);
     };
     narrow.addEventListener('change', resize);
     return () => {
-      disconnect();
       window.removeEventListener('workspace-drop', drop);
       window.removeEventListener('hashchange', focus);
       narrow.removeEventListener('change', resize);
@@ -588,8 +605,7 @@ function Workbench({ initial }: { initial: Preferences }) {
       if (response.needsConfirmation) return 'needsConfirmation' as const;
       if (response.url) {
         launch({ graph: gid, tree: (value as { tree?: string }).tree, url: response.url });
-        expand(key);
-        hide('');
+        openPanel();
       }
       if (resolving && response.conflicts?.length)
         warn(tr('raceConflict') + ' · ' + response.conflicts.join(', '));
@@ -616,8 +632,7 @@ function Workbench({ initial }: { initial: Preferences }) {
     if (!local || hosted) return;
     if (activeShell) return activeShell.stop();
     exitFocus();
-    hide('');
-    expand(key);
+    openPanel();
     showShell(true);
   };
   function terminalAction(id: string) {
@@ -921,9 +936,15 @@ function Workbench({ initial }: { initial: Preferences }) {
   }
   const sidebar = (
     <>
+      {showSidebar && narrowWindow && (
+        <button className="drawerBackdrop" aria-label={tr('collapseSidebar')} tabIndex={-1} onClick={() => side(false)} />
+      )}
       {showSidebar && (
         <nav>
           <header>
+            {narrowWindow && (
+              <button aria-label={tr('close')} onClick={() => side(false)}><X /></button>
+            )}
             <button className="end" aria-label={tr('newChat')} onClick={fresh}>
               <SquarePen />
             </button>
@@ -1005,7 +1026,7 @@ function Workbench({ initial }: { initial: Preferences }) {
                 </div>;
               })}
           </div>
-          {hostName && <button className="hostSwitch" aria-label="切换主机" onClick={() => local ? configure('general') : showSwitcher(true)}>
+          {hostName && <button className="hostSwitch" aria-label="切换主机" onClick={() => local ? configure('remote') : showSwitcher(true)}>
             <span>{hostName}</span>切换主机
           </button>}
           <div className="utilities bar">
@@ -1014,7 +1035,7 @@ function Workbench({ initial }: { initial: Preferences }) {
               {tr('settings')}
               <kbd>⌘,</kbd>
             </button>}
-            {!desktop && <button onClick={() => void api('auth/logout', {}).then(expire).catch(fail)}>
+            {!desktop && <button disabled={loggingOut} onClick={() => setLoggingOut(true)}>
               退出登录
             </button>}
           </div>
@@ -1555,7 +1576,8 @@ function Workbench({ initial }: { initial: Preferences }) {
                 selected={selected}
                 select={(id) => {
                   pick(id === selected ? '' : id);
-                  hide('');
+                  if (narrowWindow) openPanel();
+                  else hide('');
                 }}
               />
             )}
@@ -1910,7 +1932,7 @@ function DesktopHost({ initial, picker }: { initial: Preferences; picker: boolea
   if (ready) return <Workbench initial={initial} />;
   return <main className="pairPage hostPicker">
     <div><h1>{picker ? '选择常驻主机' : reason ? '切换主机' : '正在连接…'}</h1>
-      {(picker || reason) && <HostPanel reason={reason} />}
+      {(picker || reason) && <HostPanel standalone reason={reason} />}
     </div>
   </main>;
 }
@@ -1978,7 +2000,7 @@ function Remote() {
         <img src={brandIcon} alt="" width={44} height={44} />
         <h1>连接 SpecPilot 主机</h1>
         {screen === 'pair' && <>
-          <p>在桌面端「设置 → 通用 → 远程访问」生成配对码，或在常驻主机运行 <code>specpilot pair</code>。</p>
+          <p>在桌面端「设置 → 远程与主机」生成配对码，或在常驻主机运行 <code>specpilot pair</code>。</p>
           <label>配对码<input name="code" required autoComplete="off" autoCapitalize="characters"
             spellCheck={false} maxLength={64} placeholder="XXXX-XXXX-XXXX" /></label>
           <label>设备名称<input name="deviceName" required maxLength={80} autoComplete="off"

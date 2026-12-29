@@ -157,6 +157,28 @@ test('Host and HTTPS cannot be forged through untrusted forwarding headers', asy
   assert.equal((await send(me, undefined, headers)).status, 401);
 });
 
+for (const proto of ['http', 'https']) {
+  test(`loopback ${proto}: pairing and logout use matching cookie security`, async t => {
+    const { bridge, send, base } = await host(t, proto === 'https');
+    const headers: Record<string, string> = { origin: base.replace('http:', proto + ':') };
+    if (proto === 'https') headers['x-forwarded-proto'] = proto;
+    const session = await send(pair, input(bridge.createPairingCode().code), headers);
+    assert.equal(session.status, 200);
+    const cookie = session.cookie.split(';')[0];
+    assert.equal((await send(me, undefined, { ...headers, cookie })).status, 200);
+    const logout = await send('/api/auth/logout', {}, {
+      ...headers, cookie, 'x-specpilot-csrf': session.body.csrfToken, 'sec-fetch-site': 'same-origin',
+    });
+    assert.equal(logout.status, 200);
+    for (const result of [session, logout]) {
+      assert.equal(/; Secure(?:;|$)/i.test(result.cookie), proto === 'https');
+      assert.match(result.cookie, /; Path=\/; HttpOnly(?:; Secure)?; SameSite=Lax/);
+    }
+    assert.match(logout.cookie, /; Max-Age=0$/);
+    assert.equal((await send(me, undefined, { ...headers, cookie })).status, 401);
+  });
+}
+
 test('trusted proxy, operator default deny, CSRF refresh and dynamic redaction', async t => {
   const { bridge, send } = await host(t, true);
   const { code } = bridge.createPairingCode();
@@ -196,7 +218,7 @@ test('trusted proxy, operator default deny, CSRF refresh and dynamic redaction',
   }
   const logout = await send('/api/auth/logout', {}, headers);
   assert.equal(logout.status, 200);
-  assert.match(logout.cookie, /Max-Age=0/);
+  assert.match(logout.cookie, /HttpOnly; Secure; SameSite=Lax; Max-Age=0/);
   assert(!bridge.runner.redactions.includes(token));
   assert(!bridge.runner.redactions.includes(csrf));
   assert.equal((await send(me, undefined, headers)).status, 401);
