@@ -46,16 +46,26 @@ SpecPilot is a **local multi-agent engineering workbench** for individual develo
 
 ## Installation & Quick Start
 
-### Option 1: Download Prebuilt Releases (Recommended)
+### Option 1: Install on macOS with Homebrew (Recommended)
 
-Download the installer and matching `.sha256` file from [GitHub Releases](https://github.com/chenxicore/spec-pilot/releases):
+```bash
+# Install
+brew install --cask chenxicore/tap/specpilot
 
-- **macOS**: Download `SpecPilot-<version>-macOS-arm64.dmg`, verify SHA-256, and drag `SpecPilot.app` to Applications.
-  - *Note*: Signed locally (ad-hoc) without Apple notarization.
-- **Windows**: Download `SpecPilot-Setup-<version>-Windows-x64.exe`, verify SHA-256, and run the per-user installer.
-  - *Note*: Unsigned executable; Windows SmartScreen may ask for confirmation on first run.
+# Upgrade
+brew upgrade --cask specpilot
+```
 
-### Option 2: Build & Run from Source
+> Note: macOS builds are currently locally ad-hoc signed without Apple notarization. If Gatekeeper blocks first launch, install with `brew install --cask --no-quarantine chenxicore/tap/specpilot` or allow it in System Settings → Privacy & Security.
+
+### Option 2: Download Prebuilt Installers
+
+Download the installer and matching `.sha256` file from [GitHub Releases](https://github.com/chenxicore/spec-pilot/releases/latest):
+
+- **macOS (Apple Silicon)**: Download `SpecPilot-<version>-macOS-arm64.dmg`, verify SHA-256, and drag `SpecPilot.app` to Applications.
+- **Windows (x64)**: Download `SpecPilot-Setup-<version>-Windows-x64.exe`, verify SHA-256, and run the per-user installer (unsigned executable; Windows SmartScreen may ask for confirmation on first run).
+
+### Option 3: Build & Run from Source
 
 Requirements: Node.js `>= 20` (24 recommended), `corepack` / `pnpm`, Git, and at least one installed and authenticated local Coding CLI (Codex, Antigravity, Claude Code, OpenCode, or Pi).
 

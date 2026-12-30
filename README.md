@@ -46,16 +46,26 @@ SpecPilot 是一款面向个人开发者与小型工程团队的**本地多 Agen
 
 ## 安装与快速开始
 
-### 方式一：下载预编译安装包（推荐）
+### 方式一：macOS 使用 Homebrew 安装（推荐）
 
-前往 [GitHub Releases](https://github.com/chenxicore/spec-pilot/releases) 下载对应平台安装包及 `.sha256` 校验文件：
+```bash
+# 首次安装
+brew install --cask chenxicore/tap/specpilot
 
-- **macOS**：下载 `SpecPilot-<version>-macOS-arm64.dmg`，核对 SHA-256 后将 `SpecPilot.app` 拖入「应用程序」。
-  - *说明*：安装包采用本地临时签名，未经 Apple 公证。
-- **Windows**：下载 `SpecPilot-Setup-<version>-Windows-x64.exe`，核对 SHA-256 后双击安装（用户目录免提权）。
-  - *说明*：安装包未签名，首次运行可能需要通过 Windows SmartScreen 确认。
+# 后续升级
+brew upgrade --cask specpilot
+```
 
-### 方式二：从源码运行与构建
+> 说明：当前 macOS 安装包采用本地临时签名，未经 Apple 公证；如遇系统拦截，可使用 `brew install --cask --no-quarantine chenxicore/tap/specpilot` 或在「系统设置 → 隐私与安全性」中允许打开。
+
+### 方式二：下载预编译安装包
+
+前往 [GitHub Releases](https://github.com/chenxicore/spec-pilot/releases/latest) 下载对应平台安装包及 `.sha256` 校验文件：
+
+- **macOS (Apple Silicon)**：下载 `SpecPilot-<version>-macOS-arm64.dmg`，核对 SHA-256 后将 `SpecPilot.app` 拖入「应用程序」。
+- **Windows (x64)**：下载 `SpecPilot-Setup-<version>-Windows-x64.exe`，核对 SHA-256 后双击安装（用户目录免提权；安装包未签名，首次运行可能需通过 Windows SmartScreen 确认）。
+
+### 方式三：从源码运行与构建
 
 环境要求：Node.js `>= 20`（推荐 24）、`corepack` / `pnpm`、Git，以及至少一个已安装并登录的本地 Coding CLI（如 Codex、Antigravity、Claude Code、OpenCode、Pi）。
 
