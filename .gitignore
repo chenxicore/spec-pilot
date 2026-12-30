@@ -48,5 +48,10 @@ specpilot-*.yml
 AGENTS.md
 progress.md
 docs/progress-archive/
+docs/superpowers/
 reports/
+scratch/
+requirement/
+prototype/
+project.md
 inferences.ndjson
