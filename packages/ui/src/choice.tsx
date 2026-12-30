@@ -158,12 +158,13 @@ export function Choice({
                   <button
                     type="button"
                     key={k}
+                    data-value={k}
                     role="option"
                     disabled={unavailable?.(k)}
                     aria-selected={k === value}
                     // WebKit blurs the focused option before click when tapping another button.
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => select(k)}
+                    onClick={() => { if (!unavailable?.(k)) select(k); }}
                   >
                     {optionIcon?.(k)}
                     <span>{name}{hint && <small>{hint(k)}</small>}</span>

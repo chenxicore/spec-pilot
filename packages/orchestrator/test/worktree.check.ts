@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync, rmSync, symlinkSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { repository, seed } from './repository';
 import { WorktreeManager, strategy } from '../src/worktree';
-import { file, liveDiff, safe } from '../src/files';
+import { populateCopy, verifyCopy } from '../src/worktree/copy';
+import { checkpoint, git } from '../src/worktree/git';
+import { file, liveDiff, safe, snapshot } from '../src/files';
 import { containsCredentialMarker, readDurableRecord, redactAgentCallText } from '@specpilot/core-runtime';
 test('worktree: two isolated branches, sandbox bootstrap, preview ports, conflict and recovery', async (c) => {
   const f = repository(),
@@ -150,4 +152,72 @@ test('source arrows and comparisons survive reads, diff and checkpoint; credenti
     assert.deepEqual((await liveDiff(tree.path, secrets))?.files, []);
   }
   assert(!safe(Buffer.from('{"to\\u006ben":"assigned-value"}'), secrets));
+});
+
+test('projection: omit excluded inputs only on read; verify every projected byte after checks', async t => {
+  const { workingDir: cwd, base, db } = repository();
+  t.after(() => { db.close(); rmSync(base, { recursive: true, force: true }); });
+  const hidden = 'sk-' + 'z'.repeat(36), large = Buffer.alloc(2 ** 21 + 1);
+  const secrets = ['private-token-123456789'];
+  writeFileSync(join(cwd, 'normal.ts'), 'original');
+  writeFileSync(join(cwd, 'hidden.ts'), hidden);
+  writeFileSync(join(cwd, 'large.bin'), large);
+  writeFileSync(join(cwd, secrets[0]), 'unsafe name');
+  seed(cwd, '.');
+  assert.throws(() => file(cwd, 'hidden.ts', secrets), /文件已隐藏/);
+  assert.throws(() => file(cwd, 'large.bin', secrets), /文件不可用/);
+  const files = [...(await snapshot(cwd)).keys(), 'missing.ts'];
+  for (const tree of [undefined, checkpoint(cwd, 'HEAD', secrets)]) {
+    const target = join(base, tree ? 'review' : 'lead');
+    const copy = populateCopy(cwd, target, files, secrets, tree);
+    assert.deepEqual([...copy.hashes.keys()].sort(), ['fixture-behavior.json', 'normal.ts']);
+    for (const path of ['hidden.ts', 'large.bin', secrets[0]]) assert(!existsSync(join(target, path)));
+    writeFileSync(join(target, 'build.out'), 'ok');
+    verifyCopy(copy, secrets);
+    const path = join(target, 'normal.ts');
+    for (const bytes of ['modified', hidden, large]) {
+      writeFileSync(path, bytes);
+      assert.throws(() => verifyCopy(copy, secrets));
+    }
+    rmSync(path);
+    assert.throws(() => verifyCopy(copy, secrets), { code: 'ENOENT' });
+  }
+});
+
+test('projection: text=auto uses exact LF checkpoint blobs even after source replacement', t => {
+  const { workingDir: cwd, base, db } = repository();
+  t.after(() => { db.close(); rmSync(base, { recursive: true, force: true }); });
+  writeFileSync(join(cwd, '.gitattributes'), '* text=auto\n');
+  seed(cwd, '.');
+  writeFileSync(join(cwd, 'a b.ts'), 'one\r\ntwo\r\n');
+  const binary = Buffer.from([0, 10, 255, 13, 10]);
+  writeFileSync(join(cwd, 'bytes'), binary);
+  const tree = checkpoint(cwd, 'HEAD', []);
+  writeFileSync(join(cwd, 'a b.ts'), 'later');
+  rmSync(join(cwd, 'bytes'));
+  const copy = populateCopy(cwd, join(base, 'review'), [], [], tree);
+  assert.equal(readFileSync(join(copy.target, 'a b.ts'), 'utf8'), 'one\ntwo\n');
+  assert.deepEqual(readFileSync(join(copy.target, 'bytes')), binary);
+  verifyCopy(copy, []);
+});
+
+test('projection: ignored links and gitlinks are skipped before type checks; visible ones fail closed', t => {
+  const { workingDir: cwd, base, db } = repository();
+  t.after(() => { db.close(); rmSync(base, { recursive: true, force: true }); });
+  const link = git(cwd, ['hash-object', '-w', '--stdin'], Buffer.from('../outside')).toString().trim();
+  const head = git(cwd, ['rev-parse', 'HEAD']).toString().trim();
+  function entry(mode: string, oid: string, path: string) {
+    git(cwd, ['update-index', '--add', '--cacheinfo', mode, oid, path]);
+    return git(cwd, ['write-tree']).toString().trim();
+  }
+  entry('120000', link, '.github/link');
+  const tree = entry('160000', head, '.github/module');
+  const project = (tree: string) => populateCopy(cwd, join(base, 'review'), [], [], tree);
+  assert.equal(project(tree).hashes.size, 0);
+  assert.throws(() => project(entry('120000', link, 'visible')), /不支持的文件类型/);
+  assert.throws(() => project(entry('160000', head, 'visible')), /不支持的文件类型/);
+  if (process.platform !== 'win32') {
+    symlinkSync(join(cwd, 'fixture-behavior.json'), join(cwd, 'visible'));
+    assert.throws(() => populateCopy(cwd, join(base, 'lead'), ['visible'], []), /文件越界/);
+  }
 });

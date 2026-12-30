@@ -28,7 +28,12 @@ let prompt;
 function finish() {
   const review = prompt.startsWith('Goal Alignment Check') && prompt.includes('Roster15');
   if (review) {
-    assert.equal(mode, 'read,grep,find,ls');
+    if (prompt.includes('独立审查副本')) {
+      assert.match(process.cwd(), /[/\\]control-copy-[a-f0-9-]{36}$/);
+      assert.equal(mode, 'read,grep,find,ls,write,edit');
+      assert(!existsSync('.git'));
+      assert.throws(() => writeFileSync('../outside-' + process.pid, 'no'), { code: /EPERM|EACCES|EROFS/ });
+    } else assert.equal(mode, 'read,grep,find,ls');
     assert.equal(option('--thinking'), 'xhigh');
   }
   const text = review ? 'PASS' : option('--thinking') + ' ' + prompt;

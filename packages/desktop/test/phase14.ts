@@ -150,22 +150,23 @@ export async function phase14(app: ElectronApplication, page: Page, f: { base: s
   assert.match(await button('Agent').innerText(), /Codex/);
   const permissions = button(zh.permission);
   const modes = page.locator('.permissionChoice [role=option]');
-  assert.equal(await permissions.innerText(), zh.defaultPermission);
+  await permissions.filter({ hasText: zh.managedPermission }).waitFor();
+  assert.equal(await permissions.innerText(), zh.managedPermission);
   await permissions.click();
   assert.equal(await modes.count(), 3);
-  assert(await modes.last().isEnabled());
-  await modes.last().click();
+  assert(await modes.last().isDisabled() && await modes.nth(1).isEnabled());
+  await modes.nth(1).click();
   await input.fill('只读 auth');
   assert(await permissions.isEnabled());
   assert.equal(await permissions.innerText(), zh.managedPermission);
   await input.fill('');
   await permissions.click();
   await modes.first().click();
-  assert.equal(await permissions.innerText(), zh.readOnly);
+  assert.equal(await permissions.innerText(), zh.defaultPermission);
   await button(zh.isolation).click();
   await page.getByRole('option', { name: zh.isolated, exact: true }).click();
   await permissions.click();
-  await modes.last().click();
+  await modes.nth(1).click();
   assert.equal(await permissions.innerText(), zh.managedPermission);
   for (const [name, dark, narrow] of [
     ['permissions-light', false, false], ['permissions-dark', true, false], ['permissions-narrow', false, true],
@@ -174,7 +175,7 @@ export async function phase14(app: ElectronApplication, page: Page, f: { base: s
     await size(narrow);
     await permissions.click();
     await modes.last().waitFor();
-    assert(await modes.last().isEnabled());
+    assert(await modes.last().isDisabled() && await modes.nth(1).isEnabled());
     assert(await page.locator('.permissionChoice .menu').evaluate((el) => {
       const box = el.getBoundingClientRect();
       return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
@@ -187,7 +188,7 @@ export async function phase14(app: ElectronApplication, page: Page, f: { base: s
   await page.getByRole('option', { name: zh.direct, exact: true }).click();
   assert.equal(await permissions.innerText(), zh.managedPermission);
   await permissions.click();
-  await modes.nth(1).click();
+  await modes.first().click();
   await input.fill('只读分析');
   assert.equal(await permissions.innerText(), zh.defaultPermission);
   assert(await permissions.isEnabled());

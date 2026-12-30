@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
@@ -52,6 +53,20 @@ for await (const line of createInterface({ input: process.stdin })) {
   const event = (method, data) => send({ method, params: { turnId, threadId, ...data } });
   reply({ turn: { id: turnId, status: 'inProgress' } });
   let text = 'Plan';
+  const copy = /[/\\]control-copy-[a-f0-9-]{36}$/.test(process.cwd());
+  const inspection = copy && p.sandboxPolicy.type === 'workspaceWrite' &&
+    (prompt.includes('独立审查副本') || prompt.includes('disposable analysis copy'));
+  if (copy && (!inspection || existsSync('.git') || p.sandboxPolicy.networkAccess))
+    throw Error('unsafe inspection root');
+  if (inspection && process.platform !== 'win32') {
+    try {
+      writeFileSync('../outside-' + process.pid, 'no', { flag: 'wx' });
+      throw Error('write beyond disposable copy');
+    } catch (e) {
+      if (!['EPERM', 'EACCES', 'EROFS'].includes(e.code)) throw e;
+    }
+  }
+  const sourceReadOnly = inspection || p.sandboxPolicy.type === 'readOnly';
   if (p.model === 'embedded-high' && p.effort) throw Error('conflicting effort');
   if (p.model?.startsWith('effort-')) {
     const [, style, level] = p.model.split('-');
@@ -59,6 +74,20 @@ for await (const line of createInterface({ input: process.stdin })) {
     if (p.effort !== level || prompt.includes(expected) !== (style === 'pragmatic') ||
         prompt.includes('平衡正确性') !== (style === 'balanced') ||
         prompt.includes('不得降低权限控制') !== (style !== 'custom')) throw Error('wrong effort or style');
+  }
+  if (prompt.startsWith('Goal Alignment Check') && prompt.includes('COPY_PROBE')) {
+    if (!inspection || turns.length || !existsSync('version.txt')) throw Error('missing fresh review copy');
+    send({ id: 80, method: 'item/commandExecution/requestApproval',
+      params: { threadId, turnId, itemId: 'verify', command: 'node --test', cwd: process.cwd() } });
+    edit = decision => {
+      if (decision !== 'accept') throw Error('not approved');
+      execFileSync(process.execPath, ['--test'], { stdio: 'pipe', timeout: 5000 });
+      if (readFileSync('product.tmp', 'utf8') !== 'first') throw Error('test did not run');
+      writeFileSync('version.txt', 'modified only inside review');
+      event('item/agentMessage/delta', { itemId: 'msg', delta: 'PASS\nnode --test: product.tmp' });
+      event('turn/completed', { turn: { id: turnId, status: 'completed' } });
+    };
+    continue;
   }
   if (prompt.startsWith('command probe')) {
     const command = 'pnpm run typecheck && pnpm test';
@@ -188,10 +217,10 @@ for await (const line of createInterface({ input: process.stdin })) {
       text = plans[p.model];
     }
   } else if (prompt.startsWith('Goal Alignment Check') && prompt.includes('command probe auth')) {
-    if (p.sandboxPolicy.type !== 'readOnly' || turns.length) throw Error('unsafe review');
+    if (!sourceReadOnly || turns.length) throw Error('unsafe review');
     text = 'PASS';
   } else if (prompt.includes('RACE_COMPARISON') || prompt.includes('Race fixture')) {
-    if (p.sandboxPolicy.type === 'readOnly') {
+    if (sourceReadOnly) {
       if (turns.length) throw Error('review session reused');
       text = prompt.includes('RACE_COMPARISON') ? 'A 92/100 · B 88/100 · A'
         : prompt.includes('blocked16') ? 'BLOCKED\nMissing test' : 'PASS';
@@ -213,7 +242,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     text = 'API done';
   } else if (prompt.startsWith('Worker scout15.')) {
     if (!prompt.includes('TASK_BRIEF (v1)') || !prompt.includes('research scope')) throw Error('missing research brief');
-    if (p.sandboxPolicy.type !== 'readOnly' || p.model !== 'research-model') throw Error('research binding');
+    if (!sourceReadOnly || p.model !== 'research-model') throw Error('research binding');
     text = 'Research done';
   } else if (prompt.startsWith('SpecPilot delegation.') && prompt.includes('Roster15')) {
     if (!prompt.includes('Interface focus') || !prompt.includes('UI engineer')) throw Error('missing roster');
@@ -240,7 +269,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     text = actions.length ? JSON.stringify({ brief, actions: [...actions, { type: 'wait' }] }) : 'Roster complete';
   } else if (prompt.startsWith('SpecPilot delegation.') && prompt.includes('Desktop team smoke') &&
              !prompt.includes('动态订单')) {
-    if (p.sandboxPolicy.type !== 'readOnly') throw Error('unsafe planner');
+    if (!sourceReadOnly) throw Error('unsafe planner');
     const { participants, ledger } = JSON.parse(prompt.split('\n').at(-1));
     const seen = (handle) => participants.some((person) => person.handle === handle);
     const dispatch = (member, goal, extra) => ({ type: 'dispatch', member, handle: member, goal, ...extra });
@@ -271,7 +300,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     (prompt.includes('BEGIN TEAM PLAYBOOK') ||
       (prompt.includes('STOP:') && /Playbook check|Policy17/.test(prompt)))
   ) {
-    if (p.sandboxPolicy.type !== 'readOnly') throw Error('unsafe lead');
+    if (!sourceReadOnly) throw Error('unsafe lead');
     const members = JSON.parse(prompt.split('\n').at(-1)).participants;
     const work = !members.some((p) => p.handle === 'builder');
     const withBrief = prompt.includes('Brief16');
@@ -339,14 +368,14 @@ for await (const line of createInterface({ input: process.stdin })) {
         ],
       });
   } else if (prompt.startsWith('Worker ') && prompt.includes('Policy17')) {
-    if (p.sandboxPolicy.type === 'readOnly') text = 'Research only';
+    if (sourceReadOnly) text = 'Research only';
     else {
       writeFileSync('version.txt', 'first');
       if (p.model === 'partial-17') process.exit(1);
       text = 'Worker done';
     }
   } else if (prompt.startsWith('Goal Alignment Check') && prompt.includes('Policy17')) {
-    if (p.sandboxPolicy.type !== 'readOnly' || turns.length) throw Error('unsafe audit');
+    if (!sourceReadOnly || turns.length) throw Error('unsafe audit');
     text = prompt.includes('blocked17') ? 'BLOCKED\nneed evidence' : 'PASS';
   } else if (prompt.startsWith('Worker first.') && prompt.includes('RetryBranches')) {
     writeFileSync('a.txt', 'held');
@@ -361,8 +390,8 @@ for await (const line of createInterface({ input: process.stdin })) {
     writeFileSync('partial.txt', 'recovered');
     text = 'Second finished';
   } else if (prompt.startsWith('Worker ') && prompt.includes('Flex16D')) {
-    if (p.sandboxPolicy.type === 'workspaceWrite') writeFileSync('flex.txt', 'implementation');
-    text = p.sandboxPolicy.type;
+    if (!sourceReadOnly) writeFileSync('flex.txt', 'implementation');
+    text = sourceReadOnly ? 'readOnly' : p.sandboxPolicy.type;
   } else if (prompt.startsWith('Worker builder.') && prompt.includes('ReadBatch16C')) {
     if (p.sandboxPolicy.type !== 'readOnly') throw Error('expected read-only worker');
     try {
@@ -374,7 +403,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     text = 'Analysis only';
   } else if (
     prompt.startsWith('Worker builder.') ||
-    (prompt.includes('Playbook check') &&
+    (!inspection && prompt.includes('Playbook check') &&
       prompt.includes('返工') &&
       p.sandboxPolicy.type === 'workspaceWrite')
   ) {
@@ -385,7 +414,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     if (p.model === 'stall-after-write') continue;
     text = p.model === 'proof-writer' ? 'Complete WRITER_PRIVATE' : 'Complete';
   } else if (prompt.startsWith('Goal Alignment Check') && prompt.includes('Playbook check')) {
-    if (p.sandboxPolicy.type !== 'readOnly' || turns.length) throw Error('unsafe audit');
+    if (!sourceReadOnly || turns.length) throw Error('unsafe audit');
     if (prompt.includes('Brief16') && (!prompt.includes('TASK_BRIEF (v1)') ||
         !prompt.includes('updated target') || !prompt.includes('no migration') ||
         prompt.includes('private dispatch') || prompt.includes('initial target') ||
@@ -467,7 +496,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     await new Promise((r) => setTimeout(r, 350));
     text = '直连完成。';
   } else if (prompt.startsWith('SpecPilot delegation.')) {
-    if (p.sandboxPolicy.type !== 'readOnly') throw Error('unsafe planner');
+    if (!sourceReadOnly) throw Error('unsafe planner');
     const write = { role: 'execution', provider: 'codex', writeAccess: true, depends: [] };
     const branches = prompt.includes('并行开发 A 和 B');
     const steps = branches
@@ -512,7 +541,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   } else if (prompt.includes('订单汇总') || prompt.startsWith('Worker contract.') || prompt.includes('unreviewed-case')) {
     if (prompt.startsWith('Goal Alignment Check'))
       text = readFileSync('orders.mjs', 'utf8').includes('confirmed') ? 'PASS\n已核对订单状态。' : 'REJECT';
-    else if (p.sandboxPolicy.type === 'workspaceWrite') {
+    else if (!sourceReadOnly && p.sandboxPolicy.type === 'workspaceWrite') {
       event('item/started', { item: { type: 'commandExecution', id: 'read', command: 'git status' } });
       writeFileSync(
         'orders.mjs',

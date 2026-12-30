@@ -35,6 +35,7 @@ import {
 } from '@specpilot/core-runtime';
 import { transaction } from './db';
 import { attach, workspace, snapshot, changes } from './files';
+import { populateCopy, verifyCopy } from './worktree/copy';
 
 // Snapshot the choice for this run only. Project policy still owns permissions and budgets.
 function withPlaybook(r: Rules, p?: Playbook) {
@@ -141,6 +142,7 @@ type Edit = {
 };
 
 type Run = {
+  leadCopy?: string;
   editContext?: string;
   candidates?: Map<string, AbortController>;
   wake?: () => void;
@@ -1134,6 +1136,7 @@ export class Runner {
     if (input.permission === 'read-only') r.execution.readOnly = true;
     if (input.permission === 'managed' && r.execution.readOnly) throw Error(zh.managedUnavailable);
     if (input.permission !== undefined) r.managed = input.permission === 'managed';
+    r.defaultPermission = r.managed ? 'managed' : 'workspace-write';
     if (pendingRace) {
       for (const path of input.references) file(dir, path, this.redactions);
       if (input.provider !== 'auto' && !chatEnabled(db, input.provider)) throw Error(zh.agentDisabled);
@@ -1303,7 +1306,11 @@ export class Runner {
     const refresh = JSON.stringify({ type: 'sidebar' });
     let seq: number | bigint | undefined;
     let editContext: string | undefined;
+    const previousPolicy = graph?.policy && graphRules(graph.policy);
+    const changedMode = previousPolicy && (previousPolicy.managed !== r.managed ||
+      previousPolicy.execution?.readOnly !== r.execution.readOnly);
     const installBatch = () => {
+      if (changedMode) this.threads.invalidate(graphId, 'invalidated');
       if (edit) {
         // Reserve a fresh SSE cursor before CASCADE removes the previous high-water mark.
         seq = db.prepare('INSERT INTO events(body) VALUES(?)').run(refresh).lastInsertRowid;
@@ -1466,6 +1473,7 @@ export class Runner {
           }
         : undefined,
       editContext,
+      !!changedMode,
     );
     return { id, graphId };
   }
@@ -1492,7 +1500,7 @@ export class Runner {
       },
     });
   }
-  private launch(id: string, recover = false, plan?: (run: Run) => Promise<void>, editContext?: string) {
+  private launch(id: string, recover = false, plan?: (run: Run) => Promise<void>, editContext?: string, resetPermissions = false) {
     const graph = this.graph(id);
     if (this.runs.has(id)) throw Error('任务忙');
     const run: Run = {
@@ -1507,6 +1515,7 @@ export class Runner {
     this.db.prepare("UPDATE task_graphs SET status='running' WHERE id=?").run(id);
     run.done = (async () => {
       try {
+        if (resetPermissions) await this.pool.invalidateGraph(id);
         if (plan) await plan(run);
         const inflight = new Map<string, Promise<void>>();
         const start = (n: Node, resume = false) => {
@@ -1622,6 +1631,7 @@ export class Runner {
         // Keep the graph running until cleanup settles: no intermediate done event may wake the queue.
         try {
           await this.pool.releaseLead(id);
+          if (run.leadCopy) await this.pool.releaseCopy(run.leadCopy);
           if (synthesized && !last.detail.raceResult && graph.planVersion === this.graph(id).planVersion &&
               !run.controller.signal.aborted && !batch.some(active))
             await this.finishSynthesis(last, batch, run);
@@ -1870,24 +1880,29 @@ export class Runner {
       : '输出含敏感信息或过长，已隐藏';
     return { command: check, ok, exitCode: result.code, summary };
   }
-  private async verify(n: Node, cwd: string, run: Run) {
+  private async verify(n: Node, cwd: string, run: Run, copy?: ReturnType<typeof populateCopy>) {
     const check = run.engine.rules.verify;
     const id = n.worktreeId;
+    const execute = async () => {
+      const projection = check === 'git diff --check' ? undefined : copy;
+      const result = await this.runCheck(check, projection?.target ?? cwd, id, run.controller.signal);
+      if (projection) verifyCopy(projection, this.redactions);
+      return result;
+    };
     if (!id) {
-      if (!(await this.runCheck(check, cwd, id, run.controller.signal)).ok) throw Error('专项验证失败');
+      if (!(await execute()).ok) throw Error('专项验证失败');
       n.detail.verified = true;
       return;
     }
     const checkpoint = this.trees.fingerprint(id);
-    if (n.detail.verification && checkpoint !== n.detail.verification.checkpoint)
+    if ((copy && checkpoint !== n.checkpoint) || (n.detail.verification && checkpoint !== n.detail.verification.checkpoint))
       throw Error('验证期间文件发生变化');
     if (n.detail.race === 'audit' && checkpoint !== n.detail.reviewedTree) throw Error('Candidate changed');
     const cached = this.nodes(n.graphId).find(p =>
       p.roleId === 'review' && p.worktreeId === id && p.planVersion === n.planVersion && p.checkpoint === checkpoint &&
       (passed(p) || p.id === n.id) && p.detail.verification?.checkpoint === checkpoint &&
       p.detail.verification.command === check && p.detail.verification.ok);
-    const proof = cached?.detail.verification ??
-      { ...(await this.runCheck(check, cwd, id, run.controller.signal)), checkpoint };
+    const proof = cached?.detail.verification ?? { ...(await execute()), checkpoint };
     run.controller.signal.throwIfAborted();
     if (this.trees.fingerprint(id) !== checkpoint) throw Error('验证期间文件发生变化');
     n.checkpoint = checkpoint;
@@ -2016,8 +2031,10 @@ export class Runner {
       r = engine.rules,
       card = r[role];
     const parents = this.nodes(id).filter((p) => n.dependencies.includes(p.id));
-    const isWrite = !!n.writeAccess && role === 'execution' && !card.readOnly;
+    const isWrite = !!n.writeAccess && role === 'execution' && !r.execution.readOnly && !card.readOnly;
     const lead = d.kind === 'plan' || d.kind === 'summary';
+    const independent = role === 'review' && d.race !== 'judge';
+    let copy: string | undefined;
     let writer: string | undefined;
     let cwd = run.dir;
     try {
@@ -2056,14 +2073,14 @@ export class Runner {
           (d.raceBase && d.raceBase !== tree.baseRef) ||
           tree.graphId !== id ||
           tree.target !== cwd ||
-          realpathSync(tree.path) !== tree.path ||
+          realpathSync.native(tree.path) !== tree.path ||
           gitHead(tree.path) !== (tree.deliveryHead ?? tree.baseRef)
         )
           throw Error('分支已变更');
         cwd = tree.path;
       }
       signal.throwIfAborted();
-      if (realpathSync(cwd) !== cwd) throw Error('工作区已更改');
+      if (realpathSync.native(cwd) !== cwd) throw Error('工作区已更改');
       if (isWrite) {
         if (this.writers.has(cwd)) throw Error('工作区忙');
         this.writers.add(cwd);
@@ -2073,8 +2090,17 @@ export class Runner {
       const servers = spec.matrix.mcp ? granted : [];
       if (!resume)
         d.high ||= this.mail.queued(id).some((m) => m.toHandle === who(n) && directPlan(m.body).high);
-      const managed = isWrite && r.managed;
-      d.permission = !isWrite ? 'read-only' : managed ? 'managed' : 'workspace-write';
+      const inspect = independent || role === 'thinking';
+      const tools = isWrite || (inspect && !r.execution.readOnly && !card.readOnly && !d.discuss &&
+        d.race !== 'judge' && spec.matrix.workspaceWrite);
+      const managed = tools && r.managed;
+      d.approvalMode = !tools ? 'read-only' : managed ? 'managed' : 'workspace-write';
+      d.permission = isWrite ? d.approvalMode : 'read-only';
+      const reuseLead = lead && !!run.leadCopy;
+      if (tools && !isWrite) {
+        if (resume) throw Error('临时检查副本已失效，请重新执行');
+        copy = lead ? (run.leadCopy ??= this.pool.createCopy()) : this.pool.createCopy();
+      }
       if (r.playbook) checkMemory(this.db, this.token, r.playbook);
       const effort = d.effort ?? (d.kind === 'worker' && card.provider && card.provider !== n.provider
         ? undefined : card.effort) ?? defaults.effort;
@@ -2083,7 +2109,8 @@ export class Runner {
           JSON.stringify([
             d.model,
             isWrite,
-            ...(managed ? [d.permission] : []),
+            d.approvalMode,
+            copy,
             card,
             servers,
             d.binding,
@@ -2093,7 +2120,7 @@ export class Runner {
         )
         .digest('hex');
       const key = {
-        workingDir: cwd,
+        workingDir: copy ?? cwd,
         roleId: role,
         taskGraphId: id,
         provider: n.provider,
@@ -2133,16 +2160,22 @@ export class Runner {
           this.nodes(id).filter((p) => p.detail.batch === d.raceContext && p.detail.raceResult === 'discarded'),
           [...this.redactions, cliKey(this.token)],
         );
-      const independent = role === 'review' && d.race !== 'judge';
       const teamReview = independent && d.kind === 'worker';
-      if (independent && tree) await this.verify(n, cwd, run);
+      let projection;
+      if (copy && !reuseLead) {
+        const checkpoint = tree ? this.trees.fingerprint(tree.id) : undefined;
+        projection = populateCopy(cwd, copy, before.keys(), this.redactions, checkpoint);
+        if (independent) n.checkpoint = checkpoint;
+      }
+      if (independent && (tree || ((d.high || d.round) && copy))) await this.verify(n, cwd, run, projection);
       if (independent)
         prompt =
           'Goal Alignment Check：对照原始目标、真实 Diff 和验证证据。首行只写以下一个关键字，后续逐项写清依据：\n' +
           'PASS（通过）；CHANGES_REQUESTED（实现缺陷或过度防御，需编码返工）；' +
           'PLAN_INVALID（方案错误或过度设计，需重新规划）；BLOCKED（缺少测试、运行证据或外部条件，无法判定）。\n' +
+          (copy ? '你正在独立审查副本中运行。可执行项目适用的测试、构建或检查命令验证改动。副本不含保留路径、依赖目录和凭据。不要将副本改动作为交付物，只输出客观裁决和验证证据。证据不足时返回 BLOCKED。\n' :
           '这是只读审查。直接依据已提供的真实 Diff、宿主验证证据和必要的只读文件读取给出结论。' +
-          '不要执行任何 Shell、终端或 git 命令，不要调用需要审批的工具，不要修改文件。\n' +
+          '不要执行任何 Shell、终端或 git 命令，不要调用需要审批的工具，不要修改文件。\n') +
           prompt;
       if (!d.discuss && !d.dynamic && !lead && role === 'thinking' && this.batch(id).length > 1)
         prompt = (d.goal ?? '独立分析根因和方案，仅给实施建议。') + '\n' + prompt;
@@ -2175,8 +2208,10 @@ export class Runner {
           this.db
             .prepare('SELECT path FROM artifacts WHERE nodeId=? LIMIT 20')
             .all(worker.id)
-            .map((a) => String(a.path)),
+            .map((a) => String(a.path)), !!copy,
         );
+      if (copy && role === 'thinking' && (d.kind !== 'summary' || d.dynamic))
+        prompt += '\nYou are in a disposable analysis copy. Run applicable checks here; do not edit business code or deliver files.';
       if (r.playbook && !lead) {
         if (independent || isWrite) prompt += engineeringStyle(r.playbook, independent ? 'review' : 'write');
         const focus = r.playbook.members.find((m) => m.id === d.memberId)?.focus;
@@ -2213,10 +2248,10 @@ export class Runner {
           JSON.stringify(d.presetHint);
       }
       if (!interactionSafe(prompt, this.redactions, 150000)) throw Error('任务含敏感内容');
-      const policy = new TieredApproval(cwd, !!tree, { ...r, managed });
+      const policy = new TieredApproval(copy ?? cwd, !!tree || !!copy, { ...r, managed });
       const job: Job = {
         ...key,
-        mode: isWrite ? 'workspace-write' : 'read-only',
+        mode: tools ? 'workspace-write' : 'read-only',
         provider: n.provider,
         local,
         model: d.agentName ? d.model : (card.model ?? defaults.model),
@@ -2279,7 +2314,11 @@ export class Runner {
         if (d.dynamic) job.handoff = undefined;
       }
       const reply = await this.threads.run(n.id, job, this.live(n), signal, resume);
-      if (realpathSync(cwd) !== cwd) throw Error('工作区已更改');
+      if (copy && !lead) {
+        await this.pool.releaseCopy(copy);
+        copy = undefined;
+      }
+      if (realpathSync.native(cwd) !== cwd) throw Error('工作区已更改');
       const after = await snapshot(cwd);
       const artifacts = await changes(cwd, before, after, this.redactions);
       const changed = [...new Set([...before.keys(), ...after.keys()])].filter(
@@ -2302,6 +2341,10 @@ export class Runner {
       }
       const paths = [...new Set([...changed, ...(tree ? names(cwd, tree.baseRef, n.checkpoint!) : [])])];
       if (d.race === 'candidate' && !isWrite && paths.length) throw Error('Read-only candidate changed');
+      if (!isWrite && tools && changed.length) {
+        d.files = changed.length;
+        throw Error('验证期间文件发生变化');
+      }
       if (d.discuss && changed.length) throw Error('Workspace changed during discussion');
       if (d.discuss && !reply.text.trim()) throw Error('Empty discussion answer');
       if (isWrite || d.race === 'candidate') d.files = paths.length;
@@ -2436,7 +2479,7 @@ export class Runner {
           return;
         }
         if (d.race === 'audit' && n.checkpoint !== d.reviewedTree) throw Error('Candidate changed');
-        if (!d.verification && (tree || d.high || d.round)) await this.verify(n, cwd, run);
+        if (!d.verified && !d.verification && (tree || d.high || d.round)) await this.verify(n, cwd, run);
         if (d.verification && !d.verification.ok) throw Error('专项验证失败');
         if (tree && this.trees.fingerprint(tree.id) !== n.checkpoint) throw Error('验证期间文件发生变化');
         signal.throwIfAborted();
@@ -2489,6 +2532,7 @@ export class Runner {
       else if (reason && !d.race && !d.discuss) this.pause(n, reason);
       else this.save(n, 'failed', this.clean(error), n.attempt, failedFiles);
     } finally {
+      if (copy && !lead) await this.pool.releaseCopy(copy);
       if (writer) this.writers.delete(writer);
       run.keys.delete(n.id);
       this.signal(n);

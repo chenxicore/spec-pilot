@@ -81,7 +81,7 @@ export function leadPrompt(prompt: string, enabled: Builtin[], limit?: string, b
   };
   const handoff = { type: 'handoff', from: 'api', handle: 'next', ...target, goal: '...' };
   return (
-    'SpecPilot delegation. Read-only lead. Use the provided repository context and task description directly to prepare the brief and dispatch. Avoid shell commands or tools requiring approval. Never edit. ' +
+    'SpecPilot delegation. Lead: decompose, coordinate and summarize. Use repository context to prepare the brief and dispatch. Run checks only when permitted. Never implement or edit business code for a worker. ' +
     (limit
       ? 'STOP: ' + limit + '. Report facts and unresolved work to the user now. Plain text only.'
       : 'End the turn with plain text ONLY when finished. Otherwise return ONLY one JSON object, no fences: ' +
@@ -107,7 +107,7 @@ export function leadPrompt(prompt: string, enabled: Builtin[], limit?: string, b
         }) +
         '\nEND TEAM PLAYBOOK\n' +
         (book.members.length
-          ? 'Choose one or several in parallel as needed. Provider, model and label are fixed. For kind member choose read-only analysis (role: "thinking", writeAccess: false) or isolated implementation (role: "execution", writeAccess: true, default). Only kind review may perform independent review, always in a fresh read-only session. Never dispatch disabled members. Research is thinking only, writeAccess false. Legacy write stays execution. For independent review add worktree set to a completed writer handle. '
+          ? 'Choose one or several in parallel as needed. Provider, model and label are fixed. For kind member choose read-only analysis (role: "thinking", writeAccess: false) or isolated implementation (role: "execution", writeAccess: true, default). Only kind review may perform independent review, always in a fresh session isolated from the writer. Never dispatch disabled members. Research is thinking only, writeAccess false. Legacy write stays execution. For independent review add worktree set to a completed writer handle. '
           : 'No configured members. Answer directly or use the default controlled actions above. ') +
         'Check the ledger; never repeat completed assignments. Summarize verified outcomes in plain text.'
       : '') +

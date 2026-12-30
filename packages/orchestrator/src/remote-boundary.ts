@@ -220,7 +220,7 @@ const OPERATOR_POST_ALLOWLIST = [
   /^\/api\/verify\/browser\/run$/,
   /^\/api\/auth\/logout$/,
   /^\/api\/turns$/,
-  /^\/api\/tasks\/[^/]+\/(?:cancel|end|decide|cancelCandidate|compareReview|raceReview|discussSynthesis)$/,
+  /^\/api\/tasks\/[^/]+\/(?:cancel|end|decide|cancelCandidate|compareReview|discussSynthesis)$/,
   /^\/api\/graphs\/[^/]+\/reset-thread$/,
 ];
 
@@ -233,7 +233,7 @@ export function operatorRouteAllowed(method: string, path: string): boolean {
 export function operatorBodyAllowed(method: string, path: string, body: unknown): boolean {
   if (method === 'POST' && path === '/api/turns' && body && typeof body === 'object') {
     const permission = (body as { permission?: unknown }).permission;
-    if (permission === 'managed' || 'worker' in body) return false;
+    if ((permission !== undefined && permission !== 'workspace-write' && permission !== 'read-only') || 'worker' in body) return false;
   }
   return true;
 }

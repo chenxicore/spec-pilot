@@ -447,7 +447,7 @@ export function Delegation({
   const pending = t.pending && JSON.parse(t.pending);
   const status = pending ? 'waiting_approval' : t.status;
   const info = [
-    t.writeAccess ? 'Worktree' : tr('readOnly'),
+    t.writeAccess ? 'Worktree' : tr(d.approvalMode && d.approvalMode !== 'read-only' ? 'checkCopy' : 'readOnly'),
     count ? count + ' ' + tr('fileCount') : '',
     d.started && d.ended ? Math.max(1, Math.round((d.ended - d.started) / 1000)) + 's' : '',
   ]
@@ -586,6 +586,8 @@ export function WorkerSession({
   const [error, warn] = useState('');
   const retry = useRef<{ body: string; key: string } | null>(null);
   if (!last) return null;
+  const mode = JSON.parse(last.detail || '{}').approvalMode;
+  const scope = mode && mode !== 'read-only' ? 'checkCopy' : 'sandboxRead';
   const usage = last.usage && JSON.parse(last.usage);
   const branch = state.trees?.find((t) => t.id === last.worktreeId)?.branch;
   async function send(t: Turn) {
@@ -611,7 +613,7 @@ export function WorkerSession({
           {tr(last.roleId === 'review' ? 'review' : last.roleId === 'thinking' ? 'plan' : 'implementation')}
         </strong>
         <span title={branch}>
-          {last.writeAccess ? 'Worktree' + (branch ? ' · ' + branch : '') : tr('sandboxRead')}
+          {last.writeAccess ? 'Worktree' + (branch ? ' · ' + branch : '') : tr(scope)}
         </span>
         <small>{shortSession(last.sessionId)}</small>
         {usage?.cachedInputTokens != null && usage.inputTokens > 0 && (
@@ -664,7 +666,7 @@ export function WorkerSession({
           </button>
         </form>
       ) : (
-        <small>{tr(last.roleId === 'review' ? 'reviewOnce' : 'sandboxRead')}</small>
+        <small>{tr(last.roleId === 'review' ? 'reviewOnce' : scope)}</small>
       )}
     </>
   );

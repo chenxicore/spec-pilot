@@ -199,7 +199,7 @@ test('trusted proxy, operator default deny, CSRF refresh and dynamic redaction',
     ['POST', 'terminal'], ['GET', 'terminal'], ['GET', 'local-agents'], ['POST', 'mcp/test'],
     ['GET', 'mcp/list'], ['POST', 'providers/codex/install'], ['POST','workspaces'],
     ['POST','settings/w'], ['POST','skills'], ['GET','devices'], ['DELETE','devices/x'],
-    ['POST','tasks/x/merge'], ['POST','tasks/x/adopt'], ['POST','tasks/x/approve'],
+    ['POST','tasks/x/raceReview'], ['POST','tasks/x/merge'], ['POST','tasks/x/adopt'], ['POST','tasks/x/approve'],
     ['POST','local-agents'], ['POST','tasks/x/discardAll'], ['POST','tasks/x/steer'],
     ['GET','tasks/x/edit-impact/y'], ['POST','tasks/x/edit-turn'], ['POST','tasks/x/revert'], ['POST','unknown'], ['POST','turns'], ['POST','cli/pair'],
   ]) assert.equal((await send('/api/' + path, method === 'POST' ? { permission: 'managed' } : undefined, headers, method)).status, 403, path);
@@ -284,10 +284,15 @@ test('operator cannot inherit project managed mode by omitting permission', asyn
   const headers = { cookie, origin: 'http://127.0.0.1:' + bridge.config.port, 'sec-fetch-site': 'same-origin' };
   const body = { workspaceId, provider: 'codex', id: crypto.randomUUID(), text: 'Explain the workspace.' };
   assert.equal((await send('/api/turns', body, headers)).status, 403);
+  for (const permission of ['managed', 'full-access']) {
+    const response = await send('/api/turns', { ...body, permission }, { ...headers, 'x-specpilot-csrf': op.body.csrfToken });
+    assert.equal(response.status, 403);
+  }
   const result = await send('/api/turns', body, { ...headers, 'x-specpilot-csrf': op.body.csrfToken });
   assert.equal(result.status, 200, result.raw);
   const row = bridge.runner.db.prepare('SELECT policy FROM task_graphs WHERE id=?').get(result.body.graphId)!;
   assert.equal(JSON.parse(String(row.policy)).managed, false);
+  assert.equal(JSON.parse(String(row.policy)).defaultPermission, 'workspace-write');
   await bridge.runner.cancel(result.body.graphId);
 });
 

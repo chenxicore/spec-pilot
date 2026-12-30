@@ -13,6 +13,8 @@ export type Status =
   | 'done';
 export type Detail = {
   requestedPermission?: 'read-only' | 'workspace-write' | 'managed';
+  // permission is the source-tree grant. approvalMode also covers tools on a disposable copy.
+  approvalMode?: 'read-only' | 'workspace-write' | 'managed';
   permission?: 'read-only' | 'workspace-write' | 'managed';
   tokenWarning?: boolean;
   tokenGate?: 'pending' | 'confirmed';

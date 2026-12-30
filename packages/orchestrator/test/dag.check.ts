@@ -170,6 +170,12 @@ test('16C: tiers apply per operation, independent of checkout or provider', () =
     const rules = config.parse({ managed: true, riskPaths: ['config/**'] });
     const policy = new TieredApproval(workingDir, isolated, rules);
     const manual = new TieredApproval(workingDir, isolated, { ...rules, managed: false });
+    for (const cmd of ['pytest', 'go test ./...', 'node --test', 'pnpm build']) {
+      assert(policy.allow(command(cmd)));
+      assert(!manual.allow(command(cmd)));
+    }
+    assert(!new TieredApproval(workingDir, isolated, { ...rules, managed: false, verify: 'npm test' })
+      .allow(command('npm test')));
     for (const action of [
       ...['git status', 'git diff', 'git diff --check'].map(command),
       ...['Read', 'read_file', 'LS', 'Claude 请求调用 Grep', 'Claude 请求调用 Read'].map((t) =>

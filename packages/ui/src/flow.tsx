@@ -24,6 +24,7 @@ import {
 import { tr } from './i18n';
 import { Skills, Mcp, ConfirmRemoval, skillSourceLabel, type Skill } from './capabilities';
 import { Choice } from './choice';
+import { PermissionChoice } from './permission';
 import type { Preferences, AppUpdateInfo } from '../../desktop/src/index';
 import { useState, useEffect, useRef } from 'react';
 import { native, api, names, statuses, type Turn, type State } from './index';
@@ -680,14 +681,15 @@ export function Settings({
                     />
                   </label>
 
-                  <label className="switchRow" title={tr('managedHint')}>
+                  <div className="switchRow">
                     {tr('manageRoutineWorktreeEdits')}
-                    <input
-                      type="checkbox"
-                      checked={rules.managed}
-                      onChange={(e) => set({ ...rules, managed: e.target.checked })}
+                    <PermissionChoice
+                      label={tr('manageRoutineWorktreeEdits')}
+                      value={rules.defaultPermission ?? (rules.managed ? 'managed' : 'workspace-write')}
+                      disabled={rules.execution.readOnly}
+                      change={(defaultPermission) => set({ ...rules, defaultPermission, managed: defaultPermission === 'managed' })}
                     />
-                  </label>
+                  </div>
                 </section>
                 <details className="prefCard advanced">
                   <summary>{tr('advancedRoles')}</summary>
@@ -704,7 +706,7 @@ export function Settings({
                             <Icon />
                             <h3>{roles[k]}</h3>
                             <span className="skillBadge">
-                              {k === 'execution' && !v.readOnly ? tr('taskThread') : tr('readOnly')}
+                              {rules.execution.readOnly || v.readOnly ? tr('readOnly') : tr('taskThread')}
                             </span>
                             {k === 'execution' && (
                               <label className="switchRow">

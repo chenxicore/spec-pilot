@@ -140,7 +140,7 @@ export function prepare(root: string, t: Turn, secrets: string[], tools?: Catalo
     mode === 'read-only' && !windows
       ? readOnlyInvocation(command, args, cwd, env, scratchKey)
       : provider === 'codex'
-        ? managedCodex(command, args, cwd, env)
+        ? managedCodex(command, args, cwd, env, roleId === 'review' || roleId === 'thinking')
         : managedWrite(command, args, {
             cwd,
             env,

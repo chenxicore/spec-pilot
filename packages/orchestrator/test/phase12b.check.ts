@@ -1,6 +1,6 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, symlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { profiles } from '@specpilot/core-runtime';
@@ -193,6 +193,7 @@ test('host role/model mapping overrides dispatch, same writer rework, fresh read
   const nodes = await turn('Implement Playbook check Brief16', { permission: 'managed' });
   for (const node of nodes)
     assert.equal(node.detail.permission, node.writeAccess ? 'managed' : 'read-only');
+  assert(nodes.every(n => n.detail.approvalMode === 'managed'));
   assert.equal(nodes[0].detail.brief?.goal, 'updated target');
   assert.equal(nodes[0].detail.briefVersion, nodes[0].planVersion);
   assert(nodes.slice(1).every((n) => !n.detail.brief));
@@ -480,6 +481,7 @@ test('16D: one member can analyze without a tree and implement in independent tr
       assert.equal(n.writeAccess, Number(write));
       assert.equal(!!n.worktreeId, write);
       assert.equal(n.reply, write ? 'workspaceWrite' : 'readOnly');
+      assert.equal(n.detail.approvalMode, readOnly ? 'read-only' : 'workspace-write');
       if (n.worktreeId) {
         trees.add(n.worktreeId);
         assert.equal(readFileSync(r.trees.get(n.worktreeId).path + '/flex.txt', 'utf8'), 'implementation');
@@ -882,4 +884,99 @@ test('team takeover: blocked reviewer switches provider with fresh read-only che
   assert.equal(next.checkpoint, r.trees.fingerprint(next.worktreeId!));
   assert.equal(after[1].attempt, nodes[1].attempt);
   assert.equal(after[1].detail.evidence, 'reviewed');
+});
+
+test('task approval: independent command, disposable output, original checkpoint and ESRCH', async t => {
+  const { workingDir, root, turn, r, db, workspaceId, token } = setup(t);
+  rules(db, workspaceId, { verify: 'node --test' }, token);
+  writeFileSync(workingDir + '/.gitattributes', '* text=auto\n');
+  writeFileSync(workingDir + '/normal.ts', 'one\r\ntwo\r\n');
+  writeFileSync(workingDir + '/hidden.ts', 'sk-' + 'z'.repeat(36));
+  writeFileSync(workingDir + '/large.bin', Buffer.alloc(2 ** 21 + 1));
+  if (process.platform !== 'win32') {
+    mkdirSync(workingDir + '/.github');
+    symlinkSync('../normal.ts', workingDir + '/.github/link');
+  }
+  writeFileSync(workingDir + '/copy.test.mjs', [
+    "import { writeFileSync, readFileSync, existsSync } from 'node:fs';",
+    "import assert from 'node:assert/strict';",
+    "assert.equal(readFileSync('normal.ts', 'utf8'), 'one\\ntwo\\n');",
+    "for (const path of ['hidden.ts', 'large.bin', '.github']) assert(!existsSync(path));",
+    "writeFileSync('product.tmp', readFileSync('version.txt'));",
+  ].join('\n'));
+  seed(workingDir, '.');
+  const run = r.pool.run.bind(r.pool);
+  const inspected = new Set<string>();
+  r.pool.run = (job, emit) => {
+    if (job.model === 'lead-model' || job.model === 'audit-model') {
+      assert.notEqual(job.workingDir, workingDir);
+      assert(existsSync(job.workingDir + '/normal.ts'));
+      for (const path of ['hidden.ts', 'large.bin', '.github']) assert(!existsSync(job.workingDir + '/' + path));
+      inspected.add(job.model);
+    }
+    return run(job, emit);
+  };
+  const nodes = await turn('Implement Playbook check COPY_PROBE', { permission: 'managed' });
+  assert(nodes.every(n => n.detail.approvalMode === 'managed'));
+  const writer = nodes.find(n => n.writeAccess)!;
+  const review = nodes.find(n => n.roleId === 'review')!;
+  assert.deepEqual([...inspected], ['lead-model', 'audit-model']);
+  assert.equal(review.detail.verification?.ok, true);
+  assert.equal(review.detail.verification?.checkpoint, writer.checkpoint);
+  assert.equal(review.detail.verdict, 'PASS');
+  assert.equal(review.reply, 'PASS\nnode --test: product.tmp');
+  assert.notEqual(review.sessionId, writer.sessionId);
+  assert.equal(review.writeAccess, 0);
+  assert.equal(writer.detail.evidence, 'reviewed');
+  assert.equal(review.checkpoint, writer.checkpoint);
+  assert.equal(r.trees.fingerprint(writer.worktreeId!), writer.checkpoint);
+  const source = r.trees.get(writer.worktreeId!).path;
+  assert.equal(readFileSync(source + '/version.txt', 'utf8'), 'first');
+  for (const path of [source, workingDir]) assert(!existsSync(path + '/product.tmp'));
+  assert(!readdirSync(root).some(name => name.startsWith('control-copy-')));
+  const pid = r.pool.replay(review.attempt!).at(-1).result.pid;
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+});
+
+test('task approval: legacy settings and switching the approval mode starts a new session', async t => {
+  const { db, workspaceId, token, turn, r } = setup(t);
+  assert.equal(rules(db, workspaceId).defaultPermission, 'managed');
+  assert.equal(rules(db, workspaceId, { managed: false }, token).defaultPermission, 'workspace-write');
+  assert.equal(rules(db, workspaceId, { defaultPermission: 'managed' }, token).managed, true);
+  assert.throws(() => rules(db, workspaceId, { defaultPermission: 'full-access' }, token));
+  await assert.rejects(r.start({ workspaceId, text: 'probe', id: randomUUID(), permission: 'full-access' }));
+  const direct = { playbookId: null, provider: 'codex', isolation: 'direct' };
+  const [first] = await turn('直连探针', direct);
+  const { graphId } = first;
+  const hash = () => db.prepare('SELECT configHash FROM role_threads WHERE graphId=?').get(graphId)?.configHash;
+  const initial = hash();
+  assert.equal(first.detail.approvalMode, 'managed');
+  const second = (await turn('直连探针', { ...direct, graphId, permission: 'workspace-write' })).at(-1)!;
+  assert.equal(second.detail.approvalMode, 'workspace-write');
+  assert.notEqual(initial, hash());
+  const pid = r.pool.replay(first.attempt!).at(-1).result.pid;
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  assert.notEqual(first.sessionId, second.sessionId);
+  const last = (await turn('直连探针', { ...direct, graphId, permission: 'managed' })).at(-1)!;
+  assert.equal(initial, hash());
+  assert.notEqual(first.sessionId, last.sessionId);
+  assert.notEqual(second.sessionId, last.sessionId);
+});
+
+test('task approval: strict review asks before running tests; stop disposes the pending copy', async t => {
+  const { r, workspaceId, root, db } = setup(t);
+  const id = String((await r.start({
+    id: randomUUID(), workspaceId, text: 'Implement Playbook check COPY_PROBE', permission: 'workspace-write',
+  })).graphId);
+  const pending = () => db.prepare("SELECT pending FROM task_nodes WHERE graphId=? AND roleId='review'").get(id)?.pending;
+  for (let i = 0; i < 150 && r.runs.has(id) && !pending(); i++) await new Promise(resolve => setTimeout(resolve, 50));
+  assert.match(String(pending()), /node --test/);
+  const nodes = r.nodes(id);
+  assert(nodes.every(n => n.detail.approvalMode === 'workspace-write'));
+  const writer = nodes.find(n => n.writeAccess)!;
+  assert(readdirSync(root).some(name => name.startsWith('control-copy-')));
+  await r.cancel(id);
+  assert(!readdirSync(root).some(name => name.startsWith('control-copy-')));
+  assert.equal(r.trees.fingerprint(writer.worktreeId!), writer.checkpoint);
+  assert.equal(r.nodes(id).find(n => n.roleId === 'review')?.status, 'cancelled');
 });

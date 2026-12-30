@@ -430,7 +430,7 @@ export async function phase12b(
   assert.equal(JSON.parse((await state()).nodes[0].detail).orchestrationMode, 'direct');
   await invoke();
   await button(zh.permission).click();
-  await compose.locator('.permissionChoice [role=option]').last().click();
+  await compose.locator('.permissionChoice [data-value=managed]').click();
   assert.equal(await button(zh.permission).innerText(), zh.managedPermission);
   await input.fill('Implement Playbook check');
   await button(zh.send).click();

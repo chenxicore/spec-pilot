@@ -124,10 +124,11 @@ function metadataRule(root: string) {
 }
 // On macOS the signed app-server enforces Git protection in its own tool
 // sandbox. Keep the outer metadata deny for every other invocation.
-export function managedCodex(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv) {
+export function managedCodex(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, copy = false) {
   if (process.platform !== 'darwin') return managedWrite(command, args, { cwd, env, network: 'provider' });
   const native = nativeWriter(command, args, env);
   if (native) return native;
+  if (copy) return managedWrite(command, args, { cwd, env, network: 'provider' });
   const rule = '(version 1) (allow default)' + metadataRule(realpathSync(cwd));
   return { command: '/usr/bin/sandbox-exec', args: ['-p', rule, command, ...args], env, cleanup() {} };
 }

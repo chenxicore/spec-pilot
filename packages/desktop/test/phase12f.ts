@@ -93,7 +93,8 @@ export async function phase12f(
   const search = panel.locator('[aria-label="' + zh.modelSearch + '"]');
   const controls = compose.locator('.bar > button,.bar > .choice > button');
   assert.equal(await controls.count(), 4);
-  assert.equal(await button(zh.permission).innerText(), zh.defaultPermission);
+  await button(zh.permission).filter({ hasText: zh.managedPermission }).waitFor();
+  assert.equal(await button(zh.permission).innerText(), zh.managedPermission);
   const listing = page.waitForResponse((r) => r.url().endsWith('/antigravity/models'));
   await trigger.click();
   assert.equal(await panel.locator('[data-provider=cli], [data-cli], .lucide-terminal').count(), 0);

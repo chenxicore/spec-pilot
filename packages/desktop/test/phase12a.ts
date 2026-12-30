@@ -226,12 +226,13 @@ export async function phase12a(
   const modes = compose.locator('.permissionChoice [role=option]');
   await permission.click();
   assert.equal(await modes.count(), 3);
-  await modes.last().click();
+  assert(await modes.last().isDisabled());
+  await modes.filter({ hasText: zh.managedPermission }).click();
   assert.equal(await permission.innerText(), zh.managedPermission);
   await button(zh.teamOff).click();
   assert.equal(await permission.innerText(), zh.managedPermission);
   await permission.click();
-  await modes.nth(1).click();
+  await modes.filter({ hasText: zh.defaultPermission }).click();
   assert.equal(await compose.locator('.teamChip').count(), 0);
   await slash('/dev-flow');
   await slashShots(true);

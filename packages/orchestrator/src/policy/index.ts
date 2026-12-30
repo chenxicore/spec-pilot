@@ -31,7 +31,8 @@ export const config = z
     thinking: card,
     review: card,
     advisory: z.boolean().default(false),
-    managed: z.boolean().default(false),
+    managed: z.boolean().default(true),
+    defaultPermission: z.enum(['workspace-write', 'managed']).optional(),
     pausePlan: z.boolean().default(false),
     riskPaths: z
       .array(z.string().regex(/^[\w*./-]{1,128}$/))
@@ -48,7 +49,11 @@ export const config = z
     preview: z.enum(['pnpm run dev', 'npm run dev']).optional(),
     bootstrap: z.boolean().default(false),
   })
-  .strict();
+  .strict()
+  .transform((value) => {
+    const defaultPermission = value.defaultPermission ?? (value.managed ? 'managed' : 'workspace-write');
+    return { ...value, defaultPermission, managed: defaultPermission === 'managed' };
+  });
 export type Rules = z.infer<typeof config> & { playbook?: import('../memory/playbooks').Playbook };
 export function rules(db: DatabaseSync, id: string, value?: unknown, token = '') {
   if (!db.prepare('SELECT 1 FROM workspaces WHERE id=?').get(id)) throw Error('工作区不存在');
@@ -98,17 +103,18 @@ export class TieredApproval {
   constructor(private cwd: string, _isolated: boolean, private rules: Rules) {}
 
   private path(base: string, value: unknown, directory = false) {
+    if (process.platform === 'win32' && typeof value === 'string') value = value.replaceAll('\\', '/');
     if (typeof value !== 'string' || !value.trim() || value.startsWith('~') ||
         /[\\\x00-\x1f]|(?:^|\/)\.\.(?:\/|$)|:\/\//.test(value)) return false;
     const target = resolve(base, value);
     if (target === this.cwd) return directory;
-    const path = relative(this.cwd, target);
+    const path = relative(this.cwd, target).replaceAll('\\', '/');
     if (!allowed(path)) return false;
     // Check each ancestor, including dangling links and missing directories of new files.
     let current = this.cwd;
     for (const part of path.split('/')) {
       current = join(current, part);
-      const local = relative(this.cwd, current);
+      const local = relative(this.cwd, current).replaceAll('\\', '/');
       if (risky(local, this.rules) || risky(local + '/', this.rules)) return false;
       const stat = lstatSync(current, { throwIfNoEntry: false });
       if (stat?.isSymbolicLink() || (stat && !stat.isDirectory() && !stat.isFile())) return false;
@@ -121,12 +127,13 @@ export class TieredApproval {
     // unrecognized subcommands require a separate decision, even in managed mode.
     if (typeof cmd !== 'string' || !cmd.trim() || cmd.length > 3000 || /[\r\n]/.test(cmd)) return 2;
     const parts = cmd.split('&&').map((v) => v.trim());
-    const standard = (part: string) => /^git (?:status|diff(?: --check)?)$/.test(part) || part === this.rules.verify;
+    const standard = (part: string) => /^git (?:status|diff(?: --check)?)$/.test(part) ||
+      (this.rules.managed && part === this.rules.verify);
     for (const part of parts) {
       if (!/^[\w./@ -]+$/.test(part)) return 2;
       if (standard(part)) continue;
       if (/^(?:npm|pnpm) (?:test|(?:run )?(?:build|test|lint|check|typecheck))$/.test(part) ||
-          part === 'node --test' || part === 'tsc --noEmit') continue;
+          ['node --test', 'tsc --noEmit', 'pytest', 'go test', 'go test ./...'].includes(part)) continue;
       const [tool, ...args] = part.split(/ +/);
       if (!['rg', 'ls', 'cat', 'mkdir'].includes(tool)) return 2;
       for (const arg of args) {
@@ -145,7 +152,7 @@ export class TieredApproval {
     if (['additionalPermissions', 'permissions', 'grantRoot', 'networkApprovalContext',
          'dangerouslyDisableSandbox', 'allow_unsandboxed'].some((key) => input[key] != null)) return 2;
     try {
-      if (realpathSync(this.cwd) !== this.cwd) return 2;
+      if (realpathSync.native(this.cwd) !== this.cwd) return 2;
       let base = this.cwd;
       if (input.cwd !== undefined) {
         if (!this.path(this.cwd, input.cwd, true)) return 2;

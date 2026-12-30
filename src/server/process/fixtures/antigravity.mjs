@@ -36,7 +36,9 @@ process.stdin.on('data', chunk => { buffer += chunk; let end; while ((end = buff
     const proof = material.evidence?.[0];
     if (!proof?.checkpoint || proof.command !== 'node --test' || !material.diff.includes('version.txt') ||
         prompt.includes('WRITER_PRIVATE') || prompt.includes('sk-' + 'z'.repeat(36))) process.exit(2);
-    if (!prompt.includes('只读审查') || !prompt.includes('不要执行任何 Shell、终端或 git 命令') ||
+    if (/[/\\]control-copy-[a-f0-9-]{36}$/.test(process.cwd())) {
+      if (!prompt.includes('独立审查副本') || existsSync('.git') || state.turns) process.exit(2);
+    } else if (!prompt.includes('只读审查') || !prompt.includes('不要执行任何 Shell、终端或 git 命令') ||
         !prompt.includes('不要调用需要审批的工具') || !prompt.includes('不要修改文件')) process.exit(2);
     finish(r, task.includes('EMPTY_REVIEW') ? '' : task.includes('INVALID_REVIEW') ? 'Looks good' : 'PASS\n' + proof.checkpoint);
   }

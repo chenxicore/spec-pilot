@@ -75,7 +75,7 @@ export class RoleThreadPool {
   async run(id: string, j: Job, emit: (v: Live) => void, signal?: AbortSignal, resume = false) {
     const graph = j.taskGraphId,
       role = j.roleId,
-      mode = role === 'execution' ? j.mode : 'read-only',
+      mode = j.mode ?? (role === 'execution' ? 'workspace-write' : 'read-only'),
       once = ephemeral({ ...j, mode }),
       warmOnly = warmOnlyLead(j),
       head = gitHead(j.workingDir);

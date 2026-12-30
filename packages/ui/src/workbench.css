@@ -6759,3 +6759,14 @@ details.mailQuestion {
   .pairTicket { grid-template-columns: minmax(0, 1fr); gap: 8px; text-align: center; }
   .pairTicket > svg, .pairTicket .shareCopy { margin-inline: auto; }
 }
+
+.permissionChoice .menu button[data-value="full-access"]:disabled,
+.permissionChoice .menu button[data-value="full-access"]:disabled small {
+  opacity: 1;
+  color: light-dark(#b64012, #ff9669);
+}
+.permissionChoice .menu button small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}

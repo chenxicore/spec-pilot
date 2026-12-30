@@ -12,6 +12,7 @@ import { tr, setLanguage, message } from './i18n';
 import { type Skill } from './capabilities';
 import { Capsule, openCapsule } from './capsule';
 import { Choice } from './choice';
+import { PermissionChoice } from './permission';
 import { Archive, Pin, Search, Check, Users, X, GitBranch, ChevronRight, ChevronDown } from 'lucide-react';
 import type { Preferences, AppUpdateInfo } from '../../desktop/src/index';
 import { Rail, Decisions, Branches, Settings } from './flow';
@@ -25,9 +26,6 @@ import {
   ArrowRight,
   ArrowUp,
   SlidersHorizontal,
-  ShieldCheck,
-  Eye,
-  Shield,
   Folder,
   FolderOpen,
   PanelRight,
@@ -378,7 +376,7 @@ function Workbench({ initial, appVersion }: { initial: Preferences; appVersion?:
     ? pinnedLead.model
     : agent?.id === draft.agent || !draft.agent ? draft.model : undefined;
   const isolation = draft.isolation ?? (tree ? 'worktree' : 'direct');
-  const access = useLive<{ execution: { readOnly: boolean }; managed: boolean }>(
+  const access = useLive<{ execution: { readOnly: boolean }; managed: boolean; defaultPermission?: Permission }>(
     active ? 'settings/' + active.id : '', 0, !!settings,
   ).data;
   const discussing = !!draft.discuss || (running && !!lastDetail.discuss);
@@ -386,10 +384,11 @@ function Workbench({ initial, appVersion }: { initial: Preferences; appVersion?:
     (!draft.race && !coordinated && !agent?.matrix.workspaceWrite);
   const permission = forcedRead ? 'read-only'
     : !admin ? (draft.permission === 'read-only' ? 'read-only' : 'workspace-write')
-    : draft.permission ?? (access?.managed ? 'managed' : 'workspace-write');
+    : (draft.permission === 'read-only' ? undefined : draft.permission) ?? access?.defaultPermission ??
+      (access?.managed ? 'managed' : 'workspace-write');
   const dispatch = running || current?.status === 'waiting_approval';
   const actual = dispatch ? (turns.find((n) => n.status === 'running' || n.status === 'waiting_approval') ?? turns.at(-1)) : undefined;
-  const shown = actual ? (details(actual).permission ?? (actual.writeAccess ? 'workspace-write' : 'read-only'))
+  const shown = actual ? (details(actual).approvalMode ?? details(actual).permission ?? (actual.writeAccess ? 'workspace-write' : 'read-only'))
     : permission;
   const steerable = admin && running && !activeBatch && actual?.status === 'running' && !!actual.writeAccess &&
     !actual.pending && details(actual).permission !== 'read-only' &&
@@ -1390,22 +1389,12 @@ function Workbench({ initial, appVersion }: { initial: Preferences; appVersion?:
               ]}
             />
           )}
-          <Choice
-            label={tr('permission')}
+          <PermissionChoice
             value={shown}
             onOpenChange={menuChanged}
-            disabled={!active || dispatch || !!forcedRead}
-            options={[
-              ['read-only', tr('readOnly')],
-              ['workspace-write', tr('defaultPermission')],
-              ...(admin ? [['managed', tr('managedPermission')] as [string, string]] : []),
-            ]}
-            optionIcon={(p) => p === 'read-only' ? <Eye /> : p === 'managed' ? <ShieldCheck /> : <Shield />}
-            hint={(p) =>
-              tr(p === 'read-only' ? 'readOnlyHint' : p === 'managed' ? 'managedHint' : 'writeHint') +
-              (agent?.windowsHost ? ' ' + tr('windowsBoundary') : '')
-            }
-            change={(p) => update({ permission: p as Permission })}
+            disabled={!active || dispatch || !!forcedRead || !admin}
+            windows={agent?.windowsHost}
+            change={(permission) => update({ permission })}
           />
           <div className="end">
             {running && (

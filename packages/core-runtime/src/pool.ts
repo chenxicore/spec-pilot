@@ -10,8 +10,8 @@ import {
 } from '../../../src/server/process/durable-process';
 import { setTimeout as wait } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, realpathSync, readFileSync, watch, type FSWatcher } from 'node:fs';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { lstatSync, mkdirSync, rmSync, readdirSync, writeFileSync, realpathSync, readFileSync, watch, type FSWatcher } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { providerAdapter } from '../../../src/services/provider-adapters';
 import { createAgentProtocol } from '../../../src/server/process/agent-protocol.mjs';
@@ -130,6 +130,27 @@ const keyOf = (k: Key) =>
   JSON.stringify([k.taskGraphId, k.roleId, k.workingDir, k.slot ?? '', k.provider ?? '', k.configHash ?? '']);
 export class WarmProcessPool {
   private entries = new Map<string, Entry>();
+  private copies = new Set<string>();
+  // Only the pool can mint a writable non-delivery root. Never trust a path supplied by a turn.
+  createCopy() {
+    const path = this.root + '-copy-' + randomUUID();
+    mkdirSync(path, { mode: 0o700 });
+    try {
+      writeFileSync(join(this.root, basename(path)), '', { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      rmSync(path, { recursive: true });
+      throw error;
+    }
+    this.copies.add(path);
+    return path;
+  }
+  async releaseCopy(path: string) {
+    if (!this.copies.has(path)) throw Error('无效的临时副本');
+    for (const e of this.entries.values()) if (e.key.workingDir === path) await this.remove(e);
+    rmSync(path, { force: true, recursive: true });
+    rmSync(join(this.root, basename(path)), { force: true });
+    this.copies.delete(path);
+  }
   private wal: DatabaseSync;
   private closed = false;
   private busy = new Set<string>();
@@ -144,7 +165,7 @@ export class WarmProcessPool {
     } = {},
   ) {
     mkdirSync(root, { recursive: true, mode: 0o700 });
-    this.root = realpathSync(root);
+    this.root = realpathSync.native(root);
     this.wal = new DatabaseSync(join(root, 'control.db'));
     this.wal.exec(
       'PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY,run TEXT,body TEXT); CREATE TABLE IF NOT EXISTS owners(id TEXT PRIMARY KEY,handle TEXT)',
@@ -194,6 +215,7 @@ export class WarmProcessPool {
       const meta = JSON.parse(String(row.handle));
       if (
         !meta.hasMcp &&
+        !meta.turn?.workingDir?.startsWith(this.root + '-copy-') &&
         meta.turn &&
         active.has(meta.turn.runId) &&
         readDurableRecord(h)?.status === 'running'
@@ -234,6 +256,14 @@ export class WarmProcessPool {
         await wait(100);
       }
       this.wal.prepare('DELETE FROM owners WHERE id=?').run(row.id);
+    }
+    // A copy is never resumed. Sweep only after the old process groups have exited.
+    const prefix = basename(this.root) + '-copy-';
+    for (const entry of readdirSync(this.root)) {
+      if (entry.startsWith(prefix) && /^[a-f0-9-]{36}$/.test(entry.slice(prefix.length))) {
+        rmSync(join(dirname(this.root), entry), { recursive: true, force: true });
+        rmSync(join(this.root, entry));
+      }
     }
   }
   adoptedConfig(run: string) {
@@ -313,6 +343,7 @@ export class WarmProcessPool {
     this.closed = true;
     await Promise.all([...this.entries.values()].map((e) => this.remove(e)));
     while (this.busy.size) await wait(10);
+    for (const path of this.copies) await this.releaseCopy(path);
     this.wal.close();
   }
   decide(key: Key, id: string, value: unknown) {
@@ -352,9 +383,11 @@ export class WarmProcessPool {
     });
   }
   async run(t: Turn, emit: (event: Live) => void = () => {}): Promise<Reply> {
-    if (t.roleId === 'review' && t.mode !== 'read-only') throw Error('独审仅允许只读模式');
+    const isolated = this.copies.has(t.workingDir);
+    if (t.roleId === 'review' && t.mode !== 'read-only' && !isolated) throw Error('独审原树仅允许只读模式');
+    if (t.roleId === 'thinking' && t.mode !== 'read-only' && !isolated) throw Error('调研原树仅允许只读模式');
     const warmOnly = warmOnlyLead(t);
-    if (warmOnly && (t.mode !== 'read-only' || t.archiveRef || t.lastTurnId))
+    if (warmOnly && ((!isolated && t.mode !== 'read-only') || t.archiveRef || t.lastTurnId))
       throw Error('AGY 主控仅允许只读热会话');
     if (ephemeral(t) && (t.sessionId || t.archiveRef || t.lastTurnId)) throw Error('一次性会话禁止续接');
     const key = keyOf(t),
@@ -362,7 +395,7 @@ export class WarmProcessPool {
     const outside = (a: string, b: string) =>
       isAbsolute(relative(a, b)) || relative(a, b) === '..' || relative(a, b).startsWith('..' + sep);
     if (
-      realpathSync(t.workingDir) !== t.workingDir ||
+      realpathSync.native(t.workingDir) !== t.workingDir ||
       !outside(t.workingDir, this.root) ||
       !outside(this.root, t.workingDir)
     )

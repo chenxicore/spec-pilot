@@ -458,3 +458,22 @@ test('team takeover is localized and only offers enabled built-ins matching the 
     assert(!hasChoice('worker', 'waiting_approval', 0, 'blocked', { matrix: { readOnly: false } }));
   }
 });
+
+test('permission selector: two available choices and a disabled full-access warning, legacy read only', async () => {
+  const { PermissionChoice } = await import('../src/permission');
+  const { setLanguage, tr } = await import('../src/i18n');
+  const label = (value: 'managed' | 'workspace-write' | 'read-only') =>
+    renderToStaticMarkup(createElement(PermissionChoice, { value, change() {} }));
+  assert.match(label('managed'), /帮我批准/);
+  assert.match(label('workspace-write'), /请求批准/);
+  assert.match(label('read-only'), /只读/);
+  try {
+    setLanguage('en-US');
+    assert.match(label('managed'), /Approve for me/);
+    assert.match(label('workspace-write'), /Ask for approval/);
+    assert.equal(tr('fullPermission'), 'Full access');
+    assert.match(tr('fullHint'), /Unavailable/);
+  } finally {
+    setLanguage('zh-CN');
+  }
+});

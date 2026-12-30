@@ -179,7 +179,7 @@ export async function phase12d(
   }));
   await banner.locator('button').click();
   await button(zh.permission).click();
-  await compose.locator('.permissionChoice [role=option]').last().click();
+  await compose.locator('.permissionChoice [data-value=managed]').click();
   await openRace();
   assert.equal(await button(zh.permission).innerText(), zh.managedPermission);
   await picker.getByText('2/3').waitFor();
@@ -234,8 +234,18 @@ export async function phase12d(
   assert.equal(await modes.count(), 3);
   await modes.filter({ hasText: zh.managedPermission }).click();
   assert.equal(await button(zh.permission).innerText(), zh.managedPermission);
-  await button(zh.permission).click();
-  await modes.first().click();
+  const restrict = async (readOnly: boolean) => {
+    await button(zh.settings).click();
+    await button(zh.orchestration).click();
+    await page.locator('details.advanced summary').click();
+    const saved = page.waitForResponse(r => r.url().includes('/api/settings/') && r.request().method() === 'POST');
+    await page.locator('.roleColumns input[type=checkbox]').setChecked(readOnly);
+    assert((await saved).ok());
+    await button(zh.backToApp).click();
+    await button(zh.permission).filter({ hasText: readOnly ? zh.readOnly : zh.managedPermission }).waitFor();
+  };
+  await restrict(true);
+  assert(await button(zh.permission).isDisabled());
   assert.equal(await button(zh.permission).innerText(), zh.readOnly);
   assert.equal(await compose.locator('.raceLead').innerText(), 'AGY');
   await submit(label(zh.raceSynthesize), '如何兼顾查询速度与数据时效？请只给方案，不修改文件。');
@@ -333,8 +343,8 @@ export async function phase12d(
   console.log({ answerCount: answers.length, synthesisRetained: true, emptyTrees: 0, unlocked: true });
   await button(zh.newChat).click();
   await pick(['plan-cache', 'plan-fresh']);
-  await button(zh.permission).click();
-  await modes.first().click();
+  assert(await button(zh.permission).isDisabled());
+  assert.equal(await button(zh.permission).innerText(), zh.readOnly);
   await input.fill('如何兼顾查询速度与数据时效？os-proof');
   await input.press('Enter');
   await compose.locator('.stopTurn').waitFor();
@@ -358,6 +368,7 @@ export async function phase12d(
   assert(await filesTab.isVisible(), 'race cleanup must preserve the active file panel');
   console.log({ queuedRace: true, filesTabRetained: true });
   if (await panel.isVisible()) await button(zh.closeResults).click();
+  await restrict(false);
   await button(zh.newChat).click();
   await page.evaluate(async () => {
     const id = (await (await fetch('/api/state')).json()).workspaces[0].id;

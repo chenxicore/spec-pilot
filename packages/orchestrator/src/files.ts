@@ -58,20 +58,35 @@ export function safe(bytes: Buffer, token: Redactions) {
     return true;
   }
 }
+export const maxFileBytes = 2 ** 21;
+class ExcludedFile extends Error {}
+
 export function file(root: string, path: string, token: Redactions) {
-  if (!allowed(path) || !safe(Buffer.from(path), token)) throw Error('文件路径无效');
+  if (!allowed(path) || !safe(Buffer.from(path), token)) throw new ExcludedFile('文件路径无效');
   const target = resolve(root, path);
   if (!policy.inside(root, target) || realpathSync.native(target) !== target) throw Error('文件越界');
   const fd = openSync(target, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.size > 2 ** 21 || stat.nlink !== 1 || realpathSync.native(target) !== target)
+    if (!stat.isFile() || stat.nlink !== 1 || realpathSync.native(target) !== target)
       throw Error('文件不可用');
+    if (stat.size > maxFileBytes) throw new ExcludedFile('文件不可用');
     const bytes = readFileSync(fd);
-    if (!safe(bytes, token)) throw Error('文件已隐藏');
+    if (bytes.length > maxFileBytes) throw new ExcludedFile('文件不可用');
+    if (!safe(bytes, token)) throw new ExcludedFile('文件已隐藏');
     return bytes;
   } finally {
     closeSync(fd);
+  }
+}
+// Only initial projection may omit inaccessible or policy-excluded inputs. Verification stays strict.
+export function projectionFile(root: string, path: string, token: Redactions) {
+  try {
+    return file(root, path, token);
+  } catch (error) {
+    if (error instanceof ExcludedFile || ['ENOENT', 'EACCES', 'EPERM'].includes((error as NodeJS.ErrnoException).code!))
+      return undefined;
+    throw error;
   }
 }
 type Stamp = { stamp: string; blob?: string };
