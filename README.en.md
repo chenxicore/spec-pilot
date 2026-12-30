@@ -123,3 +123,9 @@ src/              Shared security boundaries, credential redaction, execution sa
 - SpecPilot targets local workspaces and binds its control API to `127.0.0.1` by default.
 - Remote access requires a trusted HTTPS reverse proxy (such as Tailscale Serve) and enforces one-time pairing codes, `HttpOnly` session cookies, CSRF headers, and admin/operator permission scopes.
 - Sandbox boundaries: Codex write mode disables tool network access and excludes shared temp directories; other write-capable CLIs run under host filesystem isolation with private temp directories while retaining provider network access. Use a dedicated OS user or container for stricter isolation requirements.
+
+---
+
+## License
+
+Released under the [MIT License](./LICENSE).
