@@ -1,9 +1,11 @@
 /// <reference path="./semver.d.ts" />
+import { drainWindowsTree, signalTree } from '../../../src/server/process/process-tree.mjs';
+import { cliLaunch, findExecutable } from '../../../src/server/process/cli-launch.mjs';
 import { codexHome } from './codex-home';
 import { valid, gt } from 'semver';
 import { interactionSafe } from '../../../src/server/process/workspace-interaction.mjs';
-import { accessSync, constants, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
-import { delimiter, isAbsolute, join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { channel } from 'node:diagnostics_channel';
 import { setTimeout as delay } from 'node:timers/promises';
 import { spawn, spawnSync } from 'node:child_process';
@@ -27,17 +29,7 @@ import { profiles, builtins, type Builtin as Provider } from './profiles';
 export function executable(id: Provider) {
   return findExecutable(profiles[id].command);
 }
-export function findExecutable(command: string, searchPath = process.env.PATH || '') {
-  if (!/^[a-z][a-z0-9-]*$/.test(command)) throw Error('Invalid executable');
-  for (const dir of searchPath.split(delimiter)) {
-    if (!isAbsolute(dir)) continue;
-    const path = join(dir, command);
-    try {
-      accessSync(path, constants.X_OK);
-      if (statSync(path).isFile()) return realpathSync(path);
-    } catch {}
-  }
-}
+export { findExecutable };
 // Status may be written to stderr and include a masked key. Never return the output.
 export function codexLoginState(result?: {
   status: number | null;
@@ -57,15 +49,16 @@ export type CatalogTools = { path: string; resolve: (command: string) => string 
 const probeExit = channel('specpilot.catalog.exit');
 async function inspect(file: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, timeout: number) {
   const grouped = process.platform !== 'win32';
-  const child = spawn(file, args, { cwd, env, detached: grouped, stdio: ['ignore', 'pipe', 'pipe'] });
-  const group = child.pid && grouped ? -child.pid : undefined;
+  const cli = cliLaunch(file, args);
+  const child = spawn(cli.file, cli.args, { cwd, env, windowsHide: true, windowsVerbatimArguments: cli.windowsVerbatimArguments, detached: grouped, stdio: ['ignore', 'pipe', 'pipe'] });
+  const group = child.pid;
   let stdout = '',
     stderr = '',
     bytes = 0,
     failed = false;
   function kill() {
     try {
-      if (group) process.kill(group, 'SIGKILL');
+      if (group) signalTree(group, 'SIGKILL');
       else child.kill('SIGKILL');
     } catch (e) {
       // Darwin can briefly return EPERM for a group containing only exiting processes.
@@ -93,14 +86,15 @@ async function inspect(file: string, args: string[], cwd: string, env: NodeJS.Pr
   const timer = setTimeout(stop, timeout);
   const status = await new Promise<number | null>((done) => {
     child.once('error', () => done(null));
-    child.once('exit', kill);
+    if (grouped) child.once('exit', kill);
     child.once('close', done);
   });
   clearTimeout(timer);
-  if (group) {
+  if (group && !grouped) await drainWindowsTree(group);
+  else if (group) {
     for (let i = 0; ; i++) {
       try {
-        process.kill(group, 0);
+        signalTree(group, 0);
       } catch (e) {
         if ((e as NodeJS.ErrnoException).code === 'ESRCH') break;
         if ((e as NodeJS.ErrnoException).code !== 'EPERM') throw e;
@@ -108,7 +102,7 @@ async function inspect(file: string, args: string[], cwd: string, env: NodeJS.Pr
       if (i === 50) throw Error('CLI probe still active');
       await delay(20);
     }
-    probeExit.publish({ file, group });
+    probeExit.publish({ file, group: -group });
   }
   return { status: failed ? null : status, stdout, stderr };
 }
@@ -118,9 +112,18 @@ export async function probeLocalProviders(directory: string, tools?: CatalogTool
   return Promise.all(
     builtins.map(async (id) => {
       const path = tools ? tools.resolve(profiles[id].command) : executable(id);
-      const probeHome = id === 'codex' && path ? codexHome(directory, false) : undefined;
+      let probeHome: string | undefined;
+      let loginLinkDenied = false;
+      if (id === 'codex' && path) {
+        try { probeHome = codexHome(directory, false); }
+        catch (error) {
+          if (process.platform !== 'win32' || (error as NodeJS.ErrnoException).code !== 'EPERM') throw error;
+          // Missing symlink privilege must not disable unrelated Agents or copy login data.
+          loginLinkDenied = true;
+        }
+      }
       const read = (args: string[]) =>
-        path
+        path && !loginLinkDenied
           ? inspect(
               path,
               args,
@@ -161,6 +164,7 @@ export async function probeLocalProviders(directory: string, tools?: CatalogTool
         auth,
         version,
         executable: !!path,
+        ...(loginLinkDenied ? { loginLinkDenied: true } : {}),
         available,
         flags: [] as string[],
         name: profiles[id].name,
@@ -349,7 +353,13 @@ export async function probeCliProviders(
               path,
               ['--version'],
               home,
-              { PATH: tools?.path ?? process.env.PATH, HOME: home, TMPDIR: home },
+              {
+                PATH: tools?.path ?? process.env.PATH, HOME: home, TMPDIR: home,
+                ...(process.platform === 'win32' ? {
+                  SystemRoot: process.env.SystemRoot, USERPROFILE: home, TMP: home, TEMP: home,
+                  NoDefaultCurrentDirectoryInExePath: '1',
+                } : {}),
+              },
               // First launch after an explicit install can incur an OS security scan.
               c.id === justInstalled ? 1800 : 900,
             );
@@ -424,7 +434,9 @@ export function automaticProvider(control: string, enabled: (p: Provider) => boo
   const codex = executable('codex');
   if (codex && enabled('codex')) {
     mkdirSync(control, { recursive: true, mode: 0o700 });
-    const result = spawnSync(codex, ['login', 'status'], {
+    const cli = cliLaunch(codex, ['login', 'status']);
+    const result = spawnSync(cli.file, cli.args, {
+      windowsHide: true, windowsVerbatimArguments: cli.windowsVerbatimArguments,
       cwd: control,
       timeout: 1500,
       maxBuffer: 65536,

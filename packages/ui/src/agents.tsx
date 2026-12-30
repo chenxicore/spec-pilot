@@ -30,6 +30,8 @@ type Update = {
   upgradeCommand: string | null;
 };
 export type ProviderInfo = {
+  windowsHost?: boolean;
+  loginLinkDenied?: boolean;
   id: string;
   name: string;
   driver: string;
@@ -661,6 +663,7 @@ function AgentDetails({
           <small className="end">{error || tr(saving ? 'autoSaving' : 'autoSaved')}</small>
         </div>
         <small>{[a.version, a.path, tr(a.auth)].filter(Boolean).join(' · ')}</small>
+        {a.loginLinkDenied && <small role="alert">{tr('windowsLoginLink')}</small>}
         <section className="prefCard">
           <strong>{tr('preferredMode')}</strong>
           {a.dual ? (
@@ -674,7 +677,7 @@ function AgentDetails({
                 ? 'piHint'
                 : a.id === 'copilot'
                   ? 'copilotHint'
-                  : 'cliHint',
+                  : a.windowsHost ? 'windowsBoundary' : 'cliHint',
             )}
           </small>
           <div className="defaultModel">

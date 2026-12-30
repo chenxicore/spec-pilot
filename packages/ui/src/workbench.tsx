@@ -1401,7 +1401,10 @@ function Workbench({ initial, appVersion }: { initial: Preferences; appVersion?:
               ...(admin ? [['managed', tr('managedPermission')] as [string, string]] : []),
             ]}
             optionIcon={(p) => p === 'read-only' ? <Eye /> : p === 'managed' ? <ShieldCheck /> : <Shield />}
-            hint={(p) => tr(p === 'read-only' ? 'readOnlyHint' : p === 'managed' ? 'managedHint' : 'writeHint')}
+            hint={(p) =>
+              tr(p === 'read-only' ? 'readOnlyHint' : p === 'managed' ? 'managedHint' : 'writeHint') +
+              (agent?.windowsHost ? ' ' + tr('windowsBoundary') : '')
+            }
             change={(p) => update({ permission: p as Permission })}
           />
           <div className="end">

@@ -1,13 +1,13 @@
 import { registerSearch, migrateSearch } from './search';
 import { DatabaseSync } from 'node:sqlite';
-import { join, resolve, dirname } from 'node:path';
+import { join, resolve, dirname, relative } from 'node:path';
 import { homedir } from 'node:os';
 import { chmodSync, existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { localContextPathPolicy as policy } from '../../../src/services/conversation-file-context';
 
 export function protect(path: string) {
   const legacy = join(homedir(), '.local/share/specpilot/data');
-  if (policy.inside(legacy, path) || policy.inside(path, legacy) || /(^|\/)\.specpilot(\/|$)/i.test(path))
+  if (policy.inside(legacy, path) || policy.inside(path, legacy) || /(^|[\\/])\.specpilot([\\/]|$)/i.test(path))
     throw Error('保留路径');
 }
 export function dataRoot(
@@ -17,7 +17,7 @@ export function dataRoot(
   protect(root);
   let parent = root;
   while (!existsSync(parent)) parent = dirname(parent);
-  protect(resolve(realpathSync(parent), root.slice(parent.length + 1)));
+  protect(resolve(realpathSync(parent), relative(parent, root)));
   mkdirSync(root, { recursive: true, mode: 0o700 });
   return realpathSync(root);
 }
@@ -35,7 +35,7 @@ export function transaction<T>(db: DatabaseSync, fn: () => T) {
 export function database(root: string) {
   const path = join(root, 'specpilot.db');
   const db = new DatabaseSync(path);
-  chmodSync(path, 0o600);
+  if (process.platform !== 'win32') chmodSync(path, 0o600);
   db.exec(
     'PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL',
   );

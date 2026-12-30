@@ -15,7 +15,7 @@ import {
   mkdirSync,
   writeFileSync,
 } from 'node:fs';
-import { isAbsolute, join, resolve, basename } from 'node:path';
+import { isAbsolute, join, resolve, basename, posix } from 'node:path';
 import { localContextPathPolicy as policy } from '../../../src/services/conversation-file-context';
 import {
   containsCredentialMarker,
@@ -39,9 +39,10 @@ export function workspace(path: string, root: string) {
 export function allowed(path: string) {
   return (
     !!path &&
+    (process.platform !== 'win32' || !/(?:[:<>"|?*]|[. ](?:\/|$)|(?:^|\/)(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|\/|$))/i.test(path)) &&
     !isAbsolute(path) &&
     !/[\\%\x00-\x1f]/.test(path) &&
-    !path.split('/').some((p) => !p || p.startsWith('.') || p === 'node_modules') &&
+    !path.split('/').some((p) => !p || p.startsWith('.') || (process.platform === 'win32' ? p.toLowerCase() : p) === 'node_modules') &&
     !policy.sensitive(path) &&
     !containsCredentialMarker(path)
   );
@@ -78,8 +79,8 @@ type Snapshot = Map<string, Stamp>;
 const visible = (path: string) =>
   allowed(path) && !path.split('/').some((p) => p === 'coverage' || p === 'vendor');
 async function git(root: string, args: string[], maxBuffer = 16 * 1024 * 1024) {
-  const { argv, env } = invocation(root, args);
-  const { stdout } = await promisify(execFile)('git', argv, {
+  const { file, argv, env } = invocation(root, args);
+  const { stdout } = await promisify(execFile)(file, argv, {
     cwd: root,
     timeout: 15000,
     maxBuffer,
@@ -100,7 +101,7 @@ export async function directoryTree(root: string, token: Redactions) {
     if ((await realpath(absolute)) !== absolute) throw Error('文件越界');
     for await (const item of await opendir(absolute)) {
       if (--budget <= 0 || entries.length >= 2000 || bytes <= 0) break;
-      const path = join(dir, item.name);
+      const path = posix.join(dir, item.name);
       if (!allowed(path) || !safe(Buffer.from(path), token)) continue;
       if (item.isDirectory()) queue.push(path);
       else if (item.isFile()) {
@@ -279,7 +280,7 @@ export async function snapshot(root: string): Promise<Snapshot> {
     if ((await realpath(absolute)) !== absolute) throw Error('工作区路径已改变');
     const paths: string[] = [];
     for (const item of await readdir(absolute, { withFileTypes: true })) {
-      const path = join(dir, item.name);
+      const path = posix.join(dir, item.name);
       if (!visible(path) || item.isSymbolicLink()) continue;
       if (item.isDirectory()) await walk(path);
       else if (item.isFile()) paths.push(path);

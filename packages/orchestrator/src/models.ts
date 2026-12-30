@@ -1,3 +1,4 @@
+import { signalTree, drainWindowsTree } from '../../../src/server/process/process-tree.mjs';
 import { codexHome } from '../../core-runtime/src/codex-home';
 import { z } from 'zod';
 import { fork } from 'node:child_process';
@@ -63,9 +64,10 @@ export function modelProxies(base: NodeJS.ProcessEnv, secrets: string[]) {
 }
 
 async function reap(group: number) {
+  if (process.platform === 'win32') return drainWindowsTree(group);
   for (let i = 0; i < 100; i++) {
     try {
-      process.kill(-group, i === 0 ? 'SIGKILL' : 0);
+      signalTree(group, i === 0 ? 'SIGKILL' : 0);
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === 'ESRCH') return;
       if ((e as NodeJS.ErrnoException).code !== 'EPERM') throw e;
@@ -124,6 +126,7 @@ async function probe(
       child.once('close', resolve);
     });
     signal.removeEventListener('abort', stop);
+    if (process.platform === 'win32' && child.pid) await drainWindowsTree(child.pid);
     if (!group) return empty;
     await reap(group);
     lifecycle.publish({ id, group, pid: child.pid });

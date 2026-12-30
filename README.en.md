@@ -38,9 +38,9 @@ SpecPilot is a **local multi-agent engineering workbench** for individual develo
 | Platform | Distribution | Notes |
 |---|---|---|
 | **macOS (Apple Silicon)** | Full Desktop App (`.dmg`) | Includes local Bridge, full multi-agent orchestration, previews, and integrated terminals |
-| **Windows (x64)** | Thin Desktop Client (`Setup.exe`) | Per-user installer (no admin required) connecting to remote Mac / Linux / WSL2 hosts |
+| **Windows (x64)** | Full desktop (Windows validation pending) | This branch starts a local Bridge without WSL2. Use `--thin` for remote hosts only. |
 | **Linux (x86_64 / arm64)** | Headless Host CLI | Run `specpilot serve` on Linux servers and control remotely from desktop or mobile browsers |
-| **iOS / Android** | Mobile Browser / PWA | Pair with a remote-enabled Mac or Linux host with touch-optimized drawers and diff annotations |
+| **iOS / Android** | Mobile Browser / PWA | Pair with a remote-enabled Mac, full Windows desktop or Linux host with touch-optimized drawers and diff annotations |
 
 ---
 
@@ -64,6 +64,8 @@ Download the installer and matching `.sha256` file from [GitHub Releases](https:
 
 - **macOS (Apple Silicon)**: Download `SpecPilot-<version>-macOS-arm64.dmg`, verify SHA-256, and drag `SpecPilot.app` to Applications.
 - **Windows (x64)**: Download `SpecPilot-Setup-<version>-Windows-x64.exe`, verify SHA-256, and run the per-user installer (unsigned executable; Windows SmartScreen may ask for confirmation on first run).
+
+> Check the release notes: older installers are thin clients. The full host needs Git for Windows and an authenticated native CLI (Codex, Claude Code or Antigravity). Sign-in links may require symbolic link privileges. Use Settings → Remote & Hosts to configure Tailscale Serve for mobile pairing or switch to a Mac / Linux / WSL2 host.
 
 ### Option 3: Build & Run from Source
 
@@ -132,7 +134,8 @@ src/              Shared security boundaries, credential redaction, execution sa
 
 - SpecPilot targets local workspaces and binds its control API to `127.0.0.1` by default.
 - Remote access requires a trusted HTTPS reverse proxy (such as Tailscale Serve) and enforces one-time pairing codes, `HttpOnly` session cookies, CSRF headers, and admin/operator permission scopes.
-- Sandbox boundaries: Codex write mode disables tool network access and excludes shared temp directories; other write-capable CLIs run under host filesystem isolation with private temp directories while retaining provider network access. Use a dedicated OS user or container for stricter isolation requirements.
+- macOS / Linux sandbox boundaries: Codex write mode disables tool network access and excludes shared temp directories; other write-capable CLIs run under host filesystem isolation with private temp directories while retaining provider network access. Use a dedicated OS user or container for stricter isolation requirements.
+- Windows: run trusted projects only. `auto` retains path checks, private temp directories and execution limits, not OS file or network isolation. Reviews rely on protocol and tool permissions. `SPECPILOT_EXECUTION_SANDBOX=required` rejects execution without OS isolation.
 
 ---
 

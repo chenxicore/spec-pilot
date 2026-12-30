@@ -4,8 +4,22 @@ import { lstatSync, readFileSync, symlinkSync, existsSync, writeFileSync } from 
 import { join } from 'node:path';
 import { fixture } from '../../core-runtime/test/fixture';
 import { startBridge } from '../../orchestrator/src/index';
-import { hostOrigin, hostStore } from '../src/hosts';
+import { confirmWindowsHost, hostOrigin, hostStore } from '../src/hosts';
 import { picker } from '../src/picker';
+
+test('Windows host consent persists only after acceptance and only for that data root', async () => {
+  const { base, workingDir } = fixture();
+  const marker = join(base, 'windows-host-ack');
+  assert.equal(await confirmWindowsHost(base, async () => false), false);
+  assert(!existsSync(marker));
+  assert.equal(await confirmWindowsHost(base, async () => true), true);
+  assert.equal(await confirmWindowsHost(base, async () => assert.fail('asked twice')), true);
+  assert.equal(await confirmWindowsHost(workingDir, async () => false), false);
+  writeFileSync(marker, 'no');
+  assert.equal(await confirmWindowsHost(base, async () => false), false);
+  assert.equal(await confirmWindowsHost(base, async () => true), true);
+  assert.equal(await confirmWindowsHost(base, async () => assert.fail('asked twice')), true);
+});
 
 test('host URLs are strictly origins; cleartext is limited to explicit loopback ports', () => {
   for (const url of [

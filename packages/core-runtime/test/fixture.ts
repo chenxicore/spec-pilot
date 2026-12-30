@@ -1,6 +1,6 @@
 import { mkdtempSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export function fixture(behavior: object = {}) {
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'sp-test-')));
@@ -25,5 +25,5 @@ export function fixture(behavior: object = {}) {
     );
   }
   writeFileSync(join(workingDir, 'fixture-behavior.json'), JSON.stringify(behavior));
-  return { base, workingDir, root: join(base, 'data'), path: base + ':' + process.env.PATH };
+  return { base, workingDir, root: join(base, 'data'), path: base + delimiter + process.env.PATH };
 }

@@ -1,3 +1,4 @@
+import { treeGone } from './process-tree.mjs';
 import type { WorkspaceInteraction, WorkspaceAnswers } from '../../domain/project/workspace-interaction';
 import { interactionSafe, normalizeQuestions, validQuestionAnswers } from './workspace-interaction.mjs';
 import type { AgentTransport, AgentWireFormat } from './agent-protocol.mjs';
@@ -5,7 +6,7 @@ import { createPublicEventReader } from './public-event-journal.mjs';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AgentProcessHandle } from '../../domain/project/types';
 import type { AgentRunIdentity } from '../../domain/project/run-identity';
@@ -38,7 +39,7 @@ export class DurableProcessError extends Error {
 }
 function atomic(path: string, value: string) { writeFileSync(`${path}.tmp`, value, { mode: 0o600 }); renameSync(`${path}.tmp`, path); }
 function directory(handle: AgentProcessHandle) {
-  if (!handle.recordPath || !/^[a-f0-9-]{36}$/.test(handle.runToken) || resolve(handle.recordPath) !== handle.recordPath || !handle.recordPath.endsWith(`/${handle.runToken}`)) return undefined;
+  if (!handle.recordPath || !/^[a-f0-9-]{36}$/.test(handle.runToken) || resolve(handle.recordPath) !== handle.recordPath || basename(handle.recordPath) !== handle.runToken) return undefined;
   return handle.recordPath;
 }
 export function readDurableRecord(handle: AgentProcessHandle): DurableRecord | undefined {
@@ -70,7 +71,7 @@ export function reapDurableTaskContext(handle: AgentProcessHandle, record?: Dura
   record ??= readDurableRecord(handle);
   if (!record) return false;
   const group = record.taskContextProcessGroup;
-  if (record.status !== 'exited' && (!record.taskContext || !group || !Number.isSafeInteger(group) || group <= 1 || !processIsGone(record.pid) || !processIsGone(-group))) return false;
+  if (record.status !== 'exited' && (!record.taskContext || !group || !Number.isSafeInteger(group) || group <= 1 || !processIsGone(record.pid) || !treeGone(group))) return false;
   try {
     for (const { location, path } of paths) if (!record.taskContext || record.taskContext === location) cleanupTaskContextDirectory(path);
     return true;
@@ -192,14 +193,16 @@ export async function runDurableProcess(input: DurableInvocation & { command: st
     if (taskContext) invocation = input.prepareTaskContext!(taskContext);
     const relayLease = options.relayLease === true && !options.deadlineAt && !options.run &&
       !invocation.outputFormat && input.command === process.execPath && invocation.args.length === 1 &&
-      invocation.args[0].endsWith('/relay.mjs') ? input.timeout : undefined;
+      /[\\/]relay\.mjs$/.test(invocation.args[0]) ? input.timeout : undefined;
     atomic(join(root, 'request.json'), JSON.stringify({ relayLease, command: input.command, args: invocation.args, interactionTimeoutMs: options.interactionTimeoutMs, readOnlySandbox: input.readOnlySandbox, workspaceSandbox: input.workspaceSandbox, workspaceNetwork: input.workspaceNetwork, workspaceSocket: input.workspaceSocket, captureToolOutput: input.captureToolOutput === true && !invocation.outputFormat, outputFormat: invocation.outputFormat, transport: invocation.transport, claudeSession: options.claudeSession, antigravitySession: options.antigravitySession, fallback: invocation.fallback ?? input.fallback, callRecordId: options.callRecord?.id, publicEvents: Boolean(options.onEvent), taskContext: taskContextLocation }));
   } catch (error) {
     if (taskContext) cleanupTaskContextDirectory(taskContext);
     throw error;
   }
   const startedAt = new Date().toISOString();
-  const child = spawn(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'agent-supervisor.mjs'), root, runToken], { env: { ...input.env, SPECPILOT_CALL_REDACTIONS: JSON.stringify(options.redactions || options.callRecord?.secrets || []) }, cwd: input.cwd, detached: true, stdio: 'ignore' });
+  const child = spawn(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'agent-supervisor.mjs'), root, runToken], { windowsHide: true, env: { ...input.env,
+    ...(process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot, ELECTRON_RUN_AS_NODE: '1',
+      SPECPILOT_EXECUTION_SANDBOX: process.env.SPECPILOT_EXECUTION_SANDBOX } : {}), SPECPILOT_CALL_REDACTIONS: JSON.stringify(options.redactions || options.callRecord?.secrets || []) }, cwd: input.cwd, detached: true, stdio: 'ignore' });
   let startError: Error | undefined;
   child.on('error', error => { startError = error; });
   child.unref();

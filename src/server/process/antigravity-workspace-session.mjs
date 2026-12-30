@@ -1,7 +1,7 @@
 // Native AGY history is mutable. Every run gets a disposable private data root;
 // only a successful, bounded, credential-free snapshot may become a resume source.
 import { constants, openSync, closeSync, fstatSync, lstatSync, readFileSync, writeFileSync, mkdirSync, opendirSync, realpathSync, existsSync, symlinkSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { providerCredentialPattern } from './credential-markers.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { interactionSafe } from './workspace-interaction.mjs';
@@ -53,11 +53,11 @@ export function antigravityArchive(root, source, projectId, binding, id, secrets
 }
 export function prepareAntigravitySession(options, directory, cwd, invocation, record, secrets = []) {
   const rel = relative(realpathSync(cwd), realpathSync(directory));
-  if (rel !== '..' && !rel.startsWith('..' + sep)) throw new Error('AGY 会话控制目录须位于工作区外');
+  if (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep)) throw new Error('AGY 会话控制目录须位于工作区外');
   const base = join(realpathSync(invocation.env.TMPDIR), 'agy-context');
   mkdirSync(base, { mode: 0o700 });
-  // Authentication remains in the user's normal HOME and is read-only under the
-  // existing OS sandbox. Native state goes exclusively into disposable scratch.
+  // Authentication stays in the original HOME. Only OS-sandboxed hosts can
+  // enforce read-only links; native session state always goes into scratch.
   const userConfig = join(invocation.env.HOME || '', '.gemini');
   for (const name of ['config', 'oauth_creds.json', 'google_accounts.json', 'installation_id', 'settings.json']) {
     const source = join(userConfig, name);

@@ -1,3 +1,4 @@
+import { cliLaunch } from '../../../src/server/process/cli-launch.mjs';
 // Child stays in the durable supervisor's group. Only the current turn's
 // incoming wire frames are retained in memory, never persisted as raw logs.
 import { connect, createServer } from 'node:net';
@@ -35,7 +36,8 @@ function bind(peer, initial) {
         )
           process.exit(1);
       }
-      child = spawn(m.command, m.args, { env: m.env, stdio: ['pipe', 'pipe', 'ignore'] });
+      const cli = cliLaunch(m.command, m.args);
+      child = spawn(cli.file, cli.args, { windowsHide: true, windowsVerbatimArguments: cli.windowsVerbatimArguments, env: m.env, stdio: ['pipe', 'pipe', 'ignore'] });
       child.on('error', () => process.exit(1));
       child.stdin.on('error', () => process.exit(1));
       child.on('close', (code) => (socket ? socket.end(() => process.exit(code ?? 1)) : process.exit(1)));

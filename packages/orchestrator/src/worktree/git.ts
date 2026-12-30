@@ -6,9 +6,9 @@ import { invocation } from './policy';
 import { file, allowed, safe } from '../files';
 
 export function git(cwd: string, args: string[], input?: Buffer, index?: string) {
-  const { env, argv } = invocation(cwd, args, index);
+  const { file, env, argv } = invocation(cwd, args, index);
   try {
-    return execFileSync('git', argv, {
+    return execFileSync(file, argv, {
       cwd,
       env,
       input,

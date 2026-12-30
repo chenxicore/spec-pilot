@@ -3,7 +3,7 @@ import { dataRoot } from './db';
 import { hostPointerName, livePointer, publish } from './discovery';
 import { startBridge, type BridgeOptions } from './index';
 
-process.umask(0o077);
+if (process.platform !== 'win32') process.umask(0o077);
 
 function parseServeArgs(argv: string[]) {
   const opts: BridgeOptions = { mode: 'remote', host: '127.0.0.1', port: 4318 };

@@ -1,3 +1,5 @@
+import { cliLaunch } from '../../../src/server/process/cli-launch.mjs';
+import { signalTree } from '../../../src/server/process/process-tree.mjs';
 // One isolated discovery per process. The shared reader spawns a detached CLI;
 // notify the owner of that exact process group without changing the shared spawn.
 import { mkdirSync } from 'node:fs';
@@ -14,6 +16,7 @@ if (!process.send || !['codex', 'antigravity', 'opencode', 'pi'].includes(id))
   throw Error('Invalid model probe');
 // Shared discovery builds a second isolated environment. Forward only the parent-filtered
 // proxy entries to this helper's exact command, never to unrelated children.
+const launchFile = cliLaunch(command, []).file;
 const proxies = Object.fromEntries(
   Object.entries(process.env).filter(([key]) =>
     /^(HTTP|HTTPS|ALL|NO)_PROXY$|^(http|https|all|no)_proxy$/.test(key),
@@ -22,7 +25,7 @@ const proxies = Object.fromEntries(
 if (id === 'codex' || id === 'opencode')
   subscribe('tracing:child_process.spawn:start', (event) => {
     const { options } = event as { options: { file: string; envPairs: string[] } };
-    if (options.file === command) {
+    if (options.file === launchFile) {
       if (id === 'codex') {
         if (!process.env.CODEX_HOME) throw Error('Missing isolated Codex home');
         options.envPairs.push('CODEX_HOME=' + process.env.CODEX_HOME);
@@ -41,7 +44,7 @@ subscribe('child_process', (event) => {
           /(?:^|\/)bwrap$/.test(child.spawnfile) &&
           child.spawnargs.indexOf('--') >= 0 &&
           child.spawnargs[child.spawnargs.indexOf('--') + 1] === command));
-    if ((child.spawnfile !== command && !isPiSandbox) || !child.pid) return;
+    if ((child.spawnfile !== launchFile && !isPiSandbox) || !child.pid) return;
     group = child.pid;
     process.send?.({ group });
   });
@@ -49,7 +52,7 @@ subscribe('child_process', (event) => {
 process.on('disconnect', () => {
   if (group)
     try {
-      process.kill(-group, 'SIGKILL');
+      signalTree(group, 'SIGKILL');
     } catch {
       /* already gone */
     }
@@ -68,7 +71,8 @@ async function agyModels() {
   return Array.from(rows, ([id, label]) => ({ id, label })).slice(0, 200);
 }
 async function piModels() {
-  if (!['darwin', 'linux'].includes(process.platform)) return [];
+  // Pi extensions require OS isolation. This restriction is not a blanket CLI ban.
+  if (process.platform !== 'darwin' && process.platform !== 'linux') return [];
   const cwd = join(process.cwd(), 'catalog');
   mkdirSync(cwd, { mode: 0o700 });
   const inv = piList(command, cwd);

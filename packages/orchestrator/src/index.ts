@@ -109,7 +109,8 @@ async function createServices(directoryOrOptions?: string | BridgeOptions) {
   const db = database(root),
     token = randomBytes(32).toString('hex');
   const runner = new Runner(db, root, token);
-  for (const ext of ['', '-wal', '-shm']) chmodSync(join(root, 'specpilot.db' + ext), 0o600);
+  if (process.platform !== 'win32')
+    for (const ext of ['', '-wal', '-shm']) chmodSync(join(root, 'specpilot.db' + ext), 0o600);
   await runner.recover();
   const auth = Buffer.from('Bearer ' + token);
   const scoped = cliKey(token);
@@ -160,6 +161,7 @@ async function createServices(directoryOrOptions?: string | BridgeOptions) {
       return {
         ...item,
         ...prefs,
+        ...(process.platform === 'win32' ? { windowsHost: true } : {}),
         path: interactionSafe(item.path ?? '', secrets) ? item.path : undefined,
         selectable: item.selectable && prefs.enabled,
         ...(entry

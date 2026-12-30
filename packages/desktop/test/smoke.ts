@@ -163,12 +163,15 @@ try {
   assert.ok(startup <= 3000);
   assert.deepEqual(await page.evaluate(() => Object.keys(window.desktop).sort()), [
     'addHost',
+    'checkAppUpdate',
     'getBridgeConfig',
     'hidePreview',
+    'installAppUpdate',
     'listHosts',
     'openInEditor',
     'openInFinder',
     'openInTerminal',
+    'openReleasePage',
     'openSkillInEditor',
     'pickSkillSource',
     'pickWorkspaceDirectory',

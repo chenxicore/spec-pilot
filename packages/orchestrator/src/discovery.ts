@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import {
   closeSync,
+  lstatSync,
   constants,
   fstatSync,
   openSync,
@@ -35,7 +36,9 @@ export function publish(root: string, config: Pointer, name = pointerName) {
 export function readPointer(root: string, name = pointerName): Pointer | undefined {
   let fd;
   try {
-    fd = openSync(join(root, name), constants.O_NOFOLLOW | constants.O_RDONLY | constants.O_NONBLOCK);
+    const path = join(root, name);
+    if (process.platform === 'win32' && !lstatSync(path).isFile()) throw Error('Invalid pointer');
+    fd = openSync(path, constants.O_NOFOLLOW | constants.O_RDONLY | constants.O_NONBLOCK);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') return;
     throw Error('运行时指针无效');
@@ -46,8 +49,7 @@ export function readPointer(root: string, name = pointerName): Pointer | undefin
       !stat.isFile() ||
       stat.nlink !== 1 ||
       stat.size > 512 ||
-      (stat.mode & 0o777) !== 0o600 ||
-      stat.uid !== process.getuid?.()
+      (process.platform !== 'win32' && ((stat.mode & 0o777) !== 0o600 || stat.uid !== process.getuid?.()))
     )
       throw Error('运行时指针权限异常');
     const data = JSON.parse(readFileSync(fd, 'utf8'));

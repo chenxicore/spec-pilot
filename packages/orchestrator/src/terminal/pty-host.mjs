@@ -1,11 +1,13 @@
+import { cliLaunch } from '../../../../src/server/process/cli-launch.mjs';
+import { signalTree, drainWindowsTree } from '../../../../src/server/process/process-tree.mjs';
 // Cross-platform PTY relay powered by node-pty (POSIX PTY on macOS/Linux, ConPTY on Windows).
+import { join } from 'node:path';
 import { createConnection } from 'node:net';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
-const pty = require('node-pty');
+const pty = createRequire(import.meta.url)('node-pty');
 
 const sock = process.env.SP_SOCK ?? '';
 const port = Number(process.env.SP_PORT);
@@ -20,14 +22,14 @@ const isMac = process.platform === 'darwin';
 
 function pickShell() {
   if (isWin) {
-    const comspec = process.env.COMSPEC || 'cmd.exe';
+    const system = join(process.env.SystemRoot || 'C:\\Windows', 'System32');
     for (const candidate of [
-      'C:\\Program Files\\PowerShell\\7\\pwsh.exe',
-      'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+      join(process.env.ProgramFiles || 'C:\\Program Files', 'PowerShell', '7', 'pwsh.exe'),
+      join(system, 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
     ]) {
       if (existsSync(candidate)) return { file: candidate, args: ['-NoLogo'] };
     }
-    return { file: comspec, args: [] };
+    return { file: join(system, 'cmd.exe'), args: ['/d'] };
   }
   if (isMac && existsSync('/bin/zsh')) {
     return { file: '/bin/zsh', args: ['-f'] };
@@ -48,8 +50,12 @@ function killTree() {
   if (!term || exiting) return;
   exiting = true;
   const pid = term.pid;
+  if (isWin && pid > 1) {
+    void drainWindowsTree(pid).then(() => process.exit(0), () => process.exit(1));
+    return;
+  }
   try {
-    if (!isWin && pid > 1) process.kill(-pid, 'SIGTERM');
+    if (!isWin && pid > 1) signalTree(pid, 'SIGTERM');
   } catch {}
   try {
     term.kill();
@@ -57,7 +63,7 @@ function killTree() {
   if (!isWin && pid > 1) {
     setTimeout(() => {
       try {
-        process.kill(-pid, 'SIGKILL');
+        signalTree(pid, 'SIGKILL');
       } catch {}
       process.exit(0);
     }, 180).unref();
@@ -89,7 +95,8 @@ function launch(hosted) {
     if (hosted?.sha256 && createHash('sha256').update(readFileSync(file)).digest('hex') !== hosted.sha256)
       throw Error('CLI executable changed');
 
-    term = pty.spawn(file, args, {
+    const cli = cliLaunch(file, args);
+    term = pty.spawn(cli.file, cli.windowsVerbatimArguments ? cli.args.join(' ') : cli.args, {
       name: 'xterm-256color',
       cols: 80,
       rows: 24,
@@ -108,6 +115,7 @@ function launch(hosted) {
     if (!stream.destroyed && stream.writable) stream.write(data);
   });
   term.onExit(() => {
+    if (isWin && exiting) return;
     if (!stream.destroyed) stream.end(() => process.exit(0));
     else process.exit(0);
   });

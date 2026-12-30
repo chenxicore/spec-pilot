@@ -15,11 +15,11 @@ const {
   },
 });
 
-if (!dryRun && process.platform !== 'win32')
+if (!dryRun && (process.platform !== 'win32' || process.arch !== 'x64'))
   throw Error('Run on Windows (e.g. GitHub Actions windows-latest) or pass --dry-run');
 
 const outDir = resolve(outArg || join(repo, 'packages/desktop/release'));
-mkdirSync(outDir, { recursive: true });
+if (!dryRun) mkdirSync(outDir, { recursive: true });
 const exeName = `SpecPilot-Setup-${version}-Windows-x64.exe`;
 const exePath = join(outDir, exeName);
 const shaPath = `${exePath}.sha256`;
@@ -68,12 +68,17 @@ SetCompressor /SOLID lzma
 
 Section "SpecPilot"
   SetOutPath "$INSTDIR"
-  ; Gracefully stop any running SpecPilot thin client before replacing binaries.
-  nsExec::ExecToLog 'taskkill /IM SpecPilot.exe /T'
-  Sleep 800
-  nsExec::ExecToLog 'taskkill /F /IM SpecPilot.exe /T'
-  Sleep 400
-
+  ; Never kill unrelated applications or active local Agent trees on upgrade.
+  IfFileExists "$INSTDIR\\SpecPilot.exe" 0 ready
+  ClearErrors
+  FileOpen $0 "$INSTDIR\\SpecPilot.exe" a
+  IfErrors busy
+  FileClose $0
+  Goto ready
+  busy:
+    MessageBox MB_OK "Please close SpecPilot and retry." /SD IDOK
+    Abort
+  ready:
   File /r "${src}\\*.*"
 
   CreateDirectory "$SMPROGRAMS\\SpecPilot"
@@ -91,8 +96,11 @@ Section "SpecPilot"
 SectionEnd
 
 Section "Uninstall"
-  nsExec::ExecToLog 'taskkill /F /IM SpecPilot.exe /T'
-  Sleep 400
+  ClearErrors
+  Delete "$INSTDIR\\SpecPilot.exe"
+  IfErrors 0 +3
+    MessageBox MB_OK "Please close SpecPilot and retry." /SD IDOK
+    Abort
   Delete "$DESKTOP\\SpecPilot.lnk"
   Delete "$SMPROGRAMS\\SpecPilot\\SpecPilot.lnk"
   RMDir "$SMPROGRAMS\\SpecPilot"
@@ -106,25 +114,22 @@ const work = mkdtempSync(join(tmpdir(), 'specpilot-win-setup-'));
 try {
   const stageRoot = join(work, 'staged');
   const scriptPath = join(work, 'installer.nsi');
+  execFileSync(process.execPath,
+    [join(repo, 'packages/desktop/scripts/package-thin.mjs'), '--target', 'win-full', ...(dryRun ? ['--audit-only'] : [])],
+    { cwd: repo, stdio: 'inherit', env: { ...process.env, SPECPILOT_OUT: stageRoot } });
+  const sourceDir = join(stageRoot, `specpilot-win-full-v${version}-x64`);
+  const manifest = JSON.parse(readFileSync(join(stageRoot, 'manifest.json'), 'utf8'));
+  if (manifest.target !== 'win-full' || manifest.auditOnly !== dryRun) throw Error('Wrong host manifest');
   if (dryRun) {
     const sampleNsi = renderNsi({
-      sourceDir: join(stageRoot, `specpilot-win-thin-v${version}-x64`),
+      sourceDir,
       outputExe: exePath,
       appVersion: version,
     });
     writeFileSync(scriptPath, sampleNsi, 'utf8');
-    console.log({ dryRun: true, version, exeName, nsiBytes: Buffer.byteLength(sampleNsi) });
+    console.log(JSON.stringify({ dryRun: true, version, exeName, nsiBytes: Buffer.byteLength(sampleNsi),
+      resources: manifest.files.map(f => f.path) }));
   } else {
-    execFileSync(
-      process.execPath,
-      [join(repo, 'packages/desktop/scripts/package-thin.mjs'), '--target', 'win-thin'],
-      {
-        cwd: repo,
-        stdio: 'inherit',
-        env: { ...process.env, SPECPILOT_OUT: stageRoot },
-      },
-    );
-    const sourceDir = join(stageRoot, `specpilot-win-thin-v${version}-x64`);
     if (!existsSync(join(sourceDir, 'SpecPilot.exe')))
       throw Error('Missing staged SpecPilot.exe at ' + sourceDir);
     writeFileSync(

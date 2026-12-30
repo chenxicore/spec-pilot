@@ -36,9 +36,16 @@ export function isolatedProviderEnvironment(base: NodeJS.ProcessEnv = process.en
   const environment: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(base)) {
     if (value === undefined || isSensitiveEnvironmentKey(key)) continue;
-    if (PROVIDER_ENV_ALLOWLIST.has(key) || key.startsWith("LC_")) environment[key] = value;
+    const name = process.platform === 'win32' ? key.toUpperCase() : key;
+    if (PROVIDER_ENV_ALLOWLIST.has(name) || name.startsWith("LC_") ||
+        (process.platform === 'win32' && /^(SYSTEMROOT|USERPROFILE|LOCALAPPDATA|APPDATA|PROGRAMFILES|COMSPEC|PATHEXT|WINDIR)$/.test(name)))
+      environment[name] = value;
   }
   for (const [key, value] of Object.entries(explicit)) if (value !== undefined) environment[key] = value;
+  if (process.platform === 'win32') {
+    environment.HOME ||= environment.USERPROFILE;
+    environment.NoDefaultCurrentDirectoryInExePath = '1';
+  }
   environment.CI ||= "1";
   environment.NO_COLOR ||= "1";
   return environment;

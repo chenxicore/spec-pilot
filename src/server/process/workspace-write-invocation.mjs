@@ -19,14 +19,23 @@ function resolveBwrap(binary, searchPath) {
 
 export function workspaceWriteInvocation(command, args, options) {
   const { cwd, env, network, bindSocket, binary = process.platform === 'darwin' ? '/usr/bin/sandbox-exec' : 'bwrap' } = options;
-  if (process.platform !== 'darwin' && process.platform !== 'linux') {
+  const windows = process.platform === 'win32' && options.allowWindowsBoundary &&
+    process.env.SPECPILOT_EXECUTION_SANDBOX?.trim().toLowerCase() !== 'required';
+  if (!windows && process.platform !== 'darwin' && process.platform !== 'linux') {
     throw Object.assign(new Error('当前主机缺少工作区写入隔离'), { code: 'EXECUTION_SANDBOX_UNAVAILABLE' });
   }
   const root = realpathSync(cwd);
+  if (windows && (!isAbsolute(cwd) || root !== resolve(cwd) || !statSync(root).isDirectory()))
+    throw Error('Invalid Windows workspace');
   const scratch = invocationScratch('specpilot-write-', options.privateScratchKey);
   const cleanup = () => rmSync(scratch, { recursive: true, force: true });
   try {
     const childEnv = { ...env, TMPDIR: scratch, TMP: scratch, TEMP: scratch, CLAUDE_CODE_TMPDIR: scratch };
+    // The private TEMP directory is hygiene, not write or network confinement.
+    if (windows) {
+      childEnv.NoDefaultCurrentDirectoryInExePath = '1';
+      return { command, args: [...args], env: childEnv, cleanup };
+    }
     if (process.platform === 'darwin') {
       const literal = value => {
         if (/[\x00-\x1f]/.test(value)) throw new Error('沙箱路径包含不支持的控制字符');

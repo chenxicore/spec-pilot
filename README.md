@@ -38,9 +38,9 @@ SpecPilot 是一款面向个人开发者与小型工程团队的**本地多 Agen
 | 平台 | 形态 | 说明 |
 |---|---|---|
 | **macOS (Apple Silicon)** | 完整桌面端（`.dmg`） | 内置本机 Bridge 与完整多 Agent 编排、预览、终端能力 |
-| **Windows (x64)** | 精简桌面客户端（`Setup.exe`） | 免管理员用户目录安装，连接远程 Mac / Linux / WSL2 主机 |
+| **Windows (x64)** | 完整桌面端（待 Windows 验收） | 本分支默认启动本机 Bridge，无需 WSL2；`--thin` 仅连接远程主机 |
 | **Linux (x86_64 / arm64)** | 命令行主机（CLI） | 通过 `specpilot serve` 托管无界面工作台，配合桌面端或手机浏览器远程控制 |
-| **iOS / Android** | 移动浏览器 / PWA | 配对连接已开启远程访问的 Mac 或 Linux 主机，适配触控与窄屏布局 |
+| **iOS / Android** | 移动浏览器 / PWA | 配对连接已开启远程访问的 Mac、Windows 完整版或 Linux 主机，适配触控与窄屏布局 |
 
 ---
 
@@ -64,6 +64,8 @@ brew upgrade --cask specpilot
 
 - **macOS (Apple Silicon)**：下载 `SpecPilot-<version>-macOS-arm64.dmg`，核对 SHA-256 后将 `SpecPilot.app` 拖入「应用程序」。
 - **Windows (x64)**：下载 `SpecPilot-Setup-<version>-Windows-x64.exe`，核对 SHA-256 后双击安装（用户目录免提权；安装包未签名，首次运行可能需通过 Windows SmartScreen 确认）。
+
+> 请先核对发布说明，旧版安装包仍是精简客户端。完整版需安装 Git for Windows 和已登录的原生 CLI（Codex、Claude Code 或 Antigravity）。登录链接可能需要符号链接权限。在「设置 → 远程与主机」配置 Tailscale Serve 供手机连接，或切换到 Mac / Linux / WSL2 主机。
 
 ### 方式三：从源码运行与构建
 
@@ -132,7 +134,8 @@ src/              底层安全边界、凭据脱敏、执行沙箱与持久监�
 
 - SpecPilot 仅在受控本机工作区运行，默认控制端口仅绑定 `127.0.0.1`。
 - 开启远程访问时，跨机流量要求通过可信 HTTPS 反向代理（如 Tailscale Serve），采用一次性配对码、HttpOnly Cookie、CSRF 校验与管理员/操作员分级权限。
-- 沙箱隔离边界说明：Codex 写入模式默认关闭工具网络与共享临时目录；其他写入型 CLI 使用宿主文件隔离与私有临时目录，仍保留 Provider 通信所需网络访问。对高敏项目建议使用独立系统账户或容器运行。
+- macOS / Linux 沙箱边界：Codex 写入模式默认关闭工具网络与共享临时目录；其他写入型 CLI 使用宿主文件隔离与私有临时目录，仍保留 Provider 通信所需网络访问。对高敏项目建议使用独立系统账户或容器运行。
+- Windows 仅运行可信项目：`auto` 保留路径检查、私有临时目录和执行限额，不提供 OS 文件或网络隔离。只读审核依赖 Agent 协议和工具权限。`SPECPILOT_EXECUTION_SANDBOX=required` 时拒绝缺少 OS 隔离的执行。
 
 ---
 

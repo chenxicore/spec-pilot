@@ -1,3 +1,4 @@
+import { signalTree } from '../../../src/server/process/process-tree.mjs';
 import { codexSteps } from './codex-step';
 import { turnClock, turnDeadline } from './turn-clock';
 import { piRpc } from './pi-rpc';
@@ -10,7 +11,7 @@ import {
 import { setTimeout as wait } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, realpathSync, readFileSync, watch, type FSWatcher } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { providerAdapter } from '../../../src/services/provider-adapters';
 import { createAgentProtocol } from '../../../src/server/process/agent-protocol.mjs';
@@ -177,7 +178,8 @@ export class WarmProcessPool {
           throw Error('历史进程组未知');
         for (const pid of [previous.pid, -previous.pid, -group]) {
           try {
-            process.kill(pid, 0);
+            if (pid < 0) signalTree(-pid, 0);
+            else process.kill(pid, 0);
           } catch (error) {
             if ((error as NodeJS.ErrnoException).code === 'ESRCH') continue;
             throw error;
@@ -358,7 +360,7 @@ export class WarmProcessPool {
     const key = keyOf(t),
       run = t.runId ?? randomUUID();
     const outside = (a: string, b: string) =>
-      relative(a, b) === '..' || relative(a, b).startsWith('..' + sep);
+      isAbsolute(relative(a, b)) || relative(a, b) === '..' || relative(a, b).startsWith('..' + sep);
     if (
       realpathSync(t.workingDir) !== t.workingDir ||
       !outside(t.workingDir, this.root) ||

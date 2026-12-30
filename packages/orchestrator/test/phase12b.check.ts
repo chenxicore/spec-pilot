@@ -141,14 +141,12 @@ function setup(t: TestContext) {
   const f = repository(),
     old = process.env.PATH;
   process.env.PATH = f.path;
-  writeFileSync(
-    f.base + '/codex',
-    '#!/bin/sh\nexec "' +
-      process.execPath +
-      '" "' +
-      fileURLToPath(new URL('../../desktop/test/peer.mjs', import.meta.url)) +
-      '" "$@"\n',
-  );
+  const peer = fileURLToPath(new URL('../../desktop/test/peer.mjs', import.meta.url));
+  if (process.platform === 'win32') {
+    const agy = fileURLToPath(new URL('../../../src/server/process/fixtures/antigravity.mjs', import.meta.url));
+    for (const [name, script] of [['codex', peer], ['agy', agy]])
+      writeFileSync(f.base + '/' + name + '.cmd', `@"${process.execPath}" "${script}" %*\r\n`);
+  } else writeFileSync(f.base + '/codex', `#!/bin/sh\nexec "${process.execPath}" "${peer}" "$@"\n`);
   const r = new Runner(f.db, f.root, randomUUID()),
     workspaceId = randomUUID();
   t.after(async () => {

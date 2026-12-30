@@ -1,3 +1,4 @@
+import { cliLaunch } from '../../../src/server/process/cli-launch.mjs';
 import { cliArgs, model } from './cli-options';
 import { zh } from '../../ui/src/i18n';
 import { basename } from 'node:path';
@@ -87,5 +88,6 @@ export function hostedAgent(db: DatabaseSync, id: string, secrets: string[]) {
   const args = [...(prefs.cliArgs ?? [])];
   if (prefs.model && !args.includes('--model') && !args.includes('-m')) args.push('--model', prefs.model);
   if (!interactionSafe([file, args], secrets)) throw Error('Invalid CLI options');
+  cliLaunch(file, args); // Reject unsupported batch arguments before opening the PTY.
   return { file, args, path: tools.path, env: entry.env ?? {}, command: entry.command };
 }

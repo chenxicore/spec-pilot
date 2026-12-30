@@ -1,3 +1,5 @@
+import { cliLaunch } from '../server/process/cli-launch.mjs';
+import { signalTree } from '../server/process/process-tree.mjs';
 import { preparePromptFile } from '../server/process/provider-prompt-file.mjs';
 import { spawn } from 'node:child_process';
 import { createAgentProtocol, type AgentTransport, type AgentWireFormat } from '../server/process/agent-protocol.mjs';
@@ -21,7 +23,8 @@ export function runProcess(command: string, args: string[], cwd: string, timeout
     let invocation, child: ReturnType<typeof spawn>;
     try {
       invocation = sandboxedInvocation(command, promptInput.args, cwd, sandboxMode, env);
-      child = spawn(invocation.command, invocation.args, { cwd, env: invocation.env, detached: true, stdio: [transport ? "pipe" : "ignore", "pipe", "pipe"] });
+      const cli = cliLaunch(invocation.command, invocation.args);
+      child = spawn(cli.file, cli.args, { windowsHide: true, windowsVerbatimArguments: cli.windowsVerbatimArguments, cwd, env: invocation.env, detached: true, stdio: [transport ? "pipe" : "ignore", "pipe", "pipe"] });
     } catch (error) { invocation?.cleanup(); promptInput.cleanup(); throw error; }
     child.stdout!.setEncoding("utf8"); child.stderr!.setEncoding("utf8");
     let protocolCompleted = false;
@@ -73,7 +76,7 @@ export function runProcess(command: string, args: string[], cwd: string, timeout
     };
     const terminateProcessGroup = (signalName: NodeJS.Signals) => {
       if (!child.pid) return;
-      try { process.kill(-child.pid, signalName); } catch { child.kill(signalName); }
+      try { signalTree(child.pid, signalName); } catch { if (process.platform !== 'win32') child.kill(signalName); }
     };
     const finishError = (error: ProviderRuntimeError) => {
       if (settled) return;
@@ -84,7 +87,7 @@ export function runProcess(command: string, args: string[], cwd: string, timeout
     };
     const groupAlive = () => {
       if (!child.pid) return false; // Failed spawn: no group was created.
-      try { process.kill(-child.pid, 0); return true; }
+      try { signalTree(child.pid, 0); return true; }
       catch (error) { return (error as NodeJS.ErrnoException).code !== 'ESRCH'; }
     };
     const confirmGroupExit = () => {

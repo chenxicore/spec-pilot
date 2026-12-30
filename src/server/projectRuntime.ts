@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { signalTree, drainWindowsTree } from './process/process-tree.mjs';
 import { spawn, type ChildProcessByStdio } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
@@ -10,6 +12,14 @@ import { runNextAgentTask } from "./agentRunner";
 import { isolatedProjectEnvironment } from "./process/execution-environment";
 import { executionSandboxModeFromEnvironment, sandboxedInvocation } from "./process/execution-sandbox";
 import { runProcess } from "../services/provider-process";
+
+// These two settings are complete user-authored scripts, unlike Provider argv.
+// Pass the script as one argument, never concatenate workspace paths or CLI input.
+function runtimeScript(script: string, login = false): [string, string[]] {
+  if (process.platform !== "win32") return ["sh", [login ? "-lc" : "-c", script]];
+  const shell = join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  return [shell, ["-NoProfile", "-NonInteractive", "-Command", script]];
+}
 
 const activeProcesses = new Map<string, ChildProcessByStdio<null, Readable, Readable>>();
 const activeChecks = new Set<string>();
@@ -43,14 +53,14 @@ export function startProjectRuntime(service: ProjectService, project: Project, c
   const configFingerprint = runtimeConfigFingerprint(config);
   // Resolve required mode before persisting a running state. A missing OS
   // sandbox must fail closed instead of leaving a phantom runtime behind.
-  const invocation = sandboxedInvocation("sh", ["-c", command], config.workspacePath, undefined, { ...isolatedProjectEnvironment(), ...(config.port ? { PORT: String(config.port) } : {}) });
+  const invocation = sandboxedInvocation(...runtimeScript(command), config.workspacePath, undefined, { ...isolatedProjectEnvironment(), ...(config.port ? { PORT: String(config.port) } : {}) });
   const state = service.agentStatus(project.id);
   if (!state) { invocation.cleanup(); throw new ProjectRuntimeError("WORKSPACE_UNAVAILABLE", "项目状态不存在"); }
   const runtime: ProjectRuntimeProcess = { status: "starting", command, workspacePath: config.workspacePath, runId, configFingerprint, ...(config.port ? { port: config.port, url: `http://127.0.0.1:${config.port}` } : {}), startedAt, logs: [`[${clock()}] INFO 启动项目：${command}`], ...(state.runtime?.repair ? { repair: state.runtime.repair } : {}) };
   state.runtime = runtime;
   service.updateAgentState(project.id, state);
 
-  const child = spawn(invocation.command, invocation.args, { cwd: config.workspacePath, env: invocation.env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(invocation.command, invocation.args, { windowsHide: true, cwd: config.workspacePath, env: invocation.env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   activeProcesses.set(project.id, child);
   const flushRuntimeLogs = () => {
     const timer = runtimeLogFlushTimers.get(project.id);
@@ -89,7 +99,11 @@ export function startProjectRuntime(service: ProjectService, project: Project, c
   });
   child.once("close", invocation.cleanup);
   child.once("error", (error) => updateRuntime(service, project.id, (current) => ({ ...current, status: "failed", error: error.message, finishedAt: new Date().toISOString(), pid: undefined })));
-  child.once("exit", (code, signal) => {
+  child.once("exit", async (code, signal) => {
+    if (process.platform === 'win32' && child.pid) {
+      try { await drainWindowsTree(child.pid); }
+      catch { append("stderr", Buffer.from("Windows 进程树未确认退出")); return; }
+    }
     flushRuntimeLogs();
     activeProcesses.delete(project.id);
     updateRuntime(service, project.id, (current) => ({ ...current, status: code === 0 || signal ? "stopped" : "failed", exitCode: code, signal, finishedAt: new Date().toISOString(), pid: undefined, ...(code === 0 || signal ? {} : { error: `启动命令退出，状态码 ${code ?? "未知"}` }) }));
@@ -321,7 +335,7 @@ function runDatabaseCheck(config: ProjectRuntimeConfig, expected?: string[]): Pr
   const startedAt = new Date(started).toISOString();
   const command = config.databaseCheckCommand?.trim();
   if (!command) return Promise.resolve(skippedCheck("database", "数据库检查", "未配置", "未配置数据库检查命令", started, startedAt, expected));
-  return runProcess("sh", ["-lc", command], config.workspacePath, 15_000, undefined, { ...isolatedProjectEnvironment(), ...(config.port ? { PORT: String(config.port) } : {}) }, undefined, undefined, undefined, executionSandboxModeFromEnvironment())
+  return runProcess(...runtimeScript(command, true), config.workspacePath, 15_000, undefined, { ...isolatedProjectEnvironment(), ...(config.port ? { PORT: String(config.port) } : {}) }, undefined, undefined, undefined, executionSandboxModeFromEnvironment())
     .then((result) => {
       const output = `${result.stdout}${result.stderr}`.split(/\r?\n/).filter(Boolean).slice(-50).map((line) => line.slice(0, 4000));
       const refs = acceptedRuntimeRefs(output.join("\n"), expected);
@@ -332,9 +346,9 @@ function runDatabaseCheck(config: ProjectRuntimeConfig, expected?: string[]): Pr
 
 function terminateRuntimeProcess(child: ChildProcessByStdio<null, Readable, Readable>, signal: NodeJS.Signals) {
   if (child.pid) {
-    try { process.kill(-child.pid, signal); return; } catch { /* The group may have exited already. */ }
+    try { signalTree(child.pid, signal); return; } catch { /* The group may have exited already. */ }
   }
-  child.kill(signal);
+  if (process.platform !== 'win32') child.kill(signal);
 }
 
 function completedCheck(kind: ProjectRuntimeCheckResult["kind"], label: string, status: "passed" | "failed", target: string, message: string, started: number, startedAt: string, statusCode?: number, expected?: string[]): ProjectRuntimeCheckResult {

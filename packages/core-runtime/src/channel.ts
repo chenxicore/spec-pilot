@@ -1,3 +1,4 @@
+import { signalTree } from '../../../src/server/process/process-tree.mjs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, connect, type Socket } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -222,9 +223,9 @@ export class Channel {
     const abort = setTimeout(() => this.controller.abort(), 250);
     try {
       await this.exited;
-      if (this.group && process.platform !== 'win32') {
+      if (this.group) {
         try {
-          process.kill(-this.group, 0);
+          signalTree(this.group, 0);
           throw Error('进程组未退净');
         } catch (e) {
           if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e;

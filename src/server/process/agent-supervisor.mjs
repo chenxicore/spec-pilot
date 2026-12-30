@@ -1,3 +1,5 @@
+import { cliLaunch } from './cli-launch.mjs';
+import { signalTree } from './process-tree.mjs';
 import { antigravityArchive, prepareAntigravitySession, saveAntigravitySession } from './antigravity-workspace-session.mjs';
 import { normalizedUsage } from './provider-token-usage.mjs';
 import { interactionSafe, normalizeQuestions, validQuestionAnswers } from './workspace-interaction.mjs';
@@ -200,13 +202,13 @@ const output = (stream, chunk) => {
 };
 function signalProviderGroup(provider, signal) {
   if (!provider?.pid) return;
-  try { process.kill(-provider.pid, signal); } catch { /* Group already exited. */ }
+  try { signalTree(provider.pid, signal); } catch { /* Group already exited. */ }
 }
 const signalGroup = signal => signalProviderGroup(child, signal);
 function afterGroupExit(provider, onExit) {
   if (provider?.pid) {
     try {
-      process.kill(-provider.pid, 0);
+      signalTree(provider.pid, 0);
       signalProviderGroup(provider, 'SIGKILL');
       setTimeout(() => afterGroupExit(provider, onExit), 75);
       return;
@@ -351,7 +353,7 @@ function startProvider() {
       antigravityScratchKey = archived?.scratchKey || randomUUID();
     }
     readOnlyExecution = request.readOnlySandbox ? readOnlyInvocation(request.command, promptInput.args, record.cwd, providerEnvironment, antigravityScratchKey)
-      : request.workspaceSandbox ? workspaceWriteInvocation(request.command, promptInput.args, { cwd: record.cwd, env: providerEnvironment, network: request.workspaceNetwork === 'local' ? 'local' : 'provider', bindSocket: request.workspaceSocket, privateScratchKey: antigravityScratchKey }) : undefined;
+      : request.workspaceSandbox ? workspaceWriteInvocation(request.command, promptInput.args, { cwd: record.cwd, env: providerEnvironment, network: request.workspaceNetwork === 'local' ? 'local' : 'provider', bindSocket: request.workspaceSocket, allowWindowsBoundary: request.workspaceNetwork === 'local', privateScratchKey: antigravityScratchKey }) : undefined;
     if (request.claudeSession && ['claude-json', 'claude-control'].includes(request.outputFormat) && readOnlyExecution && (request.workspaceSandbox || request.readOnlySandbox)) {
       claudeConfig = prepareClaudeSession(request.claudeSession, directory, record.cwd, readOnlyExecution.env, record, redactions);
     }
@@ -359,7 +361,8 @@ function startProvider() {
       if (!readOnlyExecution || (!request.workspaceSandbox && !request.readOnlySandbox)) throw new Error('AGY 私有会话需要 OS 隔离');
       antigravityData = prepareAntigravitySession(request.antigravitySession, directory, record.cwd, readOnlyExecution, record, redactions);
     }
-    const provider = spawn(readOnlyExecution?.command || request.command, readOnlyExecution?.args || promptInput.args, { env: readOnlyExecution?.env || providerEnvironment, cwd: record.cwd, detached: true, stdio: [request.transport ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
+    const cli = cliLaunch(readOnlyExecution?.command || request.command, readOnlyExecution?.args || promptInput.args);
+    const provider = spawn(cli.file, cli.args, { windowsHide: true, windowsVerbatimArguments: cli.windowsVerbatimArguments, env: readOnlyExecution?.env || providerEnvironment, cwd: record.cwd, detached: true, stdio: [request.transport ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
     child = provider;
     if (taskContext && provider.pid) {
       record.taskContextProcessGroup = provider.pid;

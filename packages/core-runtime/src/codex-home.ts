@@ -80,7 +80,7 @@ export function codexHome(root: string, config = true) {
     throw Error('Overlapping Codex homes');
   mkdirSync(home, { recursive: true, mode: 0o700 });
   const dir = lstatSync(home);
-  if (!dir.isDirectory() || realpathSync(home) !== home || dir.mode & 0o077)
+  if (!dir.isDirectory() || realpathSync(home) !== home || (process.platform !== 'win32' && dir.mode & 0o077))
     throw Error('Invalid private Codex home');
   for (const name of ['sessions', 'archived_sessions', 'config.toml']) {
     if (lstatSync(join(home, name), { throwIfNoEntry: false })?.isSymbolicLink())

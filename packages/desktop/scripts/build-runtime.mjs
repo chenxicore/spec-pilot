@@ -1,7 +1,7 @@
 // Invoked in the package being built. Share Desktop's pinned esbuild without
 // adding dependencies. All import.meta.url subprocess siblings live in dist.
 import { build } from 'esbuild';
-import { chmodSync, copyFileSync } from 'node:fs';
+import { chmodSync } from 'node:fs';
 
 const cli = process.argv[2] === 'cli';
 await build({
@@ -9,6 +9,8 @@ await build({
     ? { index: 'src/index.ts' }
     : {
         main: 'src/main.ts',
+        relay: '../core-runtime/src/relay.mjs',
+        'pty-host': 'src/terminal/pty-host.mjs',
         probe: 'src/probe.ts',
         'model-probe': 'src/model-probe.ts',
         'agent-supervisor': '../../src/server/process/agent-supervisor.mjs',
@@ -28,7 +30,3 @@ await build({
   },
 });
 if (cli) chmodSync('dist/index.mjs', 0o755);
-else {
-  copyFileSync('../core-runtime/src/relay.mjs', 'dist/relay.mjs');
-  copyFileSync('src/terminal/pty-host.mjs', 'dist/pty-host.mjs');
-}

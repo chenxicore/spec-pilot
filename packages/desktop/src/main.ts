@@ -24,7 +24,7 @@ import { promisify } from 'node:util';
 import { openEditor, observe } from './integration';
 import { localContextPathPolicy } from '../../../src/services/conversation-file-context';
 import { dataRoot } from '../../orchestrator/src/db';
-import { hostStore } from './hosts';
+import { confirmWindowsHost, hostStore } from './hosts';
 import { picker } from './picker';
 import { host } from './host';
 import { Preview } from './preview';
@@ -37,7 +37,7 @@ import {
 } from './updater';
 import { panelLimits, type Preferences, type Notice, type Viewport } from './index';
 
-process.umask(0o077);
+if (process.platform !== 'win32') process.umask(0o077);
 const thinPackage =
   app.isPackaged &&
   JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf8')).name === 'specpilot-thin';
@@ -98,7 +98,20 @@ else
 
 async function launch() {
   const ready = app.whenReady();
-  const thin = process.platform === 'win32' || process.argv.includes('--thin') || thinPackage;
+  const thin = process.argv.includes('--thin') || thinPackage;
+  if (!thin && process.platform === 'win32') {
+    await ready;
+    const confirmed = await confirmWindowsHost(root, async () => {
+      const { response } = await dialog.showMessageBox({
+        type: 'warning',
+        message: 'Windows 本地主机没有 OS 文件系统沙箱',
+        detail: '仅打开可信项目。Agent、终端和验证命令可能以你的账户权限读写工作区外的文件并访问网络。只读审核依赖 Agent 的只读模式及工具权限控制。可用 --thin 仅连接远程主机。',
+        buttons: ['继续使用本机', '退出'], defaultId: 1, cancelId: 1,
+      });
+      return response === 0;
+    });
+    if (!confirmed) return app.quit();
+  }
   const local = thin ? undefined : await host(root, app.isPackaged);
   const bridge = local ?? (await picker(join(__dirname, app.isPackaged ? '../ui/dist' : '../../ui/dist')));
   const { config, origin, headers } = bridge;

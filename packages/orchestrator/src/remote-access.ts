@@ -62,13 +62,16 @@ function findTailscale() {
   const paths = (process.env.PATH || '')
     .split(delimiter)
     .filter(isAbsolute)
-    .map((dir) => join(dir, 'tailscale'));
+    .map((dir) => join(dir, process.platform === 'win32' ? 'tailscale.exe' : 'tailscale'));
+  if (process.platform === 'win32')
+    paths.unshift(join(process.env.ProgramFiles || 'C:\\Program Files', 'Tailscale', 'tailscale.exe'));
   if (process.platform === 'darwin') paths.push('/Applications/Tailscale.app/Contents/MacOS/Tailscale');
   for (const path of paths) {
     try {
       const file = realpathSync(path);
       const info = statSync(file);
-      if (!info.isFile() || info.mode & 0o022 || ![0, process.getuid?.()].includes(info.uid)) continue;
+      if (!info.isFile() || (process.platform !== 'win32' &&
+          (info.mode & 0o022 || ![0, process.getuid?.()].includes(info.uid)))) continue;
       accessSync(file, constants.X_OK);
       return file;
     } catch {
@@ -140,13 +143,12 @@ export function remoteAccess(
       realpathSync(configuredRoot) !== root ||
       !dir.isDirectory() ||
       realpathSync(root) !== root ||
-      dir.uid !== process.getuid?.() ||
-      dir.mode & 0o022 ||
+      (process.platform !== 'win32' && (dir.uid !== process.getuid?.() || dir.mode & 0o022)) ||
       (file &&
         (!file.isFile() ||
           file.uid !== dir.uid ||
           file.nlink !== 1 ||
-          (file.mode & 0o777) !== 0o600 ||
+          (process.platform !== 'win32' && (file.mode & 0o777) !== 0o600) ||
           file.size > 8192))
     )
       throw Error('远程访问配置路径或权限不安全');

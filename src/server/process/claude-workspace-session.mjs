@@ -2,7 +2,7 @@
 // The CLI writes to its own private scratch. It never gets write access to the
 // host's transcript archive or to the user's Claude configuration directory.
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { interactionSafe } from './workspace-interaction.mjs';
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
@@ -29,7 +29,7 @@ export function claudeArchive(root, source, projectId, binding, sessionId, secre
 }
 export function prepareClaudeSession(options, directory, cwd, env, record, secrets) {
   const rel = relative(realpathSync(cwd), realpathSync(directory));
-  if (rel !== '..' && !rel.startsWith('..' + sep)) throw new Error('Claude 独立会话目录必须位于工作区外');
+  if (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep)) throw new Error('Claude 独立会话目录必须位于工作区外');
   const config = realpathSync(env.TMPDIR);
   env.CLAUDE_CONFIG_DIR = config;
   if (options.source) {

@@ -131,8 +131,13 @@ export function prepare(root: string, t: Turn, secrets: string[], tools?: Catalo
         ? antigravityArchive(root, source, projectId, binding, id, secrets)?.scratchKey
         : randomUUID()
       : undefined;
+  // Only built-ins with native read-only protocols can use this reduced boundary.
+  // Custom ACP and Pi still require an OS sandbox.
+  const windows = process.platform === 'win32';
+  if (windows && !['codex', 'claude', 'antigravity'].includes(provider))
+    throw Error('该 Agent 需要 OS 文件沙箱，Windows 主机不可用');
   const invocation =
-    mode === 'read-only'
+    mode === 'read-only' && !windows
       ? readOnlyInvocation(command, args, cwd, env, scratchKey)
       : provider === 'codex'
         ? managedCodex(command, args, cwd, env)
@@ -142,9 +147,9 @@ export function prepare(root: string, t: Turn, secrets: string[], tools?: Catalo
             network: 'provider',
             privateScratchKey: scratchKey,
           });
-  if (provider === 'codex' && mode === 'workspace-write') {
+  if (provider === 'codex' && (windows || mode === 'workspace-write')) {
     try {
-      const home = codexHome(root);
+      const home = codexHome(mode === 'read-only' ? invocation.env.TMPDIR! : root);
       invocation.env.CODEX_HOME = home;
       invocation.env.CODEX_SQLITE_HOME = home;
     } catch (error) {
@@ -152,7 +157,7 @@ export function prepare(root: string, t: Turn, secrets: string[], tools?: Catalo
       throw error;
     }
   }
-  if (provider === 'codex' && mode === 'read-only') {
+  if (!windows && provider === 'codex' && mode === 'read-only') {
     // app-server also writes aliases and per-thread state outside sqlite_home.
     // Resolve the selected BYOS profile through read-only links, never copy credentials.
     const scratch = invocation.env.TMPDIR!;

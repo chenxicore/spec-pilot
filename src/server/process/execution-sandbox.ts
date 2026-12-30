@@ -70,6 +70,8 @@ export type SandboxedInvocation = ReturnType<typeof workspaceWriteInvocation> & 
 export function sandboxedInvocation(command: string, args: string[], cwd: string, mode: ExecutionSandboxMode = executionSandboxModeFromEnvironment(), env: NodeJS.ProcessEnv = process.env): SandboxedInvocation {
   const status = executionSandboxStatus(mode);
   if (mode === "required" && !status.available) throw new ProviderRuntimeError("EXECUTION_SANDBOX_UNAVAILABLE", status.detail);
+  if (process.platform === "win32" && mode === "auto")
+    return { ...workspaceWriteInvocation(command, args, { cwd, env, network: "local", allowWindowsBoundary: true }), status };
   if (!status.available || status.kind === "workspace-boundary" || status.kind === "disabled") return { command, args, env, cleanup() {}, status };
   const binary = status.kind === "macos-sandbox-exec" ? executable("sandbox-exec") || "/usr/bin/sandbox-exec" : linuxBwrapBinary() || "bwrap";
   return { ...workspaceWriteInvocation(command, args, { cwd, env, network: "local", binary }), status };

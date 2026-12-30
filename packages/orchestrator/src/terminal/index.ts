@@ -1,3 +1,4 @@
+import { signalTree, drainWindowsTree } from '../../../../src/server/process/process-tree.mjs';
 import { cliKey } from '../discovery';
 import { EventEmitter } from 'node:events';
 import { createServer, type Socket } from 'node:net';
@@ -7,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { chmodSync, existsSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
 import {
   interactionSafe,
@@ -63,10 +63,11 @@ function ensureSpawnHelperExecutable() {
 }
 
 export async function drainPosixGroup(pgid: number) {
-  if (process.platform === 'win32' || pgid <= 1) return;
+  if (pgid <= 1) return;
+  if (process.platform === 'win32') return drainWindowsTree(pgid);
   const alive = () => {
     try {
-      process.kill(-pgid, 0);
+      signalTree(pgid, 0);
       return true;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === 'ESRCH') return false;
@@ -75,12 +76,12 @@ export async function drainPosixGroup(pgid: number) {
   };
   if (!alive()) return;
   try {
-    process.kill(-pgid, 'SIGTERM');
+    signalTree(pgid, 'SIGTERM');
   } catch {}
   for (let i = 0; i < 15 && alive(); i++) await new Promise((r) => setTimeout(r, 40));
   if (alive()) {
     try {
-      process.kill(-pgid, 'SIGKILL');
+      signalTree(pgid, 'SIGKILL');
     } catch {}
     for (let i = 0; i < 25 && alive(); i++) await new Promise((r) => setTimeout(r, 40));
   }
@@ -282,7 +283,7 @@ export class Terminal {
             const firstLine = buffer.split('\n')[0];
             const pid = Number(firstLine);
             const group = this.handle && readDurableRecord(this.handle)?.taskContextProcessGroup;
-            if ((!group || group <= 1) && process.platform !== 'win32') return s.destroy();
+            if (!group || group <= 1) return s.destroy();
             if (!Number.isSafeInteger(pid) || pid <= 1) {
               clearTimeout(timer);
               s.destroy();
@@ -313,6 +314,10 @@ export class Terminal {
               HOME: process.env.HOME,
               LANG: process.env.LANG || 'en_US.UTF-8',
               COMSPEC: process.env.COMSPEC,
+              ...(process.platform === 'win32' ? {
+                ProgramFiles: process.env.ProgramFiles, USERPROFILE: process.env.USERPROFILE,
+                LOCALAPPDATA: process.env.LOCALAPPDATA, APPDATA: process.env.APPDATA,
+              } : {}),
               SystemRoot: process.env.SystemRoot,
               ELECTRON_RUN_AS_NODE: '1',
               ...(sockPath ? { SP_SOCK: sockPath } : { SP_PORT: String(port) }),
@@ -398,14 +403,7 @@ export class Terminal {
     this.socket?.destroy();
     this.abort.abort();
     await this.done;
-    if (process.platform === 'win32') {
-      if (this.pid > 1) {
-        try {
-          execFileSync('taskkill', ['/F', '/T', '/PID', String(this.pid)], { stdio: 'ignore' });
-        } catch {}
-      }
-      return;
-    }
+    if (process.platform === 'win32') return; // already fenced by this.done
     if (this.pid > 1) await drainPosixGroup(this.pid);
     if (this.group > 1) await drainPosixGroup(this.group);
   }

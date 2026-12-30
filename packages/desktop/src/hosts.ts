@@ -48,6 +48,19 @@ export function hostOrigin(input: string) {
   return url.origin;
 }
 
+// Local consent is separate from renderer-editable preferences and remote host credentials.
+export async function confirmWindowsHost(root: string, ask: () => Promise<boolean>) {
+  const file = join(root, 'windows-host-ack');
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (stat && (!stat.isFile() || stat.nlink !== 1)) throw Error('无效的本机告知记录');
+  if (stat?.size === 2 && readFileSync(file, 'utf8') === 'v1') return true;
+  if (!(await ask())) return false;
+  const tmp = file + '.' + randomUUID();
+  writeFileSync(tmp, 'v1', { flag: 'wx', mode: 0o600, flush: true });
+  renameSync(tmp, file);
+  return true;
+}
+
 export function hostStore(root: string, storage?: Storage) {
   const file = join(root, 'hosts.json');
   function check() {

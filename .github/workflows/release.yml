@@ -92,6 +92,16 @@ jobs:
         run: |
           corepack pnpm run desktop:typecheck
           corepack pnpm run desktop:build
+      - name: Verify Windows host, isolated tasks, updater and staged resources
+        env:
+          CODEX_HOME: ${{ runner.temp }}/empty-codex
+        run: |
+          New-Item -ItemType Directory -Path $env:CODEX_HOME -ErrorAction Stop
+          node --import tsx --test packages/orchestrator/test/windows-host.check.ts packages/desktop/test/updater.check.ts packages/desktop/test/windows-package.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node --import tsx --test --test-name-pattern="team policy:|team takeover:|default vs explicit direct|Bridge global CRUD" packages/orchestrator/test/phase12b.check.ts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node packages/desktop/scripts/package-thin.mjs --target win-thin --audit-only
       - name: Install NSIS
         run: choco install nsis -y --no-progress
       - name: Package Windows x64 Setup EXE
@@ -141,7 +151,7 @@ jobs:
           ## 安装与更新
 
           - **macOS (Apple Silicon arm64)**：下载下方 \`SpecPilot-${VER}-macOS-arm64.dmg\`，或在 SpecPilot「设置 → 通用 → 软件更新」点击「检查更新」自动校验并打开镜像。应用使用本地临时签名，未经 Apple 公证。
-          - **Windows x64（精简客户端，连接远程/WSL2/Linux/Mac 主机）**：下载下方 \`SpecPilot-Setup-${VER}-Windows-x64.exe\` 双击安装（用户目录免管理员权限），或在应用内点击「检查更新」校验 SHA-256 后自动启动安装程序。安装包未签名。
+          - **Windows x64（完整本地主机，支持 --thin 连接远程主机）**：下载下方 \`SpecPilot-Setup-${VER}-Windows-x64.exe\` 双击安装（用户目录免管理员权限），或在应用内点击「检查更新」校验 SHA-256 后自动启动安装程序。安装包未签名。Windows 无 OS 文件沙箱，请仅打开可信项目。
           - 两个安装包均附带 \`.sha256\` 校验文件。
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then

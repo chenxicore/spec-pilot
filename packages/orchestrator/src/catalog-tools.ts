@@ -16,7 +16,7 @@ export function catalogTools(db: DatabaseSync) {
     .flatMap((dir) => {
       try {
         const real = realpathSync(dir);
-        return trusted(real) && !real.endsWith('/node_modules/.bin') ? [real] : [];
+        return trusted(real) && !/(?:^|[\\/])node_modules[\\/]\.bin$/i.test(real) ? [real] : [];
       } catch {
         return [];
       }

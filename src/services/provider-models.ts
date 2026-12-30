@@ -1,3 +1,5 @@
+import { cliLaunch } from '../server/process/cli-launch.mjs';
+import { signalTree } from '../server/process/process-tree.mjs';
 import { spawn } from 'node:child_process';
 import type { AgentProfile, AppSettings, ProviderModelCatalog, ProviderModelOption } from '../domain/project/types';
 import { isolatedProviderEnvironment } from '../server/process/execution-environment';
@@ -12,10 +14,11 @@ function uniqueModels(models: ProviderModelOption[]) {
 /** Codex app-server model/list is a read-only query: no thread or model turn is started. */
 function listCodexModels(command: string): Promise<ProviderModelOption[]> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, ['app-server', '--stdio'], { env: isolatedProviderEnvironment(), detached: true, stdio: ['pipe','pipe','pipe'] });
+    const cli = cliLaunch(command, ['app-server', '--stdio']);
+    const child = spawn(cli.file, cli.args, { windowsHide: true, windowsVerbatimArguments: cli.windowsVerbatimArguments, env: isolatedProviderEnvironment(), detached: true, stdio: ['pipe','pipe','pipe'] });
     let buffer = '', bytes = 0, state = 'initialize', settling = false;
     const send = (value: object) => child.stdin.write(JSON.stringify(value) + '\n');
-    const signal = (name: NodeJS.Signals) => { if (child.pid) { try { process.kill(-child.pid,name); } catch { /* already exited */ } } };
+    const signal = (name: NodeJS.Signals) => { if (child.pid) { try { signalTree(child.pid,name); } catch { /* already exited */ } } };
     const finish = (models?: ProviderModelOption[]) => {
       if (settling) return; settling = true; clearTimeout(timeout);
       child.stdin.end(); signal('SIGTERM');

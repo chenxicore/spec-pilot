@@ -1,3 +1,4 @@
+import { signalTree, drainWindowsTree } from '../../../src/server/process/process-tree.mjs';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
@@ -117,9 +118,10 @@ export function latestProof(root: string, node: string) {
 }
 
 async function drained(pid: number) {
+  if (process.platform === 'win32') return drainWindowsTree(pid);
   for (let i = 0; i < 100; i++) {
     try {
-      process.kill(-pid, i === 40 ? 'SIGKILL' : 0);
+      signalTree(pid, i === 40 ? 'SIGKILL' : 0);
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === 'ESRCH') return;
       throw e;
@@ -332,7 +334,7 @@ export function headlessVerifier(runner: Runner, root: string) {
           (p) => p.type === 'browser',
         )?.id;
         if (!pid) throw Error('Chromium 未启动');
-        process.kill(-pid, 0);
+        signalTree(pid, 0);
         for (const width of [1440, 390]) {
           if (closed) throw Error();
           const controller = new AbortController();

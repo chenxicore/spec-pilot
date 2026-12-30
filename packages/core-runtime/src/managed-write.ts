@@ -1,3 +1,4 @@
+import { findExecutable } from './providers';
 import { nativeWriter } from './codex-profile';
 import { execFileSync } from 'node:child_process';
 import { accessSync, constants, existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
@@ -136,6 +137,8 @@ export function managedWrite(...params: Parameters<typeof workspaceWriteInvocati
     process.platform === 'linux' && linuxBinary && !params[2].binary
       ? [params[0], params[1], { ...params[2], binary: linuxBinary }]
       : params;
+  if (process.platform === 'win32')
+    return workspaceWriteInvocation(params[0], params[1], { ...params[2], allowWindowsBoundary: true });
   const inv = workspaceWriteInvocation(...effectiveParams);
   try {
     const cwd = realpathSync(params[2].cwd);
@@ -156,7 +159,13 @@ export async function managedProcess(
   input: Parameters<typeof runDurableProcess>[0],
   options: Parameters<typeof runDurableProcess>[1],
 ) {
-  const inv = managedWrite(input.command, input.args, {
+  let command = input.command;
+  if (process.platform === 'win32' && !isAbsolute(command)) {
+    const file = findExecutable(command, input.env.PATH) ?? (command === 'node' ? process.execPath : undefined);
+    if (!file) throw Error('找不到验证命令：' + command);
+    command = file;
+  }
+  const inv = managedWrite(command, input.args, {
     cwd: input.cwd,
     env: input.env,
     network: input.workspaceNetwork ?? 'local',
