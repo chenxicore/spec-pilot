@@ -24,7 +24,7 @@ import {
 import { tr } from './i18n';
 import { Skills, Mcp, ConfirmRemoval, skillSourceLabel, type Skill } from './capabilities';
 import { Choice } from './choice';
-import type { Preferences } from '../../desktop/src/index';
+import type { Preferences, AppUpdateInfo } from '../../desktop/src/index';
 import { useState, useEffect, useRef } from 'react';
 import { native, api, names, statuses, type Turn, type State } from './index';
 import type { Rules } from '../../orchestrator/src/policy';
@@ -344,6 +344,9 @@ export function Settings({
   initialTab,
   prefs,
   prefer,
+  appVersion,
+  appUpdate,
+  onAppUpdate,
   items,
   refresh,
 }: {
@@ -358,6 +361,9 @@ export function Settings({
   initialTab: string;
   prefs: Preferences;
   prefer: (v: Partial<Preferences>) => void;
+  appVersion?: string;
+  appUpdate?: AppUpdateInfo | null;
+  onAppUpdate?: (info: AppUpdateInfo) => void;
   space: string;
   graph: string;
   close: () => void;
@@ -369,6 +375,55 @@ export function Settings({
     [note, write] = useState('');
   const [saving, lock] = useState(false);
   const [appending, append] = useState(false);
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateInstalling, setUpdateInstalling] = useState(false);
+  const [updateNotice, setUpdateNotice] = useState('');
+  const [updateError, setUpdateError] = useState('');
+  const [updateState, setUpdateState] = useState<AppUpdateInfo | null>(appUpdate ?? null);
+  useEffect(() => {
+    if (appUpdate) setUpdateState(appUpdate);
+  }, [appUpdate]);
+  async function checkSoftwareUpdate() {
+    if (!window.desktop || updateChecking || updateInstalling) return;
+    setUpdateChecking(true);
+    setUpdateError('');
+    setUpdateNotice('');
+    try {
+      const info = await window.desktop.checkAppUpdate();
+      setUpdateState(info);
+      onAppUpdate?.(info);
+      setUpdateNotice(
+        info.updateAvailable
+          ? tr('appUpdateAvailable').replace('{v}', info.latestVersion)
+          : tr('appUpToDate'),
+      );
+    } catch (e) {
+      setUpdateError((e as Error).message || String(e));
+    } finally {
+      setUpdateChecking(false);
+    }
+  }
+  async function installSoftwareUpdate() {
+    if (!window.desktop || !updateState?.updateAvailable || updateInstalling) return;
+    setUpdateInstalling(true);
+    setUpdateError('');
+    setUpdateNotice(tr('appUpdating'));
+    try {
+      const res = await window.desktop.installAppUpdate(updateState.latestVersion);
+      const key =
+        res.action === 'dmg'
+          ? 'appUpdateOpenedDmg'
+          : res.action === 'installer'
+            ? 'appUpdateStartedInstaller'
+            : 'appUpdateOpenedRelease';
+      setUpdateNotice(tr(key).replace('{v}', res.version));
+    } catch (e) {
+      setUpdateError((e as Error).message || String(e));
+      setUpdateNotice('');
+    } finally {
+      setUpdateInstalling(false);
+    }
+  }
   const mounted = useRef(true);
   const fail = (e: Error) => (mounted.current ? error(e.message) : report(e));
   const [{ schedule, flush }] = useState(() =>
@@ -524,6 +579,45 @@ export function Settings({
                         ]}
                       />
                     </label>}
+                  </section>
+                )}
+                {tab === 'general' && window.desktop && (
+                  <section className="updateCard" aria-label={tr('appUpdate')}>
+                    <div className="updateHead">
+                      <div>
+                        <strong>{tr('appUpdate')}</strong>
+                        <small>
+                          {tr('appCurrentVersion')} · v{updateState?.currentVersion ?? appVersion ?? '0.1.0'}
+                        </small>
+                      </div>
+                      <div className="updateActions">
+                        <button
+                          disabled={updateChecking || updateInstalling}
+                          onClick={() => void checkSoftwareUpdate()}
+                        >
+                          {tr(updateChecking ? 'appCheckingUpdate' : 'appCheckUpdate')}
+                        </button>
+                        {updateState?.updateAvailable && updateState.canDownload && (
+                          <button
+                            className="primary"
+                            disabled={updateChecking || updateInstalling}
+                            onClick={() => void installSoftwareUpdate()}
+                          >
+                            {tr(updateInstalling ? 'appUpdating' : 'appUpdateDownload')}
+                          </button>
+                        )}
+                        {updateState?.updateAvailable && (
+                          <button
+                            disabled={updateInstalling}
+                            onClick={() => void window.desktop?.openReleasePage(updateState.latestVersion)}
+                          >
+                            {tr('appUpdateReleaseNotes')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {updateNotice && <p className="updateStatus" role="status">{updateNotice}</p>}
+                    {updateError && <p className="updateError" role="alert">{updateError}</p>}
                   </section>
                 )}
               </div>

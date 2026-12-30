@@ -46,7 +46,12 @@ export type PublicHost = {
   createdAt?: number;
   lastConnectedAt?: number;
 };
+export type AppUpdateInfo = import('./updater').AppUpdateInfo;
+export type AppUpdateInstallResult = import('./updater').AppUpdateInstallResult;
 export type Desktop = {
+  checkAppUpdate(): Promise<AppUpdateInfo>;
+  installAppUpdate(version: string): Promise<AppUpdateInstallResult>;
+  openReleasePage(version?: string): Promise<void>;
   listHosts(): Promise<{ activeHostId: string; localAvailable: boolean; hosts: PublicHost[] }>;
   addHost(input: { name: string; baseUrl: string; code: string }): Promise<PublicHost>;
   testHost(id: string): Promise<{ ok: boolean; scope?: PublicHost['scope']; error?: string }>;
@@ -63,6 +68,7 @@ export type Desktop = {
   ): Promise<
     Config &
       Preferences & {
+        appVersion: string;
         trayText: string;
         inset?: number;
         hostMode: 'local' | 'remote' | 'picker';

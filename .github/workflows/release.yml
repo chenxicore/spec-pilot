@@ -1,0 +1,154 @@
+name: Release macOS & Windows
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: 'Build & verify artifacts without publishing a GitHub Release'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable Corepack & install dependencies
+        run: |
+          corepack enable
+          corepack pnpm install --frozen-lockfile
+      - name: Verify version matches release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VER" != "$PKG_VER" ]; then
+            echo "Tag v$TAG_VER does not match package.json version $PKG_VER" >&2
+            exit 1
+          fi
+      - name: Typecheck & build desktop packages
+        run: |
+          corepack pnpm run desktop:typecheck
+          corepack pnpm run desktop:build
+      - name: Package macOS arm64 DMG
+        env:
+          CI: '1'
+          SPECPILOT_MAC_OUT: ${{ runner.temp }}/mac-out
+        run: |
+          node packages/desktop/scripts/package-mac.mjs
+          PKG_VER="$(node -p "require('./package.json').version")"
+          mkdir -p dist-release
+          DMG="SpecPilot-${PKG_VER}-macOS-arm64.dmg"
+          cp "${SPECPILOT_MAC_OUT}/SpecPilot.dmg" "dist-release/${DMG}"
+          (cd dist-release && shasum -a 256 "${DMG}" > "${DMG}.sha256" && shasum -a 256 -c "${DMG}.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: specpilot-macos-arm64
+          path: |
+            dist-release/*.dmg
+            dist-release/*.dmg.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable Corepack & install dependencies
+        run: |
+          corepack enable
+          corepack pnpm install --frozen-lockfile
+      - name: Verify version matches release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VER" != "$PKG_VER" ]; then
+            echo "Tag v$TAG_VER does not match package.json version $PKG_VER" >&2
+            exit 1
+          fi
+      - name: Typecheck & build desktop packages
+        run: |
+          corepack pnpm run desktop:typecheck
+          corepack pnpm run desktop:build
+      - name: Package Windows x64 Setup EXE
+        run: |
+          node packages/desktop/scripts/package-win-setup.mjs --out dist-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: specpilot-windows-x64
+          path: |
+            dist-release/*.exe
+            dist-release/*.exe.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish-release:
+    needs: [build-macos, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Verify SHA-256 checksums
+        run: |
+          cd release-assets
+          ls -lh
+          sha256sum -c *.sha256
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VER="${TAG#v}"
+          PRERELEASE_FLAG=""
+          if [[ "$VER" == *-* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          cat > release-notes.md <<EOF
+          ## 安装与更新
+
+          - **macOS (Apple Silicon arm64)**：下载下方 \`SpecPilot-${VER}-macOS-arm64.dmg\`，或在 SpecPilot「设置 → 通用 → 软件更新」点击「检查更新」自动校验并打开镜像。应用使用本地临时签名，未经 Apple 公证。
+          - **Windows x64（精简客户端，连接远程/WSL2/Linux/Mac 主机）**：下载下方 \`SpecPilot-Setup-${VER}-Windows-x64.exe\` 双击安装（用户目录免管理员权限），或在应用内点击「检查更新」校验 SHA-256 后自动启动安装程序。安装包未签名。
+          - 两个安装包均附带 \`.sha256\` 校验文件。
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --title "SpecPilot ${TAG} · macOS & Windows" --notes-file release-notes.md $PRERELEASE_FLAG
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "SpecPilot ${TAG} · macOS & Windows" \
+              --notes-file release-notes.md \
+              --generate-notes \
+              $PRERELEASE_FLAG
+          fi

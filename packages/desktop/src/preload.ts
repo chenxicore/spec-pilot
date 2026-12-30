@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { Desktop } from './index';
 let local = false;
 const api: Desktop = {
+  checkAppUpdate: () => ipcRenderer.invoke('app-update-check'),
+  installAppUpdate: (version) => ipcRenderer.invoke('app-update-install', version),
+  openReleasePage: (version) => ipcRenderer.invoke('app-update-open', version),
   listHosts: () => ipcRenderer.invoke('hosts'),
   addHost: (input) => ipcRenderer.invoke('host-add', input),
   testHost: (id) => ipcRenderer.invoke('host-test', id),
@@ -57,4 +60,8 @@ ipcRenderer.on('exit-focus-view', () => window.dispatchEvent(new Event('exit-foc
 ipcRenderer.on('window-inset', (_event, inset: unknown) => {
   if (typeof inset === 'number' && Number.isFinite(inset) && inset >= 0 && inset <= 120)
     document.documentElement.style.setProperty('--inset', inset + 'px');
+});
+ipcRenderer.on('app-update-available', (_event, info: unknown) => {
+  if (info && typeof info === 'object')
+    window.dispatchEvent(new CustomEvent('app-update-available', { detail: info }));
 });

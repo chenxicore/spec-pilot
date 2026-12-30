@@ -19,7 +19,7 @@ import {
 } from 'electron';
 import { join } from 'node:path';
 import { lstatSync, readFileSync, renameSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { openEditor, observe } from './integration';
 import { localContextPathPolicy } from '../../../src/services/conversation-file-context';
@@ -29,12 +29,29 @@ import { picker } from './picker';
 import { host } from './host';
 import { Preview } from './preview';
 import { browserVerifier } from './browser-proof';
+import {
+  checkLatestRelease,
+  downloadVerifiedUpdate,
+  releasePageUrl,
+  type AppUpdateInstallResult,
+} from './updater';
 import { panelLimits, type Preferences, type Notice, type Viewport } from './index';
 
 process.umask(0o077);
 const thinPackage =
   app.isPackaged &&
   JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf8')).name === 'specpilot-thin';
+const appVersion = (() => {
+  for (const rel of ['../package.json', '../../../package.json']) {
+    try {
+      const v = JSON.parse(readFileSync(join(__dirname, rel), 'utf8')).version;
+      if (typeof v === 'string' && /^\d+\.\d+\.\d+/.test(v)) return v;
+    } catch {
+      /* Try next candidate. */
+    }
+  }
+  return app.getVersion();
+})();
 app.setName('SpecPilot');
 const root = dataRoot();
 const prefsFile = join(root, 'appearance.json');
@@ -337,7 +354,49 @@ async function launch() {
       switching = false;
     }
   }
+  let updateInFlight: Promise<AppUpdateInstallResult> | undefined;
   const handlers = {
+    'app-update-check': () => checkLatestRelease({ currentVersion: appVersion }),
+    'app-update-install': async (version: unknown): Promise<AppUpdateInstallResult> => {
+      if (typeof version !== 'string' || !version.trim()) throw Error('版本号无效');
+      if (updateInFlight) return updateInFlight;
+      updateInFlight = (async (): Promise<AppUpdateInstallResult> => {
+        const downloaded = await downloadVerifiedUpdate({ version });
+        if (process.platform === 'win32') {
+          const child = spawn(downloaded.file, [], { detached: true, stdio: 'ignore' });
+          child.unref();
+          return {
+            ok: true,
+            version: downloaded.version,
+            path: downloaded.file,
+            sha256: downloaded.sha256,
+            action: 'installer',
+          };
+        }
+        if (process.platform === 'darwin') {
+          const err = await shell.openPath(downloaded.file);
+          if (err) throw Error(err);
+          return {
+            ok: true,
+            version: downloaded.version,
+            path: downloaded.file,
+            sha256: downloaded.sha256,
+            action: 'dmg',
+          };
+        }
+        await shell.openExternal(releasePageUrl(downloaded.version));
+        return { ok: true, version: downloaded.version, action: 'release' };
+      })();
+      try {
+        return await updateInFlight;
+      } finally {
+        updateInFlight = undefined;
+      }
+    },
+    'app-update-open': async (version?: unknown) => {
+      const target = releasePageUrl(typeof version === 'string' && version.trim() ? version : undefined);
+      await shell.openExternal(target);
+    },
     hosts: () => ({ activeHostId: active.id, localAvailable: !thin, hosts: store.listHosts() }),
     'host-add': store.pairRemoteHost,
     'host-test': store.testRemoteHost,
@@ -365,6 +424,7 @@ async function launch() {
         token: '',
         ...prefs,
         favorites: active.kind === 'local' ? prefs.favorites : undefined,
+        appVersion,
         trayText,
         inset: inset(),
         hostMode: active.kind,
@@ -515,7 +575,7 @@ async function launch() {
         throw Error(tr('invalidIPCOrigin'));
       if (
         active.kind !== 'local' &&
-        !['config', 'hosts', 'host-switch', 'host-test'].includes(key) &&
+        !['config', 'hosts', 'host-switch', 'host-test', 'app-update-check', 'app-update-install', 'app-update-open'].includes(key) &&
         !(active.kind === 'picker' && ['host-add', 'host-remove'].includes(key))
       )
         throw Error('仅本机可用');
@@ -640,4 +700,16 @@ async function launch() {
   await win.loadURL(origin + '/');
   if (!thin && !stopping) removePointer = publish(root, config);
   win.show();
+  // Silent background check once after startup (never blocks launch or alerts on offline).
+  if (!process.env.SPECPILOT_NO_AUTO_UPDATE && !process.env.CI) {
+    setTimeout(() => {
+      if (stopping || win.isDestroyed()) return;
+      void checkLatestRelease({ currentVersion: appVersion })
+        .then((info) => {
+          if (info.updateAvailable && !stopping && !win.isDestroyed())
+            wc.send('app-update-available', info);
+        })
+        .catch(() => {});
+    }, 4000).unref();
+  }
 }

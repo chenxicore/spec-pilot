@@ -13,7 +13,7 @@ import { type Skill } from './capabilities';
 import { Capsule, openCapsule } from './capsule';
 import { Choice } from './choice';
 import { Archive, Pin, Search, Check, Users, X, GitBranch, ChevronRight, ChevronDown } from 'lucide-react';
-import type { Preferences } from '../../desktop/src/index';
+import type { Preferences, AppUpdateInfo } from '../../desktop/src/index';
 import { Rail, Decisions, Branches, Settings } from './flow';
 import { useTurnQueue } from './turn-queue';
 import { subscribe } from './events';
@@ -74,10 +74,20 @@ function applyPrefs(prefs: Preferences) {
   document.documentElement.lang = prefs.language;
   setLanguage(prefs.language);
 }
-function Workbench({ initial }: { initial: Preferences }) {
+function Workbench({ initial, appVersion }: { initial: Preferences; appVersion?: string }) {
   const admin = isAdmin();
   const local = native();
   const [prefs, setPrefs] = useState(initial);
+  const [appUpdate, setAppUpdate] = useState<AppUpdateInfo | null>(null);
+  useEffect(() => {
+    if (!desktop) return;
+    const onUpdate = (e: Event) => {
+      const info = (e as CustomEvent<AppUpdateInfo>).detail;
+      if (info?.updateAvailable) setAppUpdate(info);
+    };
+    window.addEventListener('app-update-available', onUpdate);
+    return () => window.removeEventListener('app-update-available', onUpdate);
+  }, []);
   const [archives, expandArchives] = useState<Record<string, boolean>>({});
   const [rowOverlay, setRowOverlay] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
@@ -1045,6 +1055,7 @@ function Workbench({ initial }: { initial: Preferences }) {
             {admin && <button onClick={() => configure('general')} aria-label={tr('settings')}>
               <Gear />
               {tr('settings')}
+              {appUpdate?.updateAvailable && <span className="updateBadge">{tr('appUpdateBadge')}</span>}
               <kbd>⌘,</kbd>
             </button>}
             {!desktop && <button disabled={loggingOut} onClick={() => setLoggingOut(true)}>
@@ -1884,6 +1895,9 @@ function Workbench({ initial }: { initial: Preferences }) {
           initialTab={settings}
           prefs={prefs}
           prefer={prefer}
+          appVersion={appVersion}
+          appUpdate={appUpdate}
+          onAppUpdate={setAppUpdate}
           space={active?.id ?? ''}
           graph={gid}
           close={() => configure('')}
@@ -1894,7 +1908,7 @@ function Workbench({ initial }: { initial: Preferences }) {
 }
 if (desktop) {
   desktop.getBridgeConfig()
-    .then(({ hostMode, theme, language, editor, sendKey, closeMode, leftWidth, rightWidth, inset, favorites }) => {
+    .then(({ hostMode, appVersion, theme, language, editor, sendKey, closeMode, leftWidth, rightWidth, inset, favorites }) => {
       // The loopback port changes on each launch, hence a different localStorage origin.
       try {
         if (hostMode !== 'local') favorites = undefined;
@@ -1907,10 +1921,10 @@ if (desktop) {
       if (typeof inset === 'number') document.documentElement.style.setProperty('--inset', inset + 'px');
       applyPrefs(initial);
       const root = createRoot(document.getElementById('root')!);
-      if (hostMode === 'local') root.render(<Workbench initial={initial} />);
+      if (hostMode === 'local') root.render(<Workbench initial={initial} appVersion={appVersion} />);
       else {
         document.documentElement.dataset.remote = 'true';
-        root.render(<DesktopHost initial={initial} picker={hostMode === 'picker'} />);
+        root.render(<DesktopHost initial={initial} picker={hostMode === 'picker'} appVersion={appVersion} />);
       }
     });
 } else {
@@ -1923,7 +1937,7 @@ function expire() {
   window.dispatchEvent(new Event('session-expired'));
 }
 
-function DesktopHost({ initial, picker }: { initial: Preferences; picker: boolean }) {
+function DesktopHost({ initial, picker, appVersion }: { initial: Preferences; picker: boolean; appVersion?: string }) {
   const [ready, enter] = useState(false);
   const [reason, warn] = useState('');
   useEffect(() => {
@@ -1941,7 +1955,7 @@ function DesktopHost({ initial, picker }: { initial: Preferences; picker: boolea
     }).catch(e => e.status === 401 ? expired() : warn('主机连接失败，请检查网络或切换主机。'));
     return () => window.removeEventListener('session-expired', expired);
   }, []);
-  if (ready) return <Workbench initial={initial} />;
+  if (ready) return <Workbench initial={initial} appVersion={appVersion} />;
   return <main className="pairPage hostPicker">
     <div><h1>{picker ? '选择常驻主机' : reason ? '切换主机' : '正在连接…'}</h1>
       {(picker || reason) && <HostPanel standalone reason={reason} />}
