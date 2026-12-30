@@ -92,6 +92,8 @@ jobs:
         run: |
           corepack pnpm run desktop:typecheck
           corepack pnpm run desktop:build
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
       - name: Package Windows x64 Setup EXE
         run: |
           node packages/desktop/scripts/package-win-setup.mjs --out dist-release
