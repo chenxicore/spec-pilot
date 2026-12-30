@@ -54,7 +54,7 @@ export class WorktreeManager {
     this.base = join(root, 'trees');
     protect(this.base);
     mkdirSync(this.base, { recursive: true, mode: 0o700 });
-    if (realpathSync(this.base) !== this.base) throw Error('隔离目录异常');
+    if (realpathSync.native(this.base) !== this.base) throw Error('隔离目录异常');
   }
   list(graphId?: string) {
     return this.db
@@ -241,7 +241,7 @@ export class WorktreeManager {
       if (t.branch === 'codex/' + t.id && t.path === join(this.base, t.id) && /^[a-f0-9-]{36}$/.test(t.id)) {
         if (
           existsSync(t.path) &&
-          (realpathSync(t.path) !== t.path ||
+          (realpathSync.native(t.path) !== t.path ||
             git(t.path, ['branch', '--show-current']).toString().trim() !== t.branch)
         )
           throw Error('原隔离分支身份发生变化');
@@ -265,7 +265,7 @@ export class WorktreeManager {
     }
     if (existsSync(t.path)) {
       if (
-        realpathSync(t.path) !== t.path ||
+        realpathSync.native(t.path) !== t.path ||
         git(t.path, ['branch', '--show-current']).toString().trim() !== t.branch
       )
         throw Error('隔离工作区身份已改变');
@@ -280,7 +280,7 @@ export class WorktreeManager {
   fingerprint(id: string) {
     const t = this.get(id);
     if (
-      realpathSync(t.path) !== t.path ||
+      realpathSync.native(t.path) !== t.path ||
       git(t.path, ['branch', '--show-current']).toString().trim() !== t.branch ||
       ref(t.path) !== (t.deliveryHead ?? t.baseRef)
     )
@@ -291,7 +291,7 @@ export class WorktreeManager {
     const t = this.get(id),
       tree = this.fingerprint(id);
     const paths = names(t.path, t.baseRef, tree);
-    if (realpathSync(t.target) !== t.target || ref(t.target) !== t.baseRef)
+    if (realpathSync.native(t.target) !== t.target || ref(t.target) !== t.baseRef)
       throw Error('主目录 HEAD 已变化，需重新核对基线');
     const from = t.resolvedBase || t.baseRef;
     const conflicts = paths.filter((p) => {

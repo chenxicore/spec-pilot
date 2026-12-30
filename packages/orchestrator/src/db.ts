@@ -17,9 +17,9 @@ export function dataRoot(
   protect(root);
   let parent = root;
   while (!existsSync(parent)) parent = dirname(parent);
-  protect(resolve(realpathSync(parent), relative(parent, root)));
+  protect(resolve(realpathSync.native(parent), relative(parent, root)));
   mkdirSync(root, { recursive: true, mode: 0o700 });
-  return realpathSync(root);
+  return realpathSync.native(root);
 }
 export function transaction<T>(db: DatabaseSync, fn: () => T) {
   db.exec('BEGIN IMMEDIATE');

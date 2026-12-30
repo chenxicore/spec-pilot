@@ -10,7 +10,7 @@ export function findExecutable(command, searchPath = process.env.PATH || '') {
       try {
         accessSync(path, constants.X_OK);
         if (!statSync(path).isFile()) continue;
-        const file = realpathSync(path);
+        const file = realpathSync.native(path);
         cliLaunch(file, []);
         return file;
       } catch {}

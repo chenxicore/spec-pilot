@@ -69,7 +69,7 @@ brew upgrade --cask specpilot
 
 ### 方式三：从源码运行与构建
 
-环境要求：Node.js `>= 20`（推荐 24）、`corepack` / `pnpm`、Git，以及至少一个已安装并登录的本地 Coding CLI（如 Codex、Antigravity、Claude Code、OpenCode、Pi）。
+环境要求：Node.js `>= 22.13`（推荐 24）、`corepack` / `pnpm`、Git，以及至少一个已安装并登录的本地 Coding CLI（如 Codex、Antigravity、Claude Code、OpenCode、Pi）。
 
 ```bash
 # 1. 安装依赖

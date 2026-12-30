@@ -77,7 +77,7 @@ stream.on('connect', () => {
 function launch(hosted) {
   try {
     const { file, args } = hosted ?? pickShell();
-    if (hosted && realpathSync(file) !== file) throw Error('CLI path changed');
+    if (hosted && realpathSync.native(file) !== file) throw Error('CLI path changed');
     const env = { ...process.env, ...hosted?.env };
     env.TERM = 'xterm-256color';
     env.COLORTERM = 'truecolor';

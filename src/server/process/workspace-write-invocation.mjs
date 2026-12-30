@@ -24,7 +24,7 @@ export function workspaceWriteInvocation(command, args, options) {
   if (!windows && process.platform !== 'darwin' && process.platform !== 'linux') {
     throw Object.assign(new Error('当前主机缺少工作区写入隔离'), { code: 'EXECUTION_SANDBOX_UNAVAILABLE' });
   }
-  const root = realpathSync(cwd);
+  const root = realpathSync.native(cwd);
   if (windows && (!isAbsolute(cwd) || root !== resolve(cwd) || !statSync(root).isDirectory()))
     throw Error('Invalid Windows workspace');
   const scratch = invocationScratch('specpilot-write-', options.privateScratchKey);

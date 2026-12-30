@@ -32,7 +32,7 @@ export function gitHead(cwd: string) {
 export function repo(cwd: string) {
   try {
     return (
-      realpathSync(git(cwd, ['rev-parse', '--show-toplevel']).toString().trim()) === cwd && !!gitHead(cwd)
+      realpathSync.native(git(cwd, ['rev-parse', '--show-toplevel']).toString().trim()) === cwd && !!gitHead(cwd)
     );
   } catch {
     return false;

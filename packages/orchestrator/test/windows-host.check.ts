@@ -40,7 +40,7 @@ test('Windows CLI uses literal arguments, rejects batch expansion and resolves i
     for (const ext of ['bat', 'cmd', 'exe']) {
       const path = join(dir, 'demo.' + ext);
       writeFileSync(path, '@echo %~1\r\n');
-      assert.equal(findExecutable('demo', dir), realpathSync(path));
+      assert.equal(findExecutable('demo', dir), realpathSync.native(path));
       if (ext === 'exe') continue;
       const cli = cliLaunch(path, ['one two']);
       const run = spawnSync(cli.file, cli.args, { windowsVerbatimArguments: cli.windowsVerbatimArguments,
@@ -105,7 +105,7 @@ if (process.platform === 'win32') {
     for (const id of [pid, child.pid]) assert.throws(() => process.kill(id, 0), { code: 'ESRCH' });
   });
 
-  test('Windows local Bridge, workspace, ConPTY and supervised shutdown', async t => {
+  test('Windows local Bridge, workspace, ConPTY and supervised shutdown', { timeout: 45_000 }, async t => {
     const f = fixture();
     const b = await startBridge(f.root);
     const terms = new Terminals(f.root, b.config.token);

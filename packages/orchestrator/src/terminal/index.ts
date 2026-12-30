@@ -217,11 +217,11 @@ export class Terminal {
   }
 
   async start() {
-    if (realpathSync(this.cwd) !== this.cwd) throw Error('终端目录已变更');
+    if (realpathSync.native(this.cwd) !== this.cwd) throw Error('终端目录已变更');
     ensureSpawnHelperExecutable();
     const nonce = randomBytes(32).toString('hex');
     const useUnixSocket = process.platform === 'linux';
-    const sockDir = useUnixSocket ? realpathSync(mkdtempSync(join(tmpdir(), 'sp-pty-'))) : undefined;
+    const sockDir = useUnixSocket ? realpathSync.native(mkdtempSync(join(tmpdir(), 'sp-pty-'))) : undefined;
     const sockPath = sockDir ? join(sockDir, 's') : undefined;
     const server = createServer();
     try {
@@ -311,12 +311,15 @@ export class Terminal {
             workspaceSocket: sockPath,
             env: {
               PATH: this.launch?.path ?? process.env.PATH,
-              HOME: process.env.HOME,
+              HOME: process.env.HOME ?? process.env.USERPROFILE,
               LANG: process.env.LANG || 'en_US.UTF-8',
               COMSPEC: process.env.COMSPEC,
               ...(process.platform === 'win32' ? {
                 ProgramFiles: process.env.ProgramFiles, USERPROFILE: process.env.USERPROFILE,
                 LOCALAPPDATA: process.env.LOCALAPPDATA, APPDATA: process.env.APPDATA,
+                WINDIR: process.env.WINDIR, SystemDrive: process.env.SystemDrive,
+                TEMP: process.env.TEMP, TMP: process.env.TMP,
+                PATHEXT: process.env.PATHEXT, PSModulePath: process.env.PSModulePath,
               } : {}),
               SystemRoot: process.env.SystemRoot,
               ELECTRON_RUN_AS_NODE: '1',
@@ -381,7 +384,7 @@ export class Terminal {
       this.ended ||
       !this.socket?.writable ||
       this.socket.writableLength > limit ||
-      realpathSync(this.cwd) !== this.cwd
+      realpathSync.native(this.cwd) !== this.cwd
     )
       throw Error('终端不可用');
     this.socket.write(JSON.stringify(msg) + '\n');

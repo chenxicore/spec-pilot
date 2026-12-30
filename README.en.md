@@ -69,7 +69,7 @@ Download the installer and matching `.sha256` file from [GitHub Releases](https:
 
 ### Option 3: Build & Run from Source
 
-Requirements: Node.js `>= 20` (24 recommended), `corepack` / `pnpm`, Git, and at least one installed and authenticated local Coding CLI (Codex, Antigravity, Claude Code, OpenCode, or Pi).
+Requirements: Node.js `>= 22.13` (24 recommended), `corepack` / `pnpm`, Git, and at least one installed and authenticated local Coding CLI (Codex, Antigravity, Claude Code, OpenCode, or Pi).
 
 ```bash
 # 1. Install dependencies

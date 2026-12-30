@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export function fixture(behavior: object = {}) {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'sp-test-')));
+  const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'sp-test-')));
   const workingDir = join(base, 'workspace');
   mkdirSync(workingDir);
   for (const [name, script] of Object.entries({

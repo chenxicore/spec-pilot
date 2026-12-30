@@ -33,10 +33,19 @@ export function descendants(root, rows, previous = new Map()) {
 }
 
 // Query only numeric identities, never command lines or environment data.
-const snapshot = [system('WindowsPowerShell', 'v1.0', 'powershell.exe'), [
+const snapshotEnv = () => {
+  const sysRoot = process.env.SystemRoot || 'C:\\Windows';
+  return {
+    ...process.env,
+    SystemRoot: sysRoot,
+    WINDIR: process.env.WINDIR || sysRoot,
+    SystemDrive: process.env.SystemDrive || sysRoot.slice(0, 2),
+  };
+};
+const snapshot = () => [system('WindowsPowerShell', 'v1.0', 'powershell.exe'), [
     '-NoProfile', '-NonInteractive', '-Command',
     "$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,CreationDate | ForEach-Object { if ($_.CreationDate) { '{0},{1},{2}' -f $_.ProcessId,$_.ParentProcessId,$_.CreationDate.ToUniversalTime().ToFileTimeUtc() } }",
-  ], { cwd: system(), windowsHide: true, encoding: 'utf8', timeout: 5000, maxBuffer: 4 * 1024 * 1024 }];
+  ], { cwd: system(), env: snapshotEnv(), windowsHide: true, encoding: 'utf8', timeout: 10000, maxBuffer: 4 * 1024 * 1024 }];
 
 function windowsTree(root, stdout) {
   const rows = stdout.trim().split(/\r?\n/).map(line => {
@@ -56,16 +65,17 @@ function windowsTree(root, stdout) {
 export function signalTree(root, signal = 0) {
   if (!Number.isSafeInteger(root) || root <= 1 || root === process.pid) throw Error('Invalid process tree');
   if (process.platform !== 'win32') return process.kill(-root, signal);
-  const live = windowsTree(root, execFileSync(...snapshot));
+  const live = windowsTree(root, execFileSync(...snapshot()));
   if (!live.size) throw Object.assign(Error('Process tree exited'), { code: 'ESRCH' });
   if (signal) {
     const args = ['/T', ...(signal === 'SIGKILL' ? ['/F'] : [])];
-    for (const pid of live.keys()) {
+    const targets = signal === 'SIGKILL' ? [...live.keys()].reverse() : [...live.keys()];
+    for (const pid of targets) {
       if (pid === process.pid || pid <= 1) throw Error('Invalid child PID');
       const result = spawnSync(system('taskkill.exe'), [...args, '/PID', String(pid)],
-        { cwd: system(), windowsHide: true, timeout: 3000, stdio: 'ignore' });
+        { cwd: system(), env: snapshotEnv(), windowsHide: true, timeout: 3000, stdio: 'ignore' });
       if (result.error) throw result.error;
-      if (pid === root && result.status === 0) break;
+      if (signal !== 'SIGKILL' && pid === root && result.status === 0) break;
     }
   }
   return true;
@@ -80,9 +90,9 @@ export async function drainWindowsTree(pid) {
   if (process.platform !== 'win32' || !Number.isSafeInteger(pid) || pid <= 1 || pid === process.pid)
     throw Error('Invalid Windows process tree');
   // Parallel version probes must not block one another's short timers on CIM startup.
-  const { stdout } = await promisify(execFile)(...snapshot);
+  const { stdout } = await promisify(execFile)(...snapshot());
   if (!windowsTree(pid, stdout).size) return;
-  const deadline = Date.now() + 10000;
+  const deadline = Date.now() + 15000;
   for (let attempt = 0; ; attempt++) {
     try { signalTree(pid, attempt ? 'SIGKILL' : 'SIGTERM'); }
     catch (e) { if (e.code === 'ESRCH') return; throw e; }

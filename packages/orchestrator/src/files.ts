@@ -25,7 +25,7 @@ import { protect } from './db';
 export function workspace(path: string, root: string) {
   if (!isAbsolute(path)) throw Error('需要绝对路径');
   protect(resolve(path));
-  const cwd = realpathSync(path);
+  const cwd = realpathSync.native(path);
   protect(cwd);
   if (
     policy.sensitive(cwd) ||
@@ -61,11 +61,11 @@ export function safe(bytes: Buffer, token: Redactions) {
 export function file(root: string, path: string, token: Redactions) {
   if (!allowed(path) || !safe(Buffer.from(path), token)) throw Error('文件路径无效');
   const target = resolve(root, path);
-  if (!policy.inside(root, target) || realpathSync(target) !== target) throw Error('文件越界');
+  if (!policy.inside(root, target) || realpathSync.native(target) !== target) throw Error('文件越界');
   const fd = openSync(target, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.size > 2 ** 21 || stat.nlink !== 1 || realpathSync(target) !== target)
+    if (!stat.isFile() || stat.size > 2 ** 21 || stat.nlink !== 1 || realpathSync.native(target) !== target)
       throw Error('文件不可用');
     const bytes = readFileSync(fd);
     if (!safe(bytes, token)) throw Error('文件已隐藏');

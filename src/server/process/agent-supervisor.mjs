@@ -25,9 +25,18 @@ const file = name => join(directory, name);
 const contextPath = request => request.taskContext && taskContextDirectoryForLocation(directory,
   request.taskContext === true ? durableTaskContextLocation(directory, process.cwd()) : request.taskContext);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const pauseSync = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const atomic = (name, value) => {
-  writeFileSync(file(`${name}.tmp`), JSON.stringify(value), { mode: 0o600 });
-  renameSync(file(`${name}.tmp`), file(name));
+  const tmp = file(`${name}.tmp`);
+  const target = file(name);
+  writeFileSync(tmp, JSON.stringify(value), { mode: 0o600 });
+  for (let attempt = 0; ; attempt++) {
+    try { renameSync(tmp, target); return; }
+    catch (error) {
+      if (process.platform !== 'win32' || attempt >= 5 || !['EPERM', 'EBUSY', 'EACCES'].includes(error?.code)) throw error;
+      pauseSync(15);
+    }
+  }
 };
 // Do not start any workspace writes until Bridge has persisted the handle.
 const startDeadline = Date.now() + 5000;
@@ -120,7 +129,7 @@ const requestInteraction = (value, respond) => {
   if (stopping || pendingApproval || record.run?.kind !== 'conversation' || !(request.workspaceSandbox || codex) ||
       value.kind === 'question' && !(codex || claude) || !interactionSafe(value, redactions)) return false;
   // A decision file in a provider-writable workspace is not a user decision.
-  const controlPath = relative(realpathSync(record.cwd), realpathSync(directory));
+  const controlPath = relative(realpathSync.native(record.cwd), realpathSync.native(directory));
   if (controlPath !== '..' && !controlPath.startsWith('..' + sep) && !isAbsolute(controlPath)) return false;
   const owner = currentOwner();
   if (!owner || !/^[a-f0-9-]{36}$/i.test(owner)) return false;
@@ -205,15 +214,19 @@ function signalProviderGroup(provider, signal) {
   try { signalTree(provider.pid, signal); } catch { /* Group already exited. */ }
 }
 const signalGroup = signal => signalProviderGroup(child, signal);
+let exitProbeLogged = false;
 function afterGroupExit(provider, onExit) {
   if (provider?.pid) {
     try {
-      signalTree(provider.pid, 0);
-      signalProviderGroup(provider, 'SIGKILL');
+      signalTree(provider.pid, 'SIGKILL');
       setTimeout(() => afterGroupExit(provider, onExit), 75);
       return;
     } catch (error) {
       if (error?.code !== 'ESRCH') {
+        if (!exitProbeLogged) {
+          exitProbeLogged = true;
+          log('stderr', `等待进程组退出检查失败，继续重试：${String(error?.message || error).slice(0, 200)}`);
+        }
         setTimeout(() => afterGroupExit(provider, onExit), 250);
         return;
       }

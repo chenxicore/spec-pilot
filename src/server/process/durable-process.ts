@@ -37,7 +37,18 @@ export type DurablePublicEvent = { sequence: number; at: string; type: 'activity
 export class DurableProcessError extends Error {
   constructor(public readonly code: string, message: string) { super(message); }
 }
-function atomic(path: string, value: string) { writeFileSync(`${path}.tmp`, value, { mode: 0o600 }); renameSync(`${path}.tmp`, path); }
+const pauseSync = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function atomic(path: string, value: string) {
+  const tmp = `${path}.tmp`;
+  writeFileSync(tmp, value, { mode: 0o600 });
+  for (let attempt = 0; ; attempt++) {
+    try { renameSync(tmp, path); return; }
+    catch (error) {
+      if (process.platform !== 'win32' || attempt >= 5 || !['EPERM', 'EBUSY', 'EACCES'].includes((error as NodeJS.ErrnoException)?.code ?? '')) throw error;
+      pauseSync(15);
+    }
+  }
+}
 function directory(handle: AgentProcessHandle) {
   if (!handle.recordPath || !/^[a-f0-9-]{36}$/.test(handle.runToken) || resolve(handle.recordPath) !== handle.recordPath || basename(handle.recordPath) !== handle.runToken) return undefined;
   return handle.recordPath;
@@ -45,12 +56,21 @@ function directory(handle: AgentProcessHandle) {
 export function readDurableRecord(handle: AgentProcessHandle): DurableRecord | undefined {
   const root = directory(handle);
   if (!root) return undefined;
-  try {
-    const record = JSON.parse(readFileSync(join(root, 'record.json'), 'utf8')) as DurableRecord;
-    if (record.runToken !== handle.runToken || record.pid !== handle.pid || record.cwd !== handle.cwd || record.startedAt !== handle.startedAt) return undefined;
-    if (!['running', 'exited'].includes(record.status) || !Number.isFinite(Date.parse(record.heartbeatAt))) return undefined;
-    return record;
-  } catch { return undefined; }
+  const path = join(root, 'record.json');
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const record = JSON.parse(readFileSync(path, 'utf8')) as DurableRecord;
+      if (record.runToken !== handle.runToken || record.pid !== handle.pid || record.cwd !== handle.cwd || record.startedAt !== handle.startedAt) return undefined;
+      if (!['running', 'exited'].includes(record.status) || !Number.isFinite(Date.parse(record.heartbeatAt))) return undefined;
+      return record;
+    } catch (error) {
+      if (process.platform === 'win32' && attempt < 3 && ['EPERM', 'EBUSY', 'EACCES', 'ENOENT'].includes((error as NodeJS.ErrnoException)?.code ?? '')) {
+        pauseSync(15);
+        continue;
+      }
+      return undefined;
+    }
+  }
 }
 export function durableIsLive(record: DurableRecord) {
   if (record.status !== 'running' || Date.now() - Date.parse(record.heartbeatAt) > 10_000) return false;
@@ -200,9 +220,21 @@ export async function runDurableProcess(input: DurableInvocation & { command: st
     throw error;
   }
   const startedAt = new Date().toISOString();
-  const child = spawn(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'agent-supervisor.mjs'), root, runToken], { windowsHide: true, env: { ...input.env,
-    ...(process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot, ELECTRON_RUN_AS_NODE: '1',
-      SPECPILOT_EXECUTION_SANDBOX: process.env.SPECPILOT_EXECUTION_SANDBOX } : {}), SPECPILOT_CALL_REDACTIONS: JSON.stringify(options.redactions || options.callRecord?.secrets || []) }, cwd: input.cwd, detached: true, stdio: 'ignore' });
+  const winSystemEnv = process.platform === 'win32' ? Object.fromEntries(
+    Object.entries({
+      SystemRoot: input.env.SystemRoot ?? process.env.SystemRoot,
+      WINDIR: input.env.WINDIR ?? process.env.WINDIR ?? process.env.SystemRoot,
+      SystemDrive: input.env.SystemDrive ?? process.env.SystemDrive,
+      COMSPEC: input.env.COMSPEC ?? process.env.COMSPEC,
+      TEMP: input.env.TEMP ?? process.env.TEMP,
+      TMP: input.env.TMP ?? process.env.TMP,
+      PATHEXT: input.env.PATHEXT ?? process.env.PATHEXT,
+      PSModulePath: input.env.PSModulePath ?? process.env.PSModulePath,
+      ELECTRON_RUN_AS_NODE: '1',
+      SPECPILOT_EXECUTION_SANDBOX: process.env.SPECPILOT_EXECUTION_SANDBOX,
+    }).filter(([, value]) => value !== undefined),
+  ) : {};
+  const child = spawn(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'agent-supervisor.mjs'), root, runToken], { windowsHide: true, env: { ...input.env, ...winSystemEnv, SPECPILOT_CALL_REDACTIONS: JSON.stringify(options.redactions || options.callRecord?.secrets || []) }, cwd: input.cwd, detached: true, stdio: 'ignore' });
   let startError: Error | undefined;
   child.on('error', error => { startError = error; });
   child.unref();
@@ -222,6 +254,7 @@ export async function runDurableProcess(input: DurableInvocation & { command: st
   if (input.signal?.aborted) cancel();
   try {
     while (true) {
+      if (input.signal?.aborted && !existsSync(join(root, 'cancel'))) cancel();
       if (!options.isCurrent() || !ownsDurableProcess(handle)) throw new DurableProcessError('AGENT_OWNER_CHANGED', '执行订阅已由新的 Bridge 接替');
       if (startError) throw new DurableProcessError('AGENT_START_FAILED', startError.message);
       const current = readDurableRecord(handle);
